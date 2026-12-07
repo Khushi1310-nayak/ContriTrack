@@ -3,12 +3,14 @@
 import { adminAuth } from "@/lib/firebase-admin";
 import { prisma } from "@/lib/db";
 import { revalidatePath } from "next/cache";
+import { requireAdminUser } from "@/lib/server-auth";
 
 /**
  * Fetches all users from PostgreSQL
  */
 export async function getAllUsersForAdmin() {
   try {
+    await requireAdminUser();
     const users = await prisma.user.findMany({
       orderBy: {
         createdAt: "desc",
@@ -26,6 +28,7 @@ export async function getAllUsersForAdmin() {
  */
 export async function deleteUserAccountAdmin(userId: string) {
   try {
+    await requireAdminUser();
     // 1. Discover user email if available for cross-table complete wipe
     const existingUser = await prisma.user.findUnique({ where: { id: userId } });
     const existingProfile = await prisma.userProfile.findUnique({ where: { userId } });

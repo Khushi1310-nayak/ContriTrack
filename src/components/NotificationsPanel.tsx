@@ -142,16 +142,24 @@ export default function NotificationsPanel({ workspaceId, user }: NotificationsP
         return;
       }
 
-      // Convert VAPID public key
+      // Convert VAPID public key to Uint8Array for cross-browser compatibility
       const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
       if (!vapidPublicKey) {
         alert("VAPID Public Key not loaded. Check environment configurations.");
         return;
       }
 
+      const padding = "=".repeat((4 - (vapidPublicKey.length % 4)) % 4);
+      const base64 = (vapidPublicKey + padding).replace(/-/g, "+").replace(/_/g, "/");
+      const rawData = window.atob(base64);
+      const applicationServerKey = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; ++i) {
+        applicationServerKey[i] = rawData.charCodeAt(i);
+      }
+
       const subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: vapidPublicKey
+        applicationServerKey
       });
 
       // Extract keys

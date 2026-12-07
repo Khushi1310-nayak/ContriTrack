@@ -8,11 +8,18 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
   const { user, loading } = useAuth();
   const router = useRouter();
 
+  const isPasswordUser = Boolean(
+    user?.providerData?.some((provider) => provider.providerId === "password")
+  );
+  const needsEmailVerification = Boolean(user && isPasswordUser && !user.emailVerified);
+
   useEffect(() => {
     if (!loading && !user) {
       router.push("/auth");
+    } else if (!loading && needsEmailVerification) {
+      router.push("/auth?mode=verify");
     }
-  }, [user, loading, router]);
+  }, [user, loading, needsEmailVerification, router]);
 
   if (loading) {
     return (
@@ -40,7 +47,7 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
     );
   }
 
-  if (!user) return null;
+  if (!user || needsEmailVerification) return null;
 
   return <>{children}</>;
 }

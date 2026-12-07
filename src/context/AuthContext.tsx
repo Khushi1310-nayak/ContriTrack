@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { 
   User,
-  onAuthStateChanged,
+  onIdTokenChanged,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signInWithPopup,
@@ -232,25 +232,47 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setProfile(profileData);
   }, [profile]);
 
-  // Listen to Authentication session changes
+  const signingUpRef = React.useRef(false);
+
+  const syncSessionCookie = React.useCallback(async (firebaseUser: User | null) => {
+    try {
+      if (firebaseUser) {
+        const idToken = await firebaseUser.getIdToken();
+        await fetch("/api/auth/session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ idToken }),
+        });
+      } else {
+        await fetch("/api/auth/session", { method: "DELETE" });
+      }
+    } catch (err) {
+      console.warn("Session cookie synchronization deferred:", err);
+    }
+  }, []);
+
+  // Listen to Authentication session & token refresh changes
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+    const unsubscribe = onIdTokenChanged(auth, async (firebaseUser) => {
+      await syncSessionCookie(firebaseUser);
       setUser(firebaseUser);
       setLoading(false);
 
       if (firebaseUser) {
-        void syncProfile(firebaseUser).catch((err) => {
-          console.warn("Background profile sync notice:", err);
-        });
+        if (!signingUpRef.current) {
+          void syncProfile(firebaseUser).catch((err) => {
+            console.warn("Background profile sync notice:", err);
+          });
+        }
       } else {
         setProfile(null);
       }
     });
 
     return unsubscribe;
-  }, [syncProfile]);
+  }, [syncProfile, syncSessionCookie]);
 
-  // Register Service Worker and initialize meeting reminder worker
+  // Register Service Worker for PWA & Push Notifications
   useEffect(() => {
     if (typeof window !== "undefined") {
       if ("serviceWorker" in navigator && "PushManager" in window) {
@@ -262,20 +284,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             console.error("Service Worker registration failed:", err);
           });
       }
-
-      // Initialize periodic meeting reminder processing gracefully
-      const runCronTriggers = async () => {
-        try {
-          await fetch("/api/cron/process-reminders").catch(() => {});
-          await fetch("/api/cron/purge-expired-accounts").catch(() => {});
-        } catch {
-          // Silent fallback for cron tasks
-        }
-      };
-
-      runCronTriggers();
-      const intervalId = setInterval(runCronTriggers, 300000); // 5 min interval
-      return () => clearInterval(intervalId);
     }
   }, []);
 
@@ -284,6 +292,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setLoading(true);
     try {
       const cred = await signInWithEmailAndPassword(auth, email, password);
+      await syncSessionCookie(cred.user);
       await syncProfile(cred.user);
     } finally {
       setLoading(false);
@@ -293,13 +302,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Standard email signup flow
   const signUp = async (data: { fullName: string; email: string; password: string; university?: string; githubUsername?: string }) => {
     setLoading(true);
+    signingUpRef.current = true;
     try {
       const cred = await createUserWithEmailAndPassword(auth, data.email, data.password);
       
       // Update Auth Display Name
       await updateProfile(cred.user, { displayName: data.fullName });
+      await syncSessionCookie(cred.user);
 
-      // Sync Firestore profile
+      // Sync PostgreSQL + Firestore profile
       await syncProfile(cred.user, {
         fullName: data.fullName,
         university: data.university,
@@ -313,6 +324,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         console.warn("Email verification link dispatch deferred:", emailErr);
       }
     } finally {
+      signingUpRef.current = false;
       setLoading(false);
     }
   };
@@ -322,6 +334,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setLoading(true);
     try {
       const cred = await signInWithPopup(auth, googleProvider);
+      await syncSessionCookie(cred.user);
       await syncProfile(cred.user);
     } finally {
       setLoading(false);
@@ -333,6 +346,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setLoading(true);
     try {
       const cred = await signInWithPopup(auth, githubProvider);
+      await syncSessionCookie(cred.user);
       
       // Attempt to extract GitHub Username from provider details
       const githubUsername = cred.user.photoURL?.includes("githubusercontent.com")
@@ -350,6 +364,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setLoading(true);
     try {
       await signOut(auth);
+      await syncSessionCookie(null);
       setUser(null);
       setProfile(null);
       setIsArchived(false);

@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/db";
 import { startReminderWorker } from "@/lib/reminder-worker";
 import { createNotification } from "@/app/actions/notification-actions";
+import { requireAuthenticatedUser, requireWorkspaceMember } from "@/lib/server-auth";
 
 // ─────────────────────────────────────────────
 // TYPES
@@ -49,6 +50,7 @@ export interface UpdateMeetingInput {
  */
 export async function fetchWorkspaceMeetings(workspaceId: string) {
   try {
+    await requireWorkspaceMember(workspaceId);
     const meetings = await prisma.meeting.findMany({
       where: { workspaceId },
       include: {
@@ -71,6 +73,7 @@ export async function fetchWorkspaceMeetings(workspaceId: string) {
  */
 export async function fetchUpcomingMeetings(workspaceId: string) {
   try {
+    await requireWorkspaceMember(workspaceId);
     const today = new Date().toISOString().split("T")[0];
     const meetings = await prisma.meeting.findMany({
       where: {
@@ -98,10 +101,12 @@ export async function fetchUpcomingMeetings(workspaceId: string) {
  */
 export async function createMeeting(input: CreateMeetingInput) {
   try {
+    const { authUser } = await requireWorkspaceMember(input.workspaceId);
+    const creatorId = authUser.uid;
     const meeting = await prisma.meeting.create({
       data: {
         workspaceId: input.workspaceId,
-        creatorId: input.creatorId,
+        creatorId,
         title: input.title,
         description: input.description || null,
         platform: input.platform || "meet",
@@ -127,8 +132,8 @@ export async function createMeeting(input: CreateMeetingInput) {
           userId: u.id,
           userEmail: u.email,
           userFullName: u.fullName,
-          role: u.id === input.creatorId ? "host" : "participant",
-          attendanceStatus: u.id === input.creatorId ? "accepted" : "pending",
+          role: u.id === creatorId ? "host" : "participant",
+          attendanceStatus: u.id === creatorId ? "accepted" : "pending",
         })),
         skipDuplicates: true,
       });
@@ -141,7 +146,7 @@ export async function createMeeting(input: CreateMeetingInput) {
           meetingId: meeting.id,
           title: item.title,
           description: item.description || null,
-          createdBy: input.creatorId,
+          createdBy: creatorId,
         })),
       });
     }
@@ -169,13 +174,13 @@ export async function createMeeting(input: CreateMeetingInput) {
 
     // Notify all participants (except the creator) about the new meeting
     if (input.participantIds && input.participantIds.length > 0) {
-      const creator = await prisma.user.findUnique({ where: { id: input.creatorId } });
+      const creator = await prisma.user.findUnique({ where: { id: creatorId } });
       const creatorName = creator?.fullName || "Teammate";
-      const notifyIds = input.participantIds.filter(id => id !== input.creatorId);
+      const notifyIds = input.participantIds.filter(id => id !== creatorId);
       for (const participantId of notifyIds) {
         await createNotification({
           workspaceId: input.workspaceId,
-          senderId: input.creatorId,
+          senderId: creatorId,
           receiverId: participantId,
           type: "meeting",
           title: `📅 New Meeting: ${input.title}`,
@@ -202,6 +207,10 @@ export async function createMeeting(input: CreateMeetingInput) {
  */
 export async function updateMeeting(meetingId: string, input: UpdateMeetingInput) {
   try {
+    const existing = await prisma.meeting.findUnique({ where: { id: meetingId }, select: { workspaceId: true } });
+    if (!existing) return { success: false, error: "Meeting not found." };
+    await requireWorkspaceMember(existing.workspaceId);
+
     const meeting = await prisma.meeting.update({
       where: { id: meetingId },
       data: {
@@ -236,6 +245,10 @@ export async function updateMeeting(meetingId: string, input: UpdateMeetingInput
  */
 export async function cancelMeeting(meetingId: string) {
   try {
+    const existing = await prisma.meeting.findUnique({ where: { id: meetingId }, select: { workspaceId: true } });
+    if (!existing) return { success: false, error: "Meeting not found." };
+    await requireWorkspaceMember(existing.workspaceId);
+
     const meeting = await prisma.meeting.update({
       where: { id: meetingId },
       data: { status: "cancelled" },
@@ -253,6 +266,10 @@ export async function cancelMeeting(meetingId: string) {
  */
 export async function deleteMeeting(meetingId: string) {
   try {
+    const existing = await prisma.meeting.findUnique({ where: { id: meetingId }, select: { workspaceId: true } });
+    if (!existing) return { success: false, error: "Meeting not found." };
+    await requireWorkspaceMember(existing.workspaceId);
+
     await prisma.meeting.delete({ where: { id: meetingId } });
     return { success: true };
   } catch (error) {
@@ -310,10 +327,15 @@ export async function duplicateMeeting(meetingId: string, creatorId: string, new
  */
 export async function updateParticipantStatus(
   meetingId: string,
-  userId: string,
+  _userId: string,
   status: string
 ) {
   try {
+    const existing = await prisma.meeting.findUnique({ where: { id: meetingId }, select: { workspaceId: true } });
+    if (!existing) return { success: false, error: "Meeting not found." };
+    const { authUser } = await requireWorkspaceMember(existing.workspaceId);
+    const userId = authUser.uid;
+
     const participant = await prisma.meetingParticipant.upsert({
       where: { meetingId_userId: { meetingId, userId } },
       update: {
@@ -343,11 +365,16 @@ export async function updateParticipantStatus(
  */
 export async function addMeetingNote(
   meetingId: string,
-  authorId: string,
+  _authorId: string,
   authorName: string,
   content: string
 ) {
   try {
+    const existing = await prisma.meeting.findUnique({ where: { id: meetingId }, select: { workspaceId: true } });
+    if (!existing) return { success: false, error: "Meeting not found." };
+    const { authUser } = await requireWorkspaceMember(existing.workspaceId);
+    const authorId = authUser.uid;
+
     const note = await prisma.meetingNote.create({
       data: { meetingId, authorId, authorName, content },
     });
@@ -369,9 +396,14 @@ export async function addAgendaItem(
   meetingId: string,
   title: string,
   description: string | undefined,
-  createdBy: string
+  _createdBy: string
 ) {
   try {
+    const existing = await prisma.meeting.findUnique({ where: { id: meetingId }, select: { workspaceId: true } });
+    if (!existing) return { success: false, error: "Meeting not found." };
+    const { authUser } = await requireWorkspaceMember(existing.workspaceId);
+    const createdBy = authUser.uid;
+
     const item = await prisma.meetingAgenda.create({
       data: { meetingId, title, description: description || null, createdBy },
     });
@@ -387,6 +419,13 @@ export async function addAgendaItem(
  */
 export async function toggleAgendaItem(agendaId: string, completed: boolean) {
   try {
+    const existing = await prisma.meetingAgenda.findUnique({
+      where: { id: agendaId },
+      include: { meeting: { select: { workspaceId: true } } }
+    });
+    if (!existing || !existing.meeting) return { success: false, error: "Agenda item not found." };
+    await requireWorkspaceMember(existing.meeting.workspaceId);
+
     const item = await prisma.meetingAgenda.update({
       where: { id: agendaId },
       data: { completed },
@@ -403,6 +442,7 @@ export async function toggleAgendaItem(agendaId: string, completed: boolean) {
  */
 export async function triggerReminderDaemon() {
   try {
+    await requireAuthenticatedUser();
     startReminderWorker();
     return { success: true };
   } catch (err) {

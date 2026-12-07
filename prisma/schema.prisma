@@ -613,7 +613,7 @@ model UserActivity {
 model DeletedAccountArchive {
   id                 String   @id @default(uuid())
   originalUserId     String   @unique
-  userEmail          String   @unique @default("recovery@teamtrace.com")
+  userEmail          String   @unique @default("recovery@contritrack.app")
   encryptedBackupUrl String   // Archived data snapshot
   deletedAt          DateTime @default(now())
   recoverableUntil   DateTime

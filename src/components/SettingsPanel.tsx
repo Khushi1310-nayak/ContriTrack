@@ -27,6 +27,7 @@ import {
   triggerUserDataBackup,
   restoreUserDataBackup,
   fetchUserBackupSnapshots,
+  downloadUserBackupAction,
   revokeActiveSession,
   markAccountForDeletion,
   finalizeSecuritySettings,
@@ -620,9 +621,14 @@ export default function SettingsPanel({ user, onProfileUpdate }: SettingsPanelPr
     }
   };
 
-  const handleDownloadBackup = (snap: BackupSnapshot) => {
+  const handleDownloadBackup = async (snap: BackupSnapshot) => {
     try {
-      const blob = new Blob([snap.backupDataUrl], { type: "application/json" });
+      const res = await downloadUserBackupAction(snap.id);
+      if (!res.success || !res.jsonContent) {
+        setErrorMessage(res.error || "Failed to decrypt backup file.");
+        return;
+      }
+      const blob = new Blob([res.jsonContent], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;

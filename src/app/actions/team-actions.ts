@@ -8,6 +8,11 @@ import {
   MemberPresence,
   ContributionSummary
 } from "@prisma/client";
+import {
+  requireAuthenticatedUser,
+  requireWorkspaceMember,
+  resolveCandidateUserIds,
+} from "@/lib/server-auth";
 
 /**
  * Helper to dynamically rotate a workspace's invite code if it was updated more than 5 minutes ago.
@@ -39,10 +44,13 @@ export async function rotateInviteCodeIfExpired(workspace: Workspace): Promise<W
  * Fetch all workspaces where the user is an active member.
  * If none exist, auto-creates a default Main Studio Workspace to ensure instant system operations.
  */
-export async function fetchUserWorkspaces(userId: string) {
+export async function fetchUserWorkspaces(_userId?: string) {
   try {
+    const authUser = await requireAuthenticatedUser();
+    const candidateIds = await resolveCandidateUserIds(authUser);
+
     const memberships = await prisma.workspaceMember.findMany({
-      where: { userId },
+      where: { userId: { in: candidateIds } },
       include: { workspace: true }
     });
 
@@ -66,8 +74,10 @@ export async function fetchUserWorkspaces(userId: string) {
 /**
  * Create a brand-new workspace with an auto-generated unique invite code.
  */
-export async function createWorkspace(name: string, ownerId: string) {
+export async function createWorkspace(name: string, _ownerId?: string) {
   try {
+    const authUser = await requireAuthenticatedUser();
+    const ownerId = authUser.uid;
     if (!name.trim()) {
       return { success: false, error: "Workspace name cannot be empty." };
     }
@@ -111,8 +121,12 @@ export async function createWorkspace(name: string, ownerId: string) {
 /**
  * Join an existing workspace using a unique 8-character invite code.
  */
-export async function joinWorkspace(inviteCode: string, userId: string, fullName: string) {
+export async function joinWorkspace(inviteCode: string, _userId?: string, fullName?: string) {
   try {
+    const authUser = await requireAuthenticatedUser();
+    const userId = authUser.uid;
+    const candidateIds = await resolveCandidateUserIds(authUser);
+    const resolvedFullName = fullName?.trim() || authUser.name || authUser.email?.split("@")[0] || "Teammate";
     const code = inviteCode.trim().toUpperCase();
     const workspace = await prisma.workspace.findUnique({
       where: { inviteCode: code }
@@ -131,12 +145,10 @@ export async function joinWorkspace(inviteCode: string, userId: string, fullName
     }
 
     // Check if user is already a member
-    const existingMember = await prisma.workspaceMember.findUnique({
+    const existingMember = await prisma.workspaceMember.findFirst({
       where: {
-        workspaceId_userId: {
-          workspaceId: workspace.id,
-          userId
-        }
+        workspaceId: workspace.id,
+        userId: { in: candidateIds }
       }
     });
 
@@ -159,9 +171,9 @@ export async function joinWorkspace(inviteCode: string, userId: string, fullName
       data: {
         workspaceId: workspace.id,
         userId,
-        userFullName: fullName,
+        userFullName: resolvedFullName,
         activityType: "join",
-        metadata: `${fullName} joined the workspace.`
+        metadata: `${resolvedFullName} joined the workspace.`
       }
     });
 
@@ -178,6 +190,7 @@ export async function joinWorkspace(inviteCode: string, userId: string, fullName
  */
 export async function fetchWorkspaceTeammates(workspaceId: string) {
   try {
+    await requireWorkspaceMember(workspaceId);
     const members = await prisma.workspaceMember.findMany({
       where: { workspaceId },
       orderBy: { role: "asc" }
@@ -247,22 +260,11 @@ export async function updateMemberRole(
   workspaceId: string,
   memberUserId: string,
   newRole: string,
-  requesterUserId: string
+  _requesterUserId?: string
 ) {
   try {
-    // 1. Fetch requester membership to assert credentials
-    const requester = await prisma.workspaceMember.findUnique({
-      where: {
-        workspaceId_userId: {
-          workspaceId,
-          userId: requesterUserId
-        }
-      }
-    });
-
-    if (!requester || (requester.role !== "Owner" && requester.role !== "Admin")) {
-      return { success: false, error: "Unauthorized. Only Owners or Admins can modify roles." };
-    }
+    // 1. Verify authenticated caller is Owner or Admin in this workspace
+    const { role: requesterRole } = await requireWorkspaceMember(workspaceId, ["Owner", "Admin"]);
 
     // 2. Fetch target member details
     const targetMember = await prisma.workspaceMember.findUnique({
@@ -278,7 +280,7 @@ export async function updateMemberRole(
       return { success: false, error: "Target member not found in this workspace." };
     }
 
-    if (targetMember.role === "Owner" && requester.role !== "Owner") {
+    if (targetMember.role === "Owner" && requesterRole !== "Owner") {
       return { success: false, error: "Only Owners can modify roles of other Owners." };
     }
 
@@ -321,21 +323,13 @@ export async function updateMemberRole(
 export async function removeWorkspaceMember(
   workspaceId: string,
   memberUserId: string,
-  requesterUserId: string
+  _requesterUserId?: string
 ) {
   try {
-    const requester = await prisma.workspaceMember.findUnique({
-      where: {
-        workspaceId_userId: {
-          workspaceId,
-          userId: requesterUserId
-        }
-      }
-    });
+    const { authUser, memberUserId: verifiedCallerId, role: requesterRole } = await requireWorkspaceMember(workspaceId);
+    const isSelfLeave = memberUserId === verifiedCallerId || memberUserId === authUser.uid;
 
-    const isSelfLeave = memberUserId === requesterUserId;
-
-    if (!isSelfLeave && (!requester || (requester.role !== "Owner" && requester.role !== "Admin"))) {
+    if (!isSelfLeave && requesterRole !== "Owner" && requesterRole !== "Admin") {
       return { success: false, error: "Unauthorized. Insufficient permissions to remove members." };
     }
 
@@ -410,12 +404,13 @@ export async function removeWorkspaceMember(
  */
 export async function updateUserPresence(
   workspaceId: string,
-  userId: string,
+  _userId: string,
   status: string, // "online" | "idle" | "offline"
   activeRepo?: string | null,
   activeTask?: string | null
 ) {
   try {
+    const { memberUserId: userId } = await requireWorkspaceMember(workspaceId);
     const presence = await prisma.memberPresence.upsert({
       where: {
         workspaceId_userId: {
@@ -465,6 +460,7 @@ export async function updateUserPresence(
  */
 export async function fetchWorkspaceActivities(workspaceId: string) {
   try {
+    await requireWorkspaceMember(workspaceId);
     const activities = await prisma.teamActivity.findMany({
       where: {
         workspaceId,
@@ -509,6 +505,7 @@ export async function fetchWorkspaceActivities(workspaceId: string) {
  */
 export async function calculateWorkspaceContributions(workspaceId: string) {
   try {
+    await requireWorkspaceMember(workspaceId);
     // 1. Fetch workspace members
     const members = await prisma.workspaceMember.findMany({ where: { workspaceId } });
     if (members.length === 0) return { success: true };
@@ -619,18 +616,15 @@ export async function calculateWorkspaceContributions(workspaceId: string) {
 /**
  * Delete a workspace entirely (Owner only).
  */
-export async function deleteWorkspace(workspaceId: string, ownerId: string) {
+export async function deleteWorkspace(workspaceId: string, _ownerId?: string) {
   try {
+    await requireWorkspaceMember(workspaceId, ["Owner"]);
     const workspace = await prisma.workspace.findUnique({
       where: { id: workspaceId }
     });
 
     if (!workspace) {
       return { success: false, error: "Workspace not found." };
-    }
-
-    if (workspace.ownerId !== ownerId) {
-      return { success: false, error: "Unauthorized. Only the owner can delete this workspace." };
     }
 
     // 1. Delete associated tasks, meetings, summaries, presences, activities

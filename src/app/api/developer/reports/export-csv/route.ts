@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { validateApiKey } from "@/app/actions/api-key-actions";
 import { rateLimiter } from "@/lib/rate-limit";
 import { prisma } from "@/lib/db";
+import { sanitizeCsvCell } from "@/lib/security";
 
 export async function GET(request: NextRequest) {
   try {
@@ -44,10 +45,10 @@ export async function GET(request: NextRequest) {
 
     // Build CSV Header
     const csvRows: string[] = [
-      `"ContriTrack Academic & Telemetry Grading Export - ${workspace?.name || 'Workspace'}"`,
-      `"Exported At: ${new Date().toISOString()}"`,
+      sanitizeCsvCell(`ContriTrack Academic & Telemetry Grading Export - ${workspace?.name || "Workspace"}`),
+      sanitizeCsvCell(`Exported At: ${new Date().toISOString()}`),
       "",
-      `"Member Name","Email","Role","GitHub Username","Tasks Assigned","Tasks Completed","Contribution Score"`,
+      ["Member Name", "Email", "Role", "GitHub Username", "Tasks Assigned", "Tasks Completed", "Contribution Score"].map(sanitizeCsvCell).join(","),
     ];
 
     // Compute metrics for each member
@@ -62,18 +63,18 @@ export async function GET(request: NextRequest) {
       const score = m.contributionScore || (completed * 10);
 
       csvRows.push(
-        `"${name}","${email}","${role}","${github}",${memberTasks.length},${completed},${score}`
+        [name, email, role, github, memberTasks.length, completed, score].map(sanitizeCsvCell).join(",")
       );
     });
 
     csvRows.push("");
-    csvRows.push(`"Task ID","Task Title","Priority","Status","Assignee","Due Date"`);
+    csvRows.push(["Task ID", "Task Title", "Priority", "Status", "Assignee", "Due Date"].map(sanitizeCsvCell).join(","));
 
     tasks.forEach((t) => {
       const assigneeName = t.assignee?.fullName || "Unassigned";
       const due = t.dueDate ? new Date(t.dueDate).toLocaleDateString() : "No Date";
       csvRows.push(
-        `"${t.id}","${t.title.replace(/"/g, '""')}","${t.priority}","${t.status}","${assigneeName}","${due}"`
+        [t.id, t.title, t.priority, t.status, assigneeName, due].map(sanitizeCsvCell).join(",")
       );
     });
 

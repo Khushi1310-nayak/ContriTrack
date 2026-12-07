@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/db";
+import { requireAuthenticatedUser, requireWorkspaceMember } from "@/lib/server-auth";
 
 export interface AcademicHubMetadata {
   id: string;
@@ -268,9 +269,12 @@ export async function fetchAcademicHubBySlugAction(slug: string, userId?: string
 /**
  * Join an Academic Hub
  */
-export async function joinAcademicHubAction(hubId: string, userId: string, role: string = "STUDENT") {
+export async function joinAcademicHubAction(hubId: string, _userId?: string, role: string = "STUDENT") {
   try {
-    if (!userId) return { success: false, error: "User authentication required." };
+    const authUser = await requireAuthenticatedUser();
+    const userId = authUser.uid;
+    const allowedRoles = ["STUDENT", "PROFESSOR", "MENTOR"];
+    const safeRole = allowedRoles.includes(role) ? role : "STUDENT";
 
     const member = await db.academicHubMember.upsert({
       where: {
@@ -279,11 +283,11 @@ export async function joinAcademicHubAction(hubId: string, userId: string, role:
           userId
         }
       },
-      update: { role },
+      update: { role: safeRole },
       create: {
         hubId,
         userId,
-        role
+        role: safeRole
       }
     });
 
@@ -304,6 +308,7 @@ export async function linkWorkspaceToHubAction(
   description?: string
 ) {
   try {
+    await requireWorkspaceMember(workspaceId, ["Owner", "Admin"]);
     const existing = await db.academicHubProject.findFirst({
       where: { hubId, workspaceId }
     });

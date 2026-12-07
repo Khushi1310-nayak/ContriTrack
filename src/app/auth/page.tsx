@@ -298,20 +298,13 @@ export default function AuthPage() {
     setFormLoading(true);
     setAuthError(null);
     try {
-      const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error("Registration processing timed out. Please check your connection and try again.")), 15000)
-      );
-
-      await Promise.race([
-        signUp({
-          fullName: data.fullName,
-          email: data.email,
-          password: data.password,
-          university: data.university,
-          githubUsername: data.githubUsername
-        }),
-        timeoutPromise
-      ]);
+      await signUp({
+        fullName: data.fullName,
+        email: data.email,
+        password: data.password,
+        university: data.university,
+        githubUsername: data.githubUsername
+      });
 
       setMode("verify");
     } catch (e: unknown) {

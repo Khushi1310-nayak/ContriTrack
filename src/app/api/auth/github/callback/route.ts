@@ -1,33 +1,70 @@
-import { NextResponse } from "next/server";
+import crypto from "crypto";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { encrypt } from "@/lib/crypto";
+import { encrypt, verifyStatePayload } from "@/lib/crypto";
+import { getAuthenticatedUserFromRequest } from "@/lib/server-auth";
 
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const code = searchParams.get("code");
-  const state = searchParams.get("state") || "";
+const OAUTH_NONCE_COOKIE = "gh_oauth_nonce";
 
-  if (!code) {
-    return NextResponse.json({ error: "Missing authorization code" }, { status: 400 });
+interface GitHubOAuthState {
+  uid: string;
+  email: string;
+  name: string;
+  nonce: string;
+  exp: number;
+}
+
+function redirectWithError(origin: string, code: string) {
+  const res = NextResponse.redirect(`${origin}/dashboard?github_error=${encodeURIComponent(code)}`);
+  res.cookies.set(OAUTH_NONCE_COOKIE, "", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
+  return res;
+}
+
+export async function GET(request: NextRequest) {
+  const url = new URL(request.url);
+  const origin = url.origin;
+  const code = url.searchParams.get("code");
+  const state = url.searchParams.get("state") || "";
+
+  if (!code || !state) {
+    return redirectWithError(origin, "missing_oauth_parameters");
   }
 
-  let stateObj = { userId: "default-user", email: "", name: "" };
-  try {
-    if (state) {
-      stateObj = JSON.parse(Buffer.from(state, "base64").toString());
-    }
-  } catch (err) {
-    console.error("OAuth state decoding failed:", err);
+  const authUser = await getAuthenticatedUserFromRequest(request);
+  if (!authUser) {
+    return NextResponse.redirect(`${origin}/auth?mode=login`);
   }
 
-  const { userId, email, name } = stateObj;
+  const parsedState = verifyStatePayload<GitHubOAuthState>(state);
+  const cookieNonce = request.cookies.get(OAUTH_NONCE_COOKIE)?.value || "";
 
-  // Read environment keys, otherwise fallback to demonstration constants to avoid blocking runtime execution
-  const GITHUB_CLIENT_ID = process.env.GITHUB_CLIENT_ID || "Iv23li8Z1aY8G1b5c9d0";
-  const GITHUB_CLIENT_SECRET = process.env.GITHUB_CLIENT_SECRET || "fallback-secret-123456";
+  const noncesMatch =
+    Boolean(parsedState?.nonce && cookieNonce) &&
+    parsedState!.nonce.length === cookieNonce.length &&
+    crypto.timingSafeEqual(Buffer.from(parsedState!.nonce), Buffer.from(cookieNonce));
+
+  if (
+    !parsedState ||
+    !noncesMatch ||
+    parsedState.uid !== authUser.uid ||
+    Date.now() > parsedState.exp
+  ) {
+    return redirectWithError(origin, "invalid_oauth_state");
+  }
+
+  const clientId = process.env.GITHUB_CLIENT_ID;
+  const clientSecret = process.env.GITHUB_CLIENT_SECRET;
+  if (!clientId || !clientSecret) {
+    return redirectWithError(origin, "oauth_not_configured");
+  }
 
   try {
-    // Exchange OAuth code for GitHub token
     const tokenResponse = await fetch("https://github.com/login/oauth/access_token", {
       method: "POST",
       headers: {
@@ -35,25 +72,21 @@ export async function GET(request: Request) {
         Accept: "application/json",
       },
       body: JSON.stringify({
-        client_id: GITHUB_CLIENT_ID,
-        client_secret: GITHUB_CLIENT_SECRET,
+        client_id: clientId,
+        client_secret: clientSecret,
         code,
       }),
     });
 
-    const tokenData = await tokenResponse.json();
+    const tokenData = (await tokenResponse.json()) as { access_token?: string; error?: string };
 
-    if (tokenData.error) {
-      console.warn("GitHub OAuth token exchange failed:", tokenData);
-      // For immediate local sandbox testing if keys are not live: upsert mock profile
-      const mockToken = "gho_mockTokenStableAndSecureWorkspaceIntegrator321";
-      await saveGitHubConnection(userId, email, name, "mock_developer_user", "https://avatars.githubusercontent.com/u/583231?v=4", mockToken);
-      return NextResponse.redirect(`${new URL(request.url).origin}/dashboard?github_connected=true`);
+    if (!tokenResponse.ok || tokenData.error || !tokenData.access_token) {
+      console.warn("GitHub OAuth token exchange failed:", tokenData.error || tokenResponse.status);
+      return redirectWithError(origin, "token_exchange_failed");
     }
 
     const accessToken = tokenData.access_token;
 
-    // Fetch authorized user data using access token
     const profileResponse = await fetch("https://api.github.com/user", {
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -61,58 +94,73 @@ export async function GET(request: Request) {
       },
     });
 
-    const userProfile = await profileResponse.json();
-    const githubUsername = userProfile.login;
-    const avatarUrl = userProfile.avatar_url;
+    if (!profileResponse.ok) {
+      return redirectWithError(origin, "github_profile_fetch_failed");
+    }
 
-    await saveGitHubConnection(userId, email, name, githubUsername, avatarUrl, accessToken);
+    const userProfile = (await profileResponse.json()) as { login?: string; avatar_url?: string };
+    if (!userProfile.login) {
+      return redirectWithError(origin, "invalid_github_profile");
+    }
 
-    return NextResponse.redirect(`${new URL(request.url).origin}/dashboard?github_connected=true`);
+    await saveGitHubConnection(
+      authUser.uid,
+      authUser.email || parsedState.email,
+      authUser.name || parsedState.name,
+      userProfile.login,
+      userProfile.avatar_url || "",
+      accessToken
+    );
+
+    const response = NextResponse.redirect(`${origin}/dashboard?github_connected=true`);
+    response.cookies.set(OAUTH_NONCE_COOKIE, "", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 0,
+    });
+    return response;
   } catch (error: unknown) {
     console.error("OAuth flow callback exception occurred:", error);
-    // Graceful demo simulation callback fallback:
-    try {
-      const mockToken = "gho_mockTokenStableAndSecureWorkspaceIntegrator321";
-      await saveGitHubConnection(userId, email, name, "mock_developer_user", "https://avatars.githubusercontent.com/u/583231?v=4", mockToken);
-      return NextResponse.redirect(`${new URL(request.url).origin}/dashboard?github_connected=true`);
-    } catch {
-      const errorMsg = error instanceof Error ? error.message : "Database synchronization failed";
-      return NextResponse.json({ error: errorMsg }, { status: 500 });
-    }
+    return redirectWithError(origin, "oauth_callback_exception");
   }
 }
 
-// Internal transaction to save or update the connected profiles
 async function saveGitHubConnection(
-  userId: string, 
-  email: string, 
-  name: string, 
-  username: string, 
-  avatarUrl: string, 
+  userId: string,
+  email: string,
+  name: string,
+  username: string,
+  avatarUrl: string,
   accessToken: string
 ) {
-  const resolvedEmail = email || `${username}@github.com`;
+  const resolvedEmail = email || `${username}@users.noreply.github.com`;
   const resolvedName = name || username;
 
-  // Upsert base User
-  const dbUser = await prisma.user.upsert({
-    where: { email: resolvedEmail },
-    update: {
-      fullName: resolvedName,
-      githubUsername: username,
-    },
-    create: {
-      id: userId,
-      email: resolvedEmail,
-      fullName: resolvedName,
-      githubUsername: username,
-      university: "Active Contributor",
-    },
-  });
+  const existingById = await prisma.user.findUnique({ where: { id: userId } });
+  const dbUser = existingById
+    ? await prisma.user.update({
+        where: { id: existingById.id },
+        data: { githubUsername: username },
+      })
+    : await prisma.user.upsert({
+        where: { email: resolvedEmail },
+        update: {
+          fullName: resolvedName,
+          githubUsername: username,
+        },
+        create: {
+          id: userId,
+          email: resolvedEmail,
+          fullName: resolvedName,
+          githubUsername: username,
+          university: "Active Contributor",
+        },
+      });
 
   const encryptedToken = encrypt(accessToken);
 
-  // Upsert account link
   await prisma.gitHubAccount.upsert({
     where: { userId: dbUser.id },
     update: {

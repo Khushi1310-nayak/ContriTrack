@@ -100,20 +100,23 @@ export async function GET(
         averageFairnessIndex: avgFairness,
         createdAt: hub.createdAt
       },
-      linkedProjects: hub.projects.map(p => ({
-        id: p.id,
-        projectName: p.projectName,
-        description: p.description,
-        workspaceId: p.workspaceId,
-        workspaceName: p.workspace?.name || null,
-        membersCount: p.workspace?.members.length || 0,
-        linkedAt: p.linkedAt,
-        repository: p.repository ? {
-          name: p.repository.name,
-          openIssues: p.repository.openIssues,
-          stars: p.repository.stars
-        } : null
-      }))
+      linkedProjects: hub.projects.map(p => {
+        const isOwnWorkspace = p.workspaceId === authCheck.workspaceId;
+        return {
+          id: p.id,
+          projectName: p.projectName,
+          description: p.description,
+          workspaceId: isOwnWorkspace ? p.workspaceId : null,
+          workspaceName: isOwnWorkspace ? (p.workspace?.name || null) : "Partner Academic Workspace",
+          membersCount: p.workspace?.members.length || 0,
+          linkedAt: p.linkedAt,
+          repository: p.repository ? {
+            name: p.repository.name,
+            openIssues: p.repository.openIssues,
+            stars: p.repository.stars
+          } : null
+        };
+      })
     });
   } catch (error: unknown) {
     console.error("Developer Hub Detail API error:", error);

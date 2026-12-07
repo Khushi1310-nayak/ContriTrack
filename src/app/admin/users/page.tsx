@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { ShieldAlert, Trash2, Loader2 } from "lucide-react";
 import { getAllUsersForAdmin, deleteUserAccountAdmin } from "@/app/actions/admin-actions";
+import { useAuth } from "@/context/AuthContext";
 
 interface AdminUser {
   id: string;
@@ -13,34 +14,40 @@ interface AdminUser {
 }
 
 export default function AdminUsersPage() {
+  const { user, loading: authLoading } = useAuth();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
+    setErrorMessage(null);
     const res = await getAllUsersForAdmin();
     if (res.success && res.users) {
       setUsers(res.users);
     } else {
-      console.error(res.error);
+      setErrorMessage(res.error || "Unauthorized or failed to load users.");
     }
     setLoading(false);
   }, []);
 
   useEffect(() => {
+    if (authLoading || !user) return;
     let isMounted = true;
     void getAllUsersForAdmin().then((res) => {
       if (!isMounted) return;
       if (res.success && res.users) {
         setUsers(res.users);
+      } else {
+        setErrorMessage(res.error || "Unauthorized or failed to load users.");
       }
       setLoading(false);
     });
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [authLoading, user]);
 
   const handleDelete = async (userId: string) => {
     if (!window.confirm("Are you sure you want to permanently delete this user? This cannot be undone.")) {
@@ -74,6 +81,12 @@ export default function AdminUsersPage() {
             Refresh List
           </button>
         </header>
+
+        {errorMessage && (
+          <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-sm text-red-300">
+            {errorMessage}
+          </div>
+        )}
 
         {loading ? (
           <div className="flex justify-center py-20">

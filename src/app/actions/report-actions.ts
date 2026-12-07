@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/db";
+import { requireWorkspaceMember } from "@/lib/server-auth";
 
 /**
  * Generate a certified workspace report entry
@@ -12,11 +13,12 @@ export async function generateReport(data: {
   snapshotId: string;
 }) {
   try {
+    const { authUser } = await requireWorkspaceMember(data.workspaceId);
     const report = await prisma.report.create({
       data: {
         workspaceId: data.workspaceId,
         type: data.type,
-        generatedBy: data.generatedBy,
+        generatedBy: authUser.uid,
         reportUrl: ""
       }
     });
@@ -40,6 +42,7 @@ export async function generateReport(data: {
  */
 export async function fetchWorkspaceReports(workspaceId: string) {
   try {
+    await requireWorkspaceMember(workspaceId);
     const reports = await prisma.report.findMany({
       where: { workspaceId },
       orderBy: { createdAt: "desc" }
@@ -57,6 +60,10 @@ export async function fetchWorkspaceReports(workspaceId: string) {
  */
 export async function deleteReport(reportId: string) {
   try {
+    const existing = await prisma.report.findUnique({ where: { id: reportId }, select: { workspaceId: true } });
+    if (!existing) return { success: false, error: "Report not found." };
+    await requireWorkspaceMember(existing.workspaceId);
+
     await prisma.report.delete({
       where: { id: reportId }
     });
@@ -72,6 +79,7 @@ export async function deleteReport(reportId: string) {
  */
 export async function generateContributionReport(workspaceId: string, userId: string) {
   try {
+    await requireWorkspaceMember(workspaceId);
     // 1. Fetch user information
     const user = await prisma.user.findUnique({
       where: { id: userId }
@@ -161,6 +169,7 @@ export async function generateContributionReport(workspaceId: string, userId: st
  */
 export async function generateSprintReport(workspaceId: string, sprintName: string) {
   try {
+    await requireWorkspaceMember(workspaceId);
     const tasks = await prisma.task.findMany({
       where: { workspaceId }
     });
@@ -198,6 +207,7 @@ export async function generateSprintReport(workspaceId: string, sprintName: stri
  */
 export async function generateMeetingReport(workspaceId: string) {
   try {
+    await requireWorkspaceMember(workspaceId);
     // Fetch all workspace meetings
     const meetings = await prisma.meeting.findMany({
       where: { workspaceId },

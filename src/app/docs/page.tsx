@@ -327,7 +327,7 @@ export default function DocsPage() {
     } else if (endpoint === "POST /api/developer/webhooks") {
       setPlaygroundPayload(`{\n  "targetUrl": "https://discord.com/api/webhooks/example",\n  "eventType": "task.completed"\n}`);
     } else if (endpoint === "POST /api/developer/meetings") {
-      setPlaygroundPayload(`{\n  "title": "Sprint Planning & Retrospective",\n  "scheduledAt": "2026-08-20T10:00:00.000Z",\n  "durationMinutes": 45\n}`);
+      setPlaygroundPayload(`{\n  "title": "Sprint Planning & Retrospective",\n  "platform": "meet",\n  "scheduledDate": "2026-12-15",\n  "startTime": "10:00",\n  "endTime": "10:45"\n}`);
     }
   };
 

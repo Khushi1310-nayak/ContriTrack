@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/db";
 import { revalidatePath } from "next/cache";
+import { requireWorkspaceMember } from "@/lib/server-auth";
 import { 
   AIInsight, 
   UserContributionAnalytics, 
@@ -60,9 +61,11 @@ interface TelemetryPayload {
  */
 export async function generateOrGetWorkspaceAIInsights(
   workspaceId: string,
-  userId: string
+  _userId: string
 ): Promise<TelemetryPayload> {
   try {
+    const { authUser } = await requireWorkspaceMember(workspaceId);
+    const userId = authUser.uid;
     // -------------------------------------------------------------
     // STRICT RATE LIMITING ENGINE (Database-Driven + Memory-Safe)
     // -------------------------------------------------------------
@@ -188,8 +191,20 @@ export async function generateOrGetWorkspaceAIInsights(
     const collaborationScore = Math.min(100, Math.max(0, (taskCompletionRate * 0.4) + (meetingAttendance * 0.3) + (Math.min(5, userCommits) * 6)));
     const workloadScore = Math.min(100, (userTasks.filter((t) => t.status !== "completed").length * 20));
     
-    // Stress & burnout metrics
-    const lateSessions = 2; // Simulated base tracking late sessions
+    // Stress & burnout metrics computed from real workspace task & activity timestamps
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const recentActivities = await prisma.taskActivity.findMany({
+      where: {
+        userId,
+        createdAt: { gte: sevenDaysAgo },
+        task: { workspaceId }
+      },
+      select: { createdAt: true }
+    });
+    const lateSessions = recentActivities.filter((act) => {
+      const hour = new Date(act.createdAt).getHours();
+      return hour >= 22 || hour < 5;
+    }).length;
     const overtimeDetected = userTasks.filter((t) => t.status === "in_progress").length > 3 || lateSessions > 3;
     const taskOverflow = Math.max(0, userTasks.filter((t) => t.status !== "completed").length - 3);
     const missedDeadlines = userOverdueTasks.length;
@@ -522,9 +537,11 @@ export async function generateOrGetWorkspaceAIInsights(
  */
 export async function autoRedistributeWorkspaceTasks(
   workspaceId: string,
-  userId: string
+  _userId: string
 ): Promise<{ success: boolean; message: string }> {
   try {
+    const { authUser } = await requireWorkspaceMember(workspaceId);
+    const userId = authUser.uid;
     // 1. Fetch active tasks and parity analysis
     const tasks = await prisma.task.findMany({
       where: { workspaceId, status: { not: "completed" } }

@@ -44,6 +44,7 @@ import {
   deleteJobApplicationAction
 } from "@/app/actions/application-actions";
 import { getJobRolesAction, JobRoleMetadata } from "@/app/actions/career-actions";
+import { sanitizeCsvCell } from "@/lib/security";
 
 interface JobApplicationData {
   id: string;
@@ -126,9 +127,6 @@ export default function AdminCareersPage() {
   const [dbRoles, setDbRoles] = useState<JobRoleMetadata[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [selectedApp, setSelectedApp] = useState<JobApplicationData | null>(null);
-  
-  // Developer evaluation auth bypass override
-  const [devBypass, setDevBypass] = useState<boolean>(false);
 
   // Search & Filter controls
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -183,9 +181,27 @@ export default function AdminCareersPage() {
     }
   };
 
+  // Auth Guard Gate parameters
+  const isAuthorized = useMemo(() => {
+    if (!profile) return false;
+    const adminEmails = [
+      "khushinayak127@gmail.com",
+      "manisanayak456@gmail.com",
+      process.env.NEXT_PUBLIC_ADMIN_EMAIL
+    ]
+      .filter(Boolean)
+      .map((e) => String(e).toLowerCase());
+    return adminEmails.includes((profile.email || "").toLowerCase()) || profile.roleInContriTrack === "Administrator" || profile.userType === "Administrator";
+  }, [profile]);
+
   useEffect(() => {
+    if (authLoading || !isAuthorized) {
+      setIsLoading(false);
+      return;
+    }
     let active = true;
     const initFetch = async () => {
+      setIsLoading(true);
       try {
         const appsRes = await getJobApplicationsAction();
         const rolesRes = await getJobRolesAction();
@@ -201,23 +217,11 @@ export default function AdminCareersPage() {
         }
       }
     };
-    initFetch();
+    void initFetch();
     return () => {
       active = false;
     };
-  }, []);
-
-  // Auth Guard Gate parameters
-  const isAuthorized = useMemo(() => {
-    if (devBypass) return true;
-    if (!profile) return false;
-    const adminEmails = [
-      "khushinayak127@gmail.com",
-      "manisanayak456@gmail.com",
-      process.env.NEXT_PUBLIC_ADMIN_EMAIL
-    ].filter(Boolean);
-    return adminEmails.includes(profile.email) || profile.roleInContriTrack === "Administrator" || profile.userType === "Administrator";
-  }, [profile, devBypass]);
+  }, [authLoading, isAuthorized]);
 
   // Extract unique roles dynamically from database and applications
   const roles = useMemo(() => {
@@ -415,7 +419,7 @@ Report generated: ${new Date().toLocaleString()}
     ]);
 
     const csvContent = "data:text/csv;charset=utf-8," 
-      + [headers.join(","), ...rows.map(e => e.map(val => `"${val.replace(/"/g, '""')}"`).join(","))].join("\n");
+      + [headers.map(sanitizeCsvCell).join(","), ...rows.map(e => e.map(val => sanitizeCsvCell(val)).join(","))].join("\n");
     
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
@@ -495,16 +499,13 @@ Report generated: ${new Date().toLocaleString()}
           </div>
 
           <div className="w-full flex flex-col gap-2 pt-2 border-t border-white/5">
-            <button
-              onClick={() => {
-                setDevBypass(true);
-                loadApplications();
-              }}
-              className="w-full py-3 rounded-2xl bg-[#CD9FA0] hover:bg-[#dcb0b1] text-[#12131e] font-semibold text-xs tracking-wider transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-[#CD9FA0]/15"
+            <Link
+              href="/auth?mode=login"
+              className="w-full py-3 rounded-2xl bg-[#CD9FA0] hover:bg-[#dcb0b1] text-[#12131e] font-semibold text-xs tracking-wider transition-all duration-300 flex items-center justify-center gap-2 shadow-lg shadow-[#CD9FA0]/15"
             >
-              <Zap size={13} className="animate-pulse" />
-              <span>Bypass & Test ATS Pipeline (Developer Mode)</span>
-            </button>
+              <Lock size={13} />
+              <span>Sign In with Admin Account</span>
+            </Link>
 
             <Link
               href="/"

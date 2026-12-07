@@ -6,6 +6,8 @@ import crypto from "crypto";
 import nodemailer from "nodemailer";
 import fs from "fs/promises";
 import path from "path";
+import { requireAdminUser } from "@/lib/server-auth";
+import { escapeHtml, sanitizeExternalUrl } from "@/lib/security";
 
 // Strict Zod Validation Schema for candidate application payload
 const ApplicationFormSchema = z.object({
@@ -183,6 +185,21 @@ export async function createJobApplicationAction(rawInput: ApplicationInput) {
     );
 
     // 3. Email Alert to Candidate
+    const safeName = escapeHtml(data.fullName);
+    const safeRole = escapeHtml(data.roleTitle);
+    const safeLevel = escapeHtml(data.experienceLevel.toUpperCase());
+    const safeEmail = escapeHtml(data.email);
+    const safePhone = escapeHtml(data.phone);
+    const safeCountry = escapeHtml(data.country);
+    const safeUniversity = escapeHtml(data.university);
+    const safeDegree = escapeHtml(data.degree);
+    const safeGradYear = escapeHtml(data.gradYear);
+    const safeTechStrengths = escapeHtml(data.techStrengths);
+    const safeResumeUrl = sanitizeExternalUrl(data.resumeUrl) || "#";
+    const safeGithubUrl = sanitizeExternalUrl(data.github);
+    const safeLinkedinUrl = sanitizeExternalUrl(data.linkedin);
+    const safePortfolioUrl = sanitizeExternalUrl(data.portfolio);
+
     const candidateHtml = `
       <div style="background-color: #07080b; padding: 40px; font-family: sans-serif; color: #ffffff;">
         <table align="center" style="max-width: 600px; background-color: #0e1017; border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 20px; padding: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.8);">
@@ -195,10 +212,10 @@ export async function createJobApplicationAction(rawInput: ApplicationInput) {
             <td style="padding-top: 20px;">
               <h2 style="font-size: 18px; font-weight: 300; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 12px; color: #ffffff;">Application Confirmed</h2>
               <p style="color: #857C91; font-size: 13px; line-height: 1.6;">
-                Dear <strong>${data.fullName}</strong>,
+                Dear <strong>${safeName}</strong>,
               </p>
               <p style="color: #d1d5db; font-size: 13px; line-height: 1.6;">
-                We have successfully registered your candidacy for the <strong>${data.roleTitle}</strong> position track. Your profile metadata is locked into our operational recruitment database.
+                We have successfully registered your candidacy for the <strong>${safeRole}</strong> position track. Your profile metadata is locked into our operational recruitment database.
               </p>
               <p style="color: #d1d5db; font-size: 13px; line-height: 1.6;">
                 Our technical board will review your background and portfolio. If shortlisted, you will receive automated invite links to schedule interview sprints.
@@ -209,7 +226,7 @@ export async function createJobApplicationAction(rawInput: ApplicationInput) {
             <td align="center" style="padding: 20px 0;">
               <div style="background-color: #07080b; border-radius: 12px; padding: 15px; border: 1px solid rgba(242, 193, 163, 0.1);">
                 <span style="font-size: 10px; font-family: monospace; color: #CD9FA0; display: block; margin-bottom: 4px;">Recruitment Identifier</span>
-                <span style="font-size: 12px; font-family: monospace; color: #ffffff; font-weight: bold;">${applicationId}</span>
+                <span style="font-size: 12px; font-family: monospace; color: #ffffff; font-weight: bold;">${escapeHtml(applicationId)}</span>
               </div>
             </td>
           </tr>
@@ -224,7 +241,7 @@ export async function createJobApplicationAction(rawInput: ApplicationInput) {
     await sendATSNotificationEmail(data.email, `Application Confirmed: ${data.roleTitle} at ContriTrack`, candidateHtml);
 
     // 4. Email Alert to Admin (Deep Link Coordinator)
-    const adminEmail = "khushinayak127@gmail.com";
+    const adminEmail = process.env.ADMIN_EMAIL || process.env.NEXT_PUBLIC_ADMIN_EMAIL || "khushinayak127@gmail.com";
     const adminHtml = `
       <div style="background-color: #07080b; padding: 40px; font-family: sans-serif; color: #ffffff;">
         <table align="center" style="max-width: 600px; background-color: #0e1017; border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 20px; padding: 30px;">
@@ -235,25 +252,25 @@ export async function createJobApplicationAction(rawInput: ApplicationInput) {
               
               <div style="background-color: #07080b; border-radius: 12px; padding: 15px; border: 1px solid rgba(255,255,255,0.03); margin-top: 20px;">
                 <h3 style="font-size: 13px; color: #F2C1A3; margin: 0 0 10px 0;">Candidate Info</h3>
-                <p style="font-size: 12px; color: #d1d5db; margin: 4px 0;"><strong>Name:</strong> ${data.fullName}</p>
-                <p style="font-size: 12px; color: #d1d5db; margin: 4px 0;"><strong>Role:</strong> ${data.roleTitle}</p>
-                <p style="font-size: 12px; color: #d1d5db; margin: 4px 0;"><strong>Track:</strong> ${data.experienceLevel.toUpperCase()}</p>
-                <p style="font-size: 12px; color: #d1d5db; margin: 4px 0;"><strong>Email:</strong> ${data.email}</p>
-                <p style="font-size: 12px; color: #d1d5db; margin: 4px 0;"><strong>Phone:</strong> ${data.phone} (${data.country})</p>
-                <p style="font-size: 12px; color: #d1d5db; margin: 4px 0;"><strong>University:</strong> ${data.university} (${data.degree}, ${data.gradYear})</p>
+                <p style="font-size: 12px; color: #d1d5db; margin: 4px 0;"><strong>Name:</strong> ${safeName}</p>
+                <p style="font-size: 12px; color: #d1d5db; margin: 4px 0;"><strong>Role:</strong> ${safeRole}</p>
+                <p style="font-size: 12px; color: #d1d5db; margin: 4px 0;"><strong>Track:</strong> ${safeLevel}</p>
+                <p style="font-size: 12px; color: #d1d5db; margin: 4px 0;"><strong>Email:</strong> ${safeEmail}</p>
+                <p style="font-size: 12px; color: #d1d5db; margin: 4px 0;"><strong>Phone:</strong> ${safePhone} (${safeCountry})</p>
+                <p style="font-size: 12px; color: #d1d5db; margin: 4px 0;"><strong>University:</strong> ${safeUniversity} (${safeDegree}, ${safeGradYear})</p>
               </div>
 
               <div style="background-color: #07080b; border-radius: 12px; padding: 15px; border: 1px solid rgba(255,255,255,0.03); margin-top: 15px;">
                 <h3 style="font-size: 13px; color: #F2C1A3; margin: 0 0 10px 0;">Professional Profiles</h3>
-                <p style="font-size: 12px; color: #d1d5db; margin: 4px 0;"><strong>Resume File:</strong> <a href="${data.resumeUrl}" style="color: #CD9FA0;" target="_blank">Download Resume PDF</a></p>
-                ${data.github ? `<p style="font-size: 12px; color: #d1d5db; margin: 4px 0;"><strong>GitHub:</strong> <a href="${data.github}" style="color: #CD9FA0;" target="_blank">${data.github}</a></p>` : ""}
-                ${data.linkedin ? `<p style="font-size: 12px; color: #d1d5db; margin: 4px 0;"><strong>LinkedIn:</strong> <a href="${data.linkedin}" style="color: #CD9FA0;" target="_blank">${data.linkedin}</a></p>` : ""}
-                ${data.portfolio ? `<p style="font-size: 12px; color: #d1d5db; margin: 4px 0;"><strong>Portfolio:</strong> <a href="${data.portfolio}" style="color: #CD9FA0;" target="_blank">${data.portfolio}</a></p>` : ""}
+                <p style="font-size: 12px; color: #d1d5db; margin: 4px 0;"><strong>Resume File:</strong> <a href="${escapeHtml(safeResumeUrl)}" style="color: #CD9FA0;" target="_blank">Download Resume PDF</a></p>
+                ${safeGithubUrl ? `<p style="font-size: 12px; color: #d1d5db; margin: 4px 0;"><strong>GitHub:</strong> <a href="${escapeHtml(safeGithubUrl)}" style="color: #CD9FA0;" target="_blank">${escapeHtml(safeGithubUrl)}</a></p>` : ""}
+                ${safeLinkedinUrl ? `<p style="font-size: 12px; color: #d1d5db; margin: 4px 0;"><strong>LinkedIn:</strong> <a href="${escapeHtml(safeLinkedinUrl)}" style="color: #CD9FA0;" target="_blank">${escapeHtml(safeLinkedinUrl)}</a></p>` : ""}
+                ${safePortfolioUrl ? `<p style="font-size: 12px; color: #d1d5db; margin: 4px 0;"><strong>Portfolio:</strong> <a href="${escapeHtml(safePortfolioUrl)}" style="color: #CD9FA0;" target="_blank">${escapeHtml(safePortfolioUrl)}</a></p>` : ""}
               </div>
 
               <div style="background-color: #07080b; border-radius: 12px; padding: 15px; border: 1px solid rgba(255,255,255,0.03); margin-top: 15px;">
                 <h3 style="font-size: 13px; color: #F2C1A3; margin: 0 0 10px 0;">Technical Strengths</h3>
-                <p style="font-size: 12px; color: #d1d5db; line-height: 1.5; margin: 0;">${data.techStrengths}</p>
+                <p style="font-size: 12px; color: #d1d5db; line-height: 1.5; margin: 0;">${safeTechStrengths}</p>
               </div>
 
               <div style="margin-top: 25px; text-align: center;">
@@ -280,6 +297,7 @@ export async function createJobApplicationAction(rawInput: ApplicationInput) {
  */
 export async function getJobApplicationsAction() {
   try {
+    await requireAdminUser();
     await ensureJobApplicationTableExists();
 
     const apps = await prisma.$queryRawUnsafe<RawJobApplication[]>(`
@@ -332,6 +350,7 @@ export async function updateApplicationStatusAction(
   interviewLink: string | null = null
 ) {
   try {
+    await requireAdminUser();
     await ensureJobApplicationTableExists();
 
     const parsedDate = interviewDate ? new Date(interviewDate) : null;
@@ -355,6 +374,9 @@ export async function updateApplicationStatusAction(
     }
 
     const c = candidates[0];
+    const safeCandidateName = escapeHtml(c.fullName);
+    const safeCandidateRole = escapeHtml(c.roleTitle);
+    const safeInterviewLink = sanitizeExternalUrl(interviewLink);
 
     // 3. Dispatch automated status alerts
     if (status === "shortlisted") {
@@ -369,8 +391,8 @@ export async function updateApplicationStatusAction(
             </tr>
             <tr>
               <td style="padding-top: 20px; color: #d1d5db; font-size: 13.5px; line-height: 1.6;">
-                <p>Dear <strong>${c.fullName}</strong>,</p>
-                <p>We are delighted to inform you that your application for <strong>${c.roleTitle}</strong> has been **shortlisted** by our review board!</p>
+                <p>Dear <strong>${safeCandidateName}</strong>,</p>
+                <p>We are delighted to inform you that your application for <strong>${safeCandidateRole}</strong> has been **shortlisted** by our review board!</p>
                 <p>Your technical responses and portfolio highlight exceptional alignment with our core engineering mission.</p>
                 <p><strong>Next Step:</strong> Our coordinators will review calendar availability pipelines to set up your technical evaluation sprints. Look out for another email containing interview slots shortly.</p>
               </td>
@@ -386,7 +408,7 @@ export async function updateApplicationStatusAction(
       await sendATSNotificationEmail(c.email, `Application Shortlisted: ${c.roleTitle} at ContriTrack`, shortlistHtml);
     } 
     
-    else if (status === "interview" && interviewLink && parsedDate) {
+    else if (status === "interview" && safeInterviewLink && parsedDate) {
       const formattedDate = parsedDate.toLocaleDateString("en-US", {
         weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
         hour: '2-digit', minute: '2-digit', timeZoneName: 'short'
@@ -403,12 +425,12 @@ export async function updateApplicationStatusAction(
             </tr>
             <tr>
               <td style="padding-top: 20px; color: #d1d5db; font-size: 13.5px; line-height: 1.6;">
-                <p>Dear <strong>${c.fullName}</strong>,</p>
-                <p>We have scheduled your technical evaluation interview for the <strong>${c.roleTitle}</strong> track.</p>
+                <p>Dear <strong>${safeCandidateName}</strong>,</p>
+                <p>We have scheduled your technical evaluation interview for the <strong>${safeCandidateRole}</strong> track.</p>
                 
                 <div style="background-color: #07080b; border-radius: 12px; padding: 15px; border: 1px solid rgba(242, 193, 163, 0.1); margin: 20px 0;">
-                  <p style="margin: 4px 0; font-size: 13px;"><strong>Date & Time:</strong> ${formattedDate}</p>
-                  <p style="margin: 4px 0; font-size: 13px;"><strong>Meeting Link:</strong> <a href="${interviewLink}" style="color: #F2C1A3; word-break: break-all;" target="_blank">${interviewLink}</a></p>
+                  <p style="margin: 4px 0; font-size: 13px;"><strong>Date & Time:</strong> ${escapeHtml(formattedDate)}</p>
+                  <p style="margin: 4px 0; font-size: 13px;"><strong>Meeting Link:</strong> <a href="${escapeHtml(safeInterviewLink)}" style="color: #F2C1A3; word-break: break-all;" target="_blank">${escapeHtml(safeInterviewLink)}</a></p>
                 </div>
                 
                 <p><strong>Instructions:</strong> Please prepare a quiet environment, verify your audio and video components, and click the meeting link at the scheduled time. Be ready to discuss your portfolio, code challenges, and collaborative workspace experiences.</p>
@@ -431,8 +453,8 @@ export async function updateApplicationStatusAction(
           <table align="center" style="max-width: 600px; background-color: #0e1017; border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 20px; padding: 30px;">
             <tr>
               <td style="color: #857C91; font-size: 13.5px; line-height: 1.6;">
-                <p>Dear <strong>${c.fullName}</strong>,</p>
-                <p>Thank you for taking the time to share your background and apply for the <strong>${c.roleTitle}</strong> track at ContriTrack.</p>
+                <p>Dear <strong>${safeCandidateName}</strong>,</p>
+                <p>Thank you for taking the time to share your background and apply for the <strong>${safeCandidateRole}</strong> track at ContriTrack.</p>
                 <p>Our review board has audited all candidates carefully. While your technical credentials and projects are impressive, we have decided to proceed with other candidates whose profiles more closely align with the immediate scope of this specific role.</p>
                 <p>We will retain your resume securely in our talent database and reach out if matching tracks open in the future. We wish you the absolute best in your academic and professional endeavors.</p>
               </td>
@@ -460,6 +482,7 @@ export async function updateApplicationStatusAction(
  */
 export async function deleteJobApplicationAction(id: string): Promise<{ success: boolean; error?: string }> {
   try {
+    await requireAdminUser();
     await ensureJobApplicationTableExists();
 
     // 1. Fetch application details to locate storage assets
@@ -490,7 +513,27 @@ export async function deleteJobApplicationAction(id: string): Promise<{ success:
     // 4. Clean up stored resume file assets
     const resumeUrl = c.resumeUrl;
     if (resumeUrl) {
-      if (resumeUrl.includes("/uploads/resumes/")) {
+      if (resumeUrl.includes("/api/recruitment/resume?path=")) {
+        try {
+          const parsedUrl = new URL(resumeUrl);
+          const fileName = parsedUrl.searchParams.get("path") || "";
+          if (fileName && !fileName.includes("..") && !fileName.includes("/")) {
+            const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+            const supabaseServiceRole = process.env.SUPABASE_SERVICE_ROLE_KEY;
+            if (supabaseUrl && supabaseServiceRole) {
+              const cleanUrl = supabaseUrl.replace(/\/$/, "");
+              await fetch(`${cleanUrl}/storage/v1/object/resumes/${fileName}`, {
+                method: "DELETE",
+                headers: { Authorization: `Bearer ${supabaseServiceRole}` }
+              }).catch(() => {});
+            }
+            const localPrivatePath = path.join(process.cwd(), "storage", "resumes", fileName);
+            await fs.unlink(localPrivatePath).catch(() => {});
+          }
+        } catch (err) {
+          console.error("Failed to unlink protected resume asset:", err);
+        }
+      } else if (resumeUrl.includes("/uploads/resumes/")) {
         try {
           const fileName = resumeUrl.substring(resumeUrl.lastIndexOf("/") + 1);
           const localPath = path.join(process.cwd(), "public", "uploads", "resumes", fileName);

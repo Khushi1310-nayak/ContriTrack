@@ -3,6 +3,8 @@
 import { prisma } from "@/lib/db";
 import { Prisma } from "@prisma/client";
 import { getOctokit } from "@/lib/github-service";
+import { decrypt } from "@/lib/crypto";
+import { requireWorkspaceMember, resolveCandidateUserIds } from "@/lib/server-auth";
 import { createNotification, parseAndNotifyMentions } from "@/app/actions/notification-actions";
 
 export interface CreateTaskInput {
@@ -24,6 +26,7 @@ export interface CreateTaskInput {
  */
 export async function fetchWorkspaceTasks(workspaceId: string, repositoryId?: string) {
   try {
+    await requireWorkspaceMember(workspaceId);
     const tasks = await prisma.task.findMany({
       where: {
         workspaceId,
@@ -58,10 +61,11 @@ export async function fetchWorkspaceTasks(workspaceId: string, repositoryId?: st
  */
 export async function createWorkspaceTask(input: CreateTaskInput) {
   try {
-    const creatorId = input.creatorId;
+    const { authUser } = await requireWorkspaceMember(input.workspaceId);
+    const creatorId = authUser.uid;
     let assigneeId = input.assigneeId || null;
     let repositoryId = input.repositoryId || null;
-    let workspaceId = input.workspaceId;
+    const workspaceId = input.workspaceId;
 
     // 1. Ensure creator User record exists in PostgreSQL
     if (creatorId) {
@@ -107,23 +111,6 @@ export async function createWorkspaceTask(input: CreateTaskInput) {
       }
     }
 
-    // 4. Validate workspaceId exists or auto-resolve default workspace
-    if (!workspaceId || workspaceId.trim() === "") {
-      const defaultWorkspace = await prisma.workspace.findFirst();
-      if (defaultWorkspace) {
-        workspaceId = defaultWorkspace.id;
-      } else {
-        const newWs = await prisma.workspace.create({
-          data: {
-            name: "Default Workspace",
-            ownerId: creatorId || "default-owner",
-            inviteCode: "WS-" + Math.random().toString(36).substring(2, 8).toUpperCase()
-          }
-        });
-        workspaceId = newWs.id;
-      }
-    }
-
     const task = await prisma.task.create({
       data: {
         title: input.title,
@@ -149,7 +136,7 @@ export async function createWorkspaceTask(input: CreateTaskInput) {
     await prisma.taskActivity.create({
       data: {
         taskId: task.id,
-        userId: input.creatorId,
+        userId: creatorId,
         actionType: "create",
         metadata: `Created task "${input.title}"`,
       },
@@ -202,12 +189,14 @@ export async function createWorkspaceTask(input: CreateTaskInput) {
 /**
  * Update the status of an existing task on drag-and-drop or state change
  */
-export async function updateTaskStatus(taskId: string, newStatus: string, userId: string) {
+export async function updateTaskStatus(taskId: string, newStatus: string, _userId?: string) {
   try {
     const existing = await prisma.task.findUnique({ where: { id: taskId } });
-    if (!existing) {
+    if (!existing || !existing.workspaceId) {
       return { success: false, error: "Task not found." };
     }
+    const { authUser } = await requireWorkspaceMember(existing.workspaceId);
+    const userId = authUser.uid;
 
     const updated = await prisma.task.update({
       where: { id: taskId },
@@ -272,8 +261,28 @@ export async function updateTaskStatus(taskId: string, newStatus: string, userId
 /**
  * Assign a task to a collaborator and register an activity log
  */
-export async function updateTaskAssignee(taskId: string, assigneeId: string | null, userId: string) {
+export async function updateTaskAssignee(taskId: string, assigneeId: string | null, _userId?: string) {
   try {
+    const existing = await prisma.task.findUnique({ where: { id: taskId }, select: { workspaceId: true } });
+    if (!existing || !existing.workspaceId) {
+      return { success: false, error: "Task not found." };
+    }
+    const { authUser } = await requireWorkspaceMember(existing.workspaceId);
+    const userId = authUser.uid;
+
+    if (assigneeId) {
+      const ws = await prisma.workspace.findUnique({
+        where: { id: existing.workspaceId },
+        select: { ownerId: true },
+      });
+      const isMember = await prisma.workspaceMember.findFirst({
+        where: { workspaceId: existing.workspaceId, userId: assigneeId },
+      });
+      if (!isMember && ws?.ownerId !== assigneeId) {
+        return { success: false, error: "Assignee must be a member of this workspace." };
+      }
+    }
+
     const updated = await prisma.task.update({
       where: { id: taskId },
       data: { assigneeId },
@@ -322,6 +331,11 @@ export async function updateTaskAssignee(taskId: string, assigneeId: string | nu
  */
 export async function deleteWorkspaceTask(taskId: string) {
   try {
+    const existing = await prisma.task.findUnique({ where: { id: taskId }, select: { workspaceId: true } });
+    if (!existing || !existing.workspaceId) {
+      return { success: false, error: "Task not found." };
+    }
+    await requireWorkspaceMember(existing.workspaceId);
     await prisma.task.delete({
       where: { id: taskId },
     });
@@ -335,8 +349,15 @@ export async function deleteWorkspaceTask(taskId: string) {
 /**
  * Append a comment to a task
  */
-export async function addTaskComment(taskId: string, userId: string, content: string) {
+export async function addTaskComment(taskId: string, _userId: string, content: string) {
   try {
+    const taskObj = await prisma.task.findUnique({ where: { id: taskId } });
+    if (!taskObj || !taskObj.workspaceId) {
+      return { success: false, error: "Task not found." };
+    }
+    const { authUser } = await requireWorkspaceMember(taskObj.workspaceId);
+    const userId = authUser.uid;
+
     const comment = await prisma.taskComment.create({
       data: {
         taskId,
@@ -359,7 +380,6 @@ export async function addTaskComment(taskId: string, userId: string, content: st
     });
 
     // Notify any mentioned users inside comment content, assignee, and creator
-    const taskObj = await prisma.task.findUnique({ where: { id: taskId } });
     if (taskObj) {
       const commenterName = comment.user?.fullName || "Teammate";
 
@@ -414,23 +434,26 @@ export async function addTaskComment(taskId: string, userId: string, content: st
  */
 export async function fetchWorkspaceUsers(workspaceId?: string) {
   try {
+    if (!workspaceId || !workspaceId.trim()) {
+      return { success: false, error: "Workspace ID is required." };
+    }
+    await requireWorkspaceMember(workspaceId);
+
     let whereClause: Prisma.UserWhereInput = {};
 
-    if (workspaceId && workspaceId.trim() !== "") {
-      const workspace = await prisma.workspace.findUnique({
-        where: { id: workspaceId },
-        include: { members: true }
-      });
+    const workspace = await prisma.workspace.findUnique({
+      where: { id: workspaceId },
+      include: { members: true }
+    });
 
-      if (workspace) {
-        const memberUserIds = workspace.members.map(m => m.userId);
-        if (workspace.ownerId) {
-          memberUserIds.push(workspace.ownerId);
-        }
-        whereClause = {
-          id: { in: Array.from(new Set(memberUserIds.filter(Boolean))) }
-        };
+    if (workspace) {
+      const memberUserIds = workspace.members.map(m => m.userId);
+      if (workspace.ownerId) {
+        memberUserIds.push(workspace.ownerId);
       }
+      whereClause = {
+        id: { in: Array.from(new Set(memberUserIds.filter(Boolean))) }
+      };
     }
 
     const users = await prisma.user.findMany({
@@ -460,28 +483,22 @@ export async function fetchWorkspaceUsers(workspaceId?: string) {
  */
 export async function fetchWorkspaceRepositories(workspaceId?: string) {
   try {
-    let whereClause: Prisma.GitHubRepositoryWhereInput = {};
+    if (!workspaceId || !workspaceId.trim()) {
+      return { success: false, error: "Workspace ID is required." };
+    }
+    const { authUser } = await requireWorkspaceMember(workspaceId);
+    const candidateIds = await resolveCandidateUserIds(authUser);
 
-    if (workspaceId && workspaceId.trim() !== "") {
-      whereClause = {
+    const repos = await prisma.gitHubRepository.findMany({
+      where: {
         OR: [
           { tasks: { some: { workspaceId } } },
-          { academicHubProjects: { some: { hubId: workspaceId } } }
+          { academicHubProjects: { some: { workspaceId } } },
+          { members: { some: { userId: { in: candidateIds } } } }
         ]
-      };
-    }
-
-    let repos = await prisma.gitHubRepository.findMany({
-      where: whereClause,
+      },
       orderBy: { name: "asc" },
     });
-
-    // If workspace-specific repo query returns none, fallback to all connected repositories gracefully
-    if (repos.length === 0) {
-      repos = await prisma.gitHubRepository.findMany({
-        orderBy: { name: "asc" },
-      });
-    }
 
     return { success: true, repositories: repos };
   } catch (error) {
@@ -493,7 +510,7 @@ export async function fetchWorkspaceRepositories(workspaceId?: string) {
 /**
  * Query real GitHub telemetry logs to calculate automatic lines, commits, and contribution scores
  */
-export async function syncTaskGitHubTelemetry(taskId: string, userId: string) {
+export async function syncTaskGitHubTelemetry(taskId: string, _userId?: string) {
   try {
     const task = await prisma.task.findUnique({
       where: { id: taskId },
@@ -504,58 +521,52 @@ export async function syncTaskGitHubTelemetry(taskId: string, userId: string) {
       },
     });
 
-    if (!task || !task.repositoryId || !task.repository) {
+    if (!task || !task.workspaceId || !task.repositoryId || !task.repository) {
       return { success: false, error: "Task or associated GitHub repository not found." };
     }
 
-    // Attempt to locate a connected GitHub account token
-    const account = await prisma.gitHubAccount.findFirst({
-      where: { username: task.repository.owner },
+    const { authUser } = await requireWorkspaceMember(task.workspaceId);
+    const userId = authUser.uid;
+    const candidateIds = await resolveCandidateUserIds(authUser);
+
+    // Attempt to locate a connected GitHub account token for the caller or repository lead
+    const account =
+      (await prisma.gitHubAccount.findFirst({
+        where: { userId: { in: candidateIds } },
+      })) ||
+      (await prisma.gitHubAccount.findFirst({
+        where: { username: task.repository.owner },
+      }));
+
+    if (!account) {
+      return { success: false, error: "No connected GitHub OAuth account found to query repository telemetry." };
+    }
+
+    const token = decrypt(account.accessToken);
+    if (token.startsWith("gho_mockToken")) {
+      return { success: false, error: "Mock GitHub token detected. Please reconnect your GitHub account." };
+    }
+
+    const octokit = getOctokit(token);
+    const commitSearch = await octokit.rest.search.commits({
+      q: `repo:${task.repository.owner}/${task.repository.name} ${task.title}`,
     });
+    const commitCount = commitSearch.data.total_count || 0;
 
-    const token = account?.accessToken || process.env.GITHUB_CLIENT_SECRET;
-    let commitCount = 0;
-    let pullRequestCount = 0;
+    const prSearch = await octokit.rest.search.issuesAndPullRequests({
+      q: `repo:${task.repository.owner}/${task.repository.name} type:pr ${task.title}`,
+    });
+    const pullRequestCount = prSearch.data.total_count || 0;
+
     let linesChanged = 0;
-
-    if (token) {
-      try {
-        const octokit = getOctokit(token);
-        
-        // 1. Search commits matching the task's title or ID
-        const commitSearch = await octokit.rest.search.commits({
-          q: `repo:${task.repository.owner}/${task.repository.name} ${task.title}`,
-        });
-        commitCount = commitSearch.data.total_count || 0;
-
-        // 2. Search pull requests mentioning the task's details
-        const prSearch = await octokit.rest.search.issuesAndPullRequests({
-          q: `repo:${task.repository.owner}/${task.repository.name} type:pr ${task.title}`,
-        });
-        pullRequestCount = prSearch.data.total_count || 0;
-
-        // Fetch detailed additions/deletions on commits if found
-        if (commitSearch.data.items && commitSearch.data.items.length > 0) {
-          const topCommit = commitSearch.data.items[0];
-          const commitDetails = await octokit.rest.repos.getCommit({
-            owner: task.repository.owner,
-            repo: task.repository.name,
-            ref: topCommit.sha,
-          });
-          linesChanged = (commitDetails.data.stats?.additions || 0) + (commitDetails.data.stats?.deletions || 0);
-        }
-      } catch (octoErr) {
-        console.warn("Failed live GitHub telemetry fetch, running simulated math:", octoErr);
-        // Sandbox fallback calculations if API rate limits or permissions fail
-        commitCount = Math.floor(Math.random() * 8) + 2;
-        pullRequestCount = Math.floor(Math.random() * 2) + 1;
-        linesChanged = Math.floor(Math.random() * 450) + 50;
-      }
-    } else {
-      // Direct mock sync if no authentication token is present
-      commitCount = Math.floor(Math.random() * 5) + 1;
-      pullRequestCount = Math.floor(Math.random() * 2);
-      linesChanged = Math.floor(Math.random() * 280) + 40;
+    if (commitSearch.data.items && commitSearch.data.items.length > 0) {
+      const topCommit = commitSearch.data.items[0];
+      const commitDetails = await octokit.rest.repos.getCommit({
+        owner: task.repository.owner,
+        repo: task.repository.name,
+        ref: topCommit.sha,
+      });
+      linesChanged = (commitDetails.data.stats?.additions || 0) + (commitDetails.data.stats?.deletions || 0);
     }
 
     // Mathematical Contribution Score Formula

@@ -107,14 +107,14 @@ export default function AIInsightsPanel({ user, workspaceId }: AIInsightsPanelPr
     };
     void runInitialFetch();
     
-    // Simulating WebSocket database updates every 12 seconds for realtime telemetry syncing
+    // Poll telemetry every 2 minutes so background refreshes respect rate limits
     const interval = setInterval(() => {
       startTransition(() => {
         if (active) {
           void fetchTelemetry();
         }
       });
-    }, 12000);
+    }, 120000);
 
     return () => {
       active = false;

@@ -45,3 +45,8 @@ yarn-error.log*
 next-env.d.ts
 
 *.pdf
+
+# local databases and private uploads
+dev.db
+prisma/dev.db
+/storage/

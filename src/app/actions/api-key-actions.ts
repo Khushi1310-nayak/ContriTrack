@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/db";
 import crypto from "crypto";
+import { requireAuthenticatedUser, requireWorkspaceMember } from "@/lib/server-auth";
 
 // Secure helper to ensure the ApiKey table is dynamically initialized in PostgreSQL
 async function ensureApiKeyTableExists() {
@@ -43,13 +44,15 @@ export interface ApiKeyMetadata {
  * Generate a new secure API token for a workspace
  */
 export async function createApiKeyAction(
-  userId: string,
+  _userId: string,
   workspaceId: string,
   name: string,
   permissions: string[],
   expiresInDays: number | null
 ): Promise<{ success: boolean; rawKey?: string; key?: ApiKeyMetadata; error?: string }> {
   try {
+    const { authUser } = await requireWorkspaceMember(workspaceId);
+    const userId = authUser.uid;
     await ensureApiKeyTableExists();
 
     if (!userId || !workspaceId || !name) {
@@ -124,8 +127,10 @@ interface ApiKeyRawRow {
 /**
  * Get all API keys for a user's workspace
  */
-export async function getApiKeysAction(userId: string, workspaceId: string): Promise<ApiKeyMetadata[]> {
+export async function getApiKeysAction(_userId: string, workspaceId: string): Promise<ApiKeyMetadata[]> {
   try {
+    const { authUser } = await requireWorkspaceMember(workspaceId);
+    const userId = authUser.uid;
     await ensureApiKeyTableExists();
 
     const keys = await prisma.$queryRawUnsafe<ApiKeyRawRow[]>(`
@@ -158,7 +163,21 @@ export async function getApiKeysAction(userId: string, workspaceId: string): Pro
  */
 export async function revokeApiKeyAction(keyId: string): Promise<{ success: boolean; error?: string }> {
   try {
+    const authUser = await requireAuthenticatedUser();
     await ensureApiKeyTableExists();
+
+    const rows = await prisma.$queryRawUnsafe<Array<{ userId: string; workspaceId: string }>>(
+      `SELECT "userId", "workspaceId" FROM "ApiKey" WHERE "id" = $1 LIMIT 1`,
+      keyId
+    );
+    if (rows.length === 0) {
+      return { success: false, error: "API key not found." };
+    }
+
+    const { role } = await requireWorkspaceMember(rows[0].workspaceId);
+    if (rows[0].userId !== authUser.uid && role !== "Owner" && role !== "Admin") {
+      return { success: false, error: "Forbidden: You cannot revoke another member's API key." };
+    }
 
     await prisma.$executeRawUnsafe(`
       UPDATE "ApiKey"

@@ -1,8 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { getAuthenticatedUserFromRequest, resolveCandidateUserIds } from "@/lib/server-auth";
+import { escapeHtml } from "@/lib/security";
 
 export async function GET(request: NextRequest) {
   try {
+    const authUser = await getAuthenticatedUserFromRequest(request);
+    if (!authUser) {
+      return new NextResponse("Unauthorized: Authentication required", { status: 401 });
+    }
+
     const { searchParams } = new URL(request.url);
     const reportId = searchParams.get("reportId");
     const snapshotId = searchParams.get("snapshotId");
@@ -11,32 +18,44 @@ export async function GET(request: NextRequest) {
       return new NextResponse("Report ID is required", { status: 400 });
     }
 
-    // Retrieve report metadata
     const report = await prisma.report.findUnique({
-      where: { id: reportId }
+      where: { id: reportId },
     });
 
     if (!report) {
       return new NextResponse("Certified report not found", { status: 404 });
     }
 
-    // Query specific details based on type
+    const candidateIds = await resolveCandidateUserIds(authUser);
+    const workspace = await prisma.workspace.findUnique({
+      where: { id: report.workspaceId },
+      select: { name: true, ownerId: true },
+    });
+    const membership = await prisma.workspaceMember.findFirst({
+      where: { workspaceId: report.workspaceId, userId: { in: candidateIds } },
+    });
+
+    const isOwner = Boolean(workspace && candidateIds.includes(workspace.ownerId));
+    if (!isOwner && !membership && !authUser.isAdmin) {
+      return new NextResponse("Forbidden: You do not have access to this workspace report", { status: 403 });
+    }
+
     let detailsHtml = "";
     let reportTitle = "Academic Telemetry Evaluation";
 
     if (report.type === "contribution") {
       const contrReport = await prisma.contributionReport.findUnique({
-        where: { id: snapshotId || "" }
+        where: { id: snapshotId || "" },
       });
 
       const user = await prisma.user.findFirst({
-        where: { id: contrReport?.userId || report.generatedBy }
+        where: { id: contrReport?.userId || report.generatedBy },
       });
 
       if (!contrReport) {
         detailsHtml = `<div class="card"><h3 style="color:red;">Error</h3><p>Insufficient Telemetry Recorded for this snapshot.</p></div>`;
       } else {
-        reportTitle = "Individual Contribution telemetric certificate";
+        reportTitle = "Individual Contribution Telemetry Certificate";
         detailsHtml = `
           <div class="card">
             <h3>Individual Analytics Metrics</h3>
@@ -54,29 +73,29 @@ export async function GET(request: NextRequest) {
               </thead>
               <tbody>
                 <tr>
-                  <td><strong>${user?.fullName || "Unknown Member"}</strong></td>
-                  <td>${contrReport.commits || 0}</td>
-                  <td>${contrReport.pullRequests || 0}</td>
-                  <td>${contrReport.tasksCompleted || 0}</td>
-                  <td>${contrReport.fairnessScore || 0}%</td>
-                  <td>${contrReport.meetingParticipation || 0}%</td>
-                  <td style="color: #F2C1A3; font-weight: bold;">${contrReport.contributionScore || 0} pts</td>
+                  <td><strong>${escapeHtml(user?.fullName || "Unknown Member")}</strong></td>
+                  <td>${Number(contrReport.commits || 0)}</td>
+                  <td>${Number(contrReport.pullRequests || 0)}</td>
+                  <td>${Number(contrReport.tasksCompleted || 0)}</td>
+                  <td>${Number(contrReport.fairnessScore || 0)}%</td>
+                  <td>${Number(contrReport.meetingParticipation || 0)}%</td>
+                  <td style="color: #F2C1A3; font-weight: bold;">${Number(contrReport.contributionScore || 0)} pts</td>
                 </tr>
               </tbody>
             </table>
           </div>
 
-        <div class="card" style="margin-top: 24px;">
-          <h3>Professor Grading Context & Work Parity Analysis</h3>
-          <p>
-            Individual work metrics have been verified directly via GitHub repository telemetry streams and cryptographic task sync signatures. This member's performance indicates dynamic task velocity and collaborative parity tracking across sprint checklists.
-          </p>
-        </div>
-      `;
+          <div class="card" style="margin-top: 24px;">
+            <h3>Professor Grading Context & Work Parity Analysis</h3>
+            <p>
+              Individual work metrics have been derived from GitHub repository telemetry and task activity records. This report summarizes task velocity and collaborative parity across sprint checklists.
+            </p>
+          </div>
+        `;
       }
     } else if (report.type === "sprint") {
       const sprintReport = await prisma.sprintReport.findUnique({
-        where: { id: snapshotId || "" }
+        where: { id: snapshotId || "" },
       });
 
       if (!sprintReport) {
@@ -97,10 +116,10 @@ export async function GET(request: NextRequest) {
               </thead>
               <tbody>
                 <tr>
-                  <td><strong>${sprintReport.sprintName || "Unknown Sprint"}</strong></td>
-                  <td>${sprintReport.completedTasks || 0}</td>
-                  <td>${sprintReport.overdueTasks || 0}</td>
-                  <td style="color: #F2C1A3; font-weight: bold;">${sprintReport.productivityScore || 0}%</td>
+                  <td><strong>${escapeHtml(sprintReport.sprintName || "Unknown Sprint")}</strong></td>
+                  <td>${Number(sprintReport.completedTasks || 0)}</td>
+                  <td>${Number(sprintReport.overdueTasks || 0)}</td>
+                  <td style="color: #F2C1A3; font-weight: bold;">${Number(sprintReport.productivityScore || 0)}%</td>
                 </tr>
               </tbody>
             </table>
@@ -109,7 +128,7 @@ export async function GET(request: NextRequest) {
       }
     } else {
       const meetingReport = await prisma.meetingReport.findUnique({
-        where: { id: snapshotId || "" }
+        where: { id: snapshotId || "" },
       });
 
       if (!meetingReport) {
@@ -133,9 +152,9 @@ export async function GET(request: NextRequest) {
               </thead>
               <tbody>
                 <tr>
-                  <td style="color: #F2C1A3; font-weight: bold;">${meetingReport.attendanceRate || 0}%</td>
-                  <td>${meetingReport.actionItemsCompleted || 0}</td>
-                  <td>${attendanceStatus}</td>
+                  <td style="color: #F2C1A3; font-weight: bold;">${Number(meetingReport.attendanceRate || 0)}%</td>
+                  <td>${Number(meetingReport.actionItemsCompleted || 0)}</td>
+                  <td>${escapeHtml(attendanceStatus)}</td>
                 </tr>
               </tbody>
             </table>
@@ -143,6 +162,10 @@ export async function GET(request: NextRequest) {
         `;
       }
     }
+
+    const safeWorkspaceName = escapeHtml(workspace?.name || "Workspace");
+    const safeReportId = escapeHtml(report.id);
+    const shortId = escapeHtml(report.id.substring(0, 8).toUpperCase());
 
     const html = `
       <!DOCTYPE html>
@@ -152,7 +175,6 @@ export async function GET(request: NextRequest) {
         <title>Certified Academic Report - ContriTrack</title>
         <style>
           @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Inter:wght@300;400;500;600&display=swap');
-          
           body {
             background-color: #0e0f17;
             color: #ffffff;
@@ -198,9 +220,7 @@ export async function GET(request: NextRequest) {
             color: #ffffff;
             letter-spacing: 1px;
           }
-          .brand span {
-            color: #F2C1A3;
-          }
+          .brand span { color: #F2C1A3; }
           .certification {
             font-family: monospace;
             font-size: 10px;
@@ -219,11 +239,7 @@ export async function GET(request: NextRequest) {
             margin-top: 0;
             margin-bottom: 8px;
           }
-          .meta {
-            font-size: 12px;
-            color: #857C91;
-            margin-bottom: 32px;
-          }
+          .meta { font-size: 12px; color: #857C91; margin-bottom: 32px; }
           .card {
             border: 1px solid rgba(255, 255, 255, 0.05);
             border-radius: 16px;
@@ -240,18 +256,8 @@ export async function GET(request: NextRequest) {
             border-bottom: 1px solid rgba(255, 255, 255, 0.05);
             padding-bottom: 8px;
           }
-          p {
-            font-size: 13px;
-            color: rgba(255, 255, 255, 0.8);
-            line-height: 1.6;
-            font-weight: 300;
-          }
-          table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 12px;
-            margin-top: 12px;
-          }
+          p { font-size: 13px; color: rgba(255, 255, 255, 0.8); line-height: 1.6; font-weight: 300; }
+          table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 12px; }
           th {
             text-align: left;
             padding: 10px;
@@ -259,11 +265,7 @@ export async function GET(request: NextRequest) {
             border-bottom: 1px solid rgba(255, 255, 255, 0.05);
             font-weight: 500;
           }
-          td {
-            padding: 12px 10px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
-            font-weight: 300;
-          }
+          td { padding: 12px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.03); font-weight: 300; }
           .footer {
             margin-top: 48px;
             border-top: 1px solid rgba(255, 255, 255, 0.05);
@@ -283,73 +285,39 @@ export async function GET(request: NextRequest) {
             color: #F2C1A3;
           }
           @media print {
-            body {
-              background-color: #ffffff !important;
-              color: #000000 !important;
-              padding: 0 !important;
-            }
-            .container {
-              border: none !important;
-              box-shadow: none !important;
-              background: none !important;
-              padding: 0 !important;
-              max-width: 100% !important;
-            }
-            .header, th, td, h3 {
-              border-color: #e2e8f0 !important;
-            }
-            h1, h3, .brand, td, th {
-              color: #000000 !important;
-            }
-            .meta, p {
-              color: #4a5568 !important;
-            }
-            .card {
-              border: 1px solid #cbd5e1 !important;
-              background: none !important;
-            }
-            .certification {
-              border-color: #cbd5e1 !important;
-              color: #000000 !important;
-              background: none !important;
-            }
-            .signature {
-              border-color: #000000 !important;
-              color: #000000 !important;
-            }
+            body { background-color: #ffffff !important; color: #000000 !important; padding: 0 !important; }
+            .container { border: none !important; box-shadow: none !important; background: none !important; padding: 0 !important; max-width: 100% !important; }
+            .header, th, td, h3 { border-color: #e2e8f0 !important; }
+            h1, h3, .brand, td, th { color: #000000 !important; }
+            .meta, p { color: #4a5568 !important; }
+            .card { border: 1px solid #cbd5e1 !important; background: none !important; }
+            .certification { border-color: #cbd5e1 !important; color: #000000 !important; background: none !important; }
+            .signature { border-color: #000000 !important; color: #000000 !important; }
           }
         </style>
       </head>
       <body>
         <div class="container">
           <div class="glow-orb"></div>
-          
           <div class="header">
             <div class="brand">Contri<span>Track</span></div>
-            <div class="certification">Certified Academic telemetry Record</div>
+            <div class="certification">Certified Academic Telemetry Record</div>
           </div>
-          
-          <h1>${reportTitle}</h1>
+          <h1>${escapeHtml(reportTitle)}</h1>
           <div class="meta">
-            Generated on ${new Date(report.createdAt).toLocaleDateString()} | Workspace: Main Studio Workspace | Certificate ID: ${report.id.substring(0, 8).toUpperCase()}
+            Generated on ${escapeHtml(new Date(report.createdAt).toLocaleDateString())} | Workspace: ${safeWorkspaceName} | Certificate ID: ${shortId}
           </div>
-          
           ${detailsHtml}
-          
           <div class="footer">
             <div>
-              Verify this record at: contritrack.vercel.app/verify/${report.id.substring(0, 8).toUpperCase()}
+              Verify this record at: contri-track.vercel.app/verify/${safeReportId}
             </div>
-            <div class="signature">
-              ContriTrack Auditor
-            </div>
+            <div class="signature">ContriTrack Auditor</div>
           </div>
         </div>
         <script>
           window.onload = function() {
-            setTimeout(function() {
-              window.print();
-            }, 500);
+            setTimeout(function() { window.print(); }, 500);
           }
         </script>
       </body>
@@ -357,7 +325,10 @@ export async function GET(request: NextRequest) {
     `;
 
     return new NextResponse(html, {
-      headers: { "Content-Type": "text/html" }
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "X-Content-Type-Options": "nosniff",
+      },
     });
   } catch (err: unknown) {
     console.error("Error in api/reports/pdf route:", err);

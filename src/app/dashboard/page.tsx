@@ -34,6 +34,7 @@ import ContactModal from "@/components/ContactModal";
 import WorkspaceInitializer from "@/components/WorkspaceInitializer";
 import EmptyWorkspaceState from "@/components/EmptyWorkspaceState";
 import DashboardOverview from "@/components/DashboardOverview";
+import ProtectedRoute from "@/components/ProtectedRoute";
 import { checkGitHubConnection, fetchLinkedRepositories, disconnectGitHubAccount } from "@/app/actions/github-actions";
 import { fetchUserProfileAndSecurity } from "@/app/actions/settings-actions";
 import { RepositoryImportModal } from "@/components/RepositoryImportModal";
@@ -191,6 +192,14 @@ interface UserProfileData {
 }
 
 export default function Dashboard() {
+  return (
+    <ProtectedRoute>
+      <DashboardContent />
+    </ProtectedRoute>
+  );
+}
+
+function DashboardContent() {
   const router = useRouter();
   const { user, profile, logout } = useAuth();
   
@@ -296,6 +305,10 @@ export default function Dashboard() {
       if (user?.uid) {
         startTransition(() => { void checkConnection(); });
       }
+    } else if (urlParams.get("github_error")) {
+      const errCode = urlParams.get("github_error");
+      window.history.replaceState({}, document.title, window.location.pathname);
+      alert(`GitHub connection failed (${errCode}). Please verify OAuth configuration and try again.`);
     }
   }, [user, checkConnection]);
 

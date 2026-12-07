@@ -3,6 +3,9 @@
 import { prisma } from "@/lib/db";
 import nodemailer from "nodemailer";
 import crypto from "crypto";
+import { encrypt, decrypt } from "@/lib/crypto";
+import { requireAuthenticatedUser } from "@/lib/server-auth";
+import { escapeHtml } from "@/lib/security";
 
 // Configure SMTP Nodemailer transporter using dynamic environment variables
 function getTransporter() {
@@ -94,7 +97,7 @@ export async function recordUserActivityLog(
  * 1. Synchronize User Profile on initial Auth login/signup
  */
 export async function syncUserProfileWithPostgres(
-  userId: string,
+  _userId: string,
   data: {
     fullName: string;
     displayName?: string;
@@ -107,69 +110,61 @@ export async function syncUserProfileWithPostgres(
   }
 ) {
   try {
+    const authUser = await requireAuthenticatedUser();
+    const userId = authUser.uid;
+    const verifiedEmail = authUser.email || data.email;
+    if (!verifiedEmail) {
+      return { success: false, error: "Verified email address is required." };
+    }
+
     let profile: unknown = null;
 
     // Check if there is an archived account under this exact email
     const archive = await prisma.deletedAccountArchive.findUnique({
-      where: { userEmail: data.email }
+      where: { userEmail: verifiedEmail }
     });
 
     if (archive) {
-      // Return archive status to intercept frontend onboarding/dashboard redirects
       return { 
         success: true, 
         isArchived: true, 
-        email: data.email,
+        email: verifiedEmail,
         deletedAt: archive.deletedAt,
         recoverableUntil: archive.recoverableUntil
       };
     }
 
-    // Ensure the base User record exists and matches the active Firebase UID
-    const existingUser = await prisma.user.findUnique({
-      where: { email: data.email }
-    });
+    // Ensure the base User record exists without ever deleting another user's row
+    const existingUserById = await prisma.user.findUnique({ where: { id: userId } });
+    const existingUserByEmail = await prisma.user.findUnique({ where: { email: verifiedEmail } });
 
-    if (existingUser) {
-      if (existingUser.id !== userId) {
-        // Account was re-registered or re-created with a new Firebase UID: delete orphaned/stale record first
-        try {
-          await prisma.user.delete({ where: { id: existingUser.id } });
-        } catch {
-          // If cascade delete is handled
+    if (existingUserByEmail && existingUserByEmail.id !== userId) {
+      return {
+        success: false,
+        error: "An account already exists with this email under a different user identity."
+      };
+    }
+
+    if (existingUserById) {
+      await prisma.user.update({
+        where: { id: userId },
+        data: {
+          fullName: data.fullName,
+          displayName: data.displayName || undefined,
+          university: data.university || undefined,
+          githubUsername: data.githubUsername || undefined,
+          status: "ACTIVE",
+          deletedAt: null,
+          restorableUntil: null
         }
-        await prisma.user.create({
-          data: {
-            id: userId,
-            fullName: data.fullName,
-            displayName: data.displayName || "",
-            email: data.email,
-            university: data.university || "",
-            githubUsername: data.githubUsername || "",
-            status: "ACTIVE"
-          }
-        });
-      } else {
-        await prisma.user.update({
-          where: { id: userId },
-          data: {
-            fullName: data.fullName,
-            displayName: data.displayName || undefined,
-            university: data.university || undefined,
-            githubUsername: data.githubUsername || undefined,
-            status: "ACTIVE",
-            deletedAt: null,
-            restorableUntil: null
-          }
-        });
-      }
+      });
     } else {
       await prisma.user.create({
         data: {
           id: userId,
           fullName: data.fullName,
           displayName: data.displayName || "",
-          email: data.email,
+          email: verifiedEmail,
           university: data.university || "",
           githubUsername: data.githubUsername || "",
           status: "ACTIVE"
@@ -177,15 +172,10 @@ export async function syncUserProfileWithPostgres(
       });
     }
 
-    // Find if the user already had a profile under this email (e.g., from another Auth provider)
-    const existingProfile = await prisma.userProfile.findUnique({ where: { email: data.email } });
-    const oldUserId = existingProfile ? existingProfile.userId : null;
-
-    // 1. Transactionally upsert both Profile and Security registries
+    // 1. Transactionally upsert Profile and Security registries scoped to verified userId
     profile = await prisma.userProfile.upsert({
-      where: { email: data.email },
+      where: { userId },
       update: {
-        userId, // update to the new Firebase UID
         fullName: data.fullName,
         displayName: data.displayName || undefined,
         university: data.university || undefined,
@@ -195,7 +185,7 @@ export async function syncUserProfileWithPostgres(
         userId,
         fullName: data.fullName,
         displayName: data.displayName || "",
-        email: data.email,
+        email: verifiedEmail,
         university: data.university || "",
         degree: "",
         userType: "Student",
@@ -206,10 +196,8 @@ export async function syncUserProfileWithPostgres(
       }
     });
 
-    // Track multiple active sessions and alert if IP changed
-    const searchUserId = oldUserId && oldUserId !== userId ? oldUserId : userId;
     const existingSecurity = await prisma.userSecurity.findUnique({
-      where: { userId: searchUserId }
+      where: { userId }
     });
 
     interface ActiveSessionRecord {
@@ -252,16 +240,15 @@ export async function syncUserProfileWithPostgres(
     const initialSession = JSON.stringify(sessions);
 
     await prisma.userSecurity.upsert({
-      where: { userId: searchUserId },
+      where: { userId },
       update: {
-        userId, // Update to the new Firebase UID
         lastLogin: new Date(),
         activeSessions: initialSession
       },
       create: {
         userId,
         twoFactorEnabled: false,
-        recoveryEmail: data.email,
+        recoveryEmail: verifiedEmail,
         verifiedPhone: "",
         passwordChangedAt: new Date(),
         lastLogin: new Date(),
@@ -270,8 +257,8 @@ export async function syncUserProfileWithPostgres(
       }
     });
 
-    if (isSuspicious && data.email) {
-      sendSuspiciousLoginAlertEmail(data.email, data.fullName, {
+    if (isSuspicious && verifiedEmail) {
+      sendSuspiciousLoginAlertEmail(verifiedEmail, data.fullName, {
         ip: newSession.ip,
         browser: newSession.browser,
         device: newSession.device
@@ -295,8 +282,10 @@ export async function syncUserProfileWithPostgres(
 /**
  * 2. Fetch complete Profile, Security parameters, and Notification preferences
  */
-export async function fetchUserProfileAndSecurity(userId: string) {
+export async function fetchUserProfileAndSecurity(_userId?: string) {
   try {
+    const authUser = await requireAuthenticatedUser();
+    const userId = authUser.uid;
     let profile = await prisma.userProfile.findUnique({
       where: { userId }
     });
@@ -350,8 +339,10 @@ export async function fetchUserProfileAndSecurity(userId: string) {
 /**
  * 3. Update User Profile registry
  */
-export async function updateUserProfile(userId: string, data: ProfileInput) {
+export async function updateUserProfile(_userId: string, data: ProfileInput) {
   try {
+    const authUser = await requireAuthenticatedUser();
+    const userId = authUser.uid;
     // 1. Fetch existing profile or base user to get email for safe upserting
     let userEmail = "";
     const existingProfile = await prisma.userProfile.findUnique({ where: { userId } });
@@ -482,24 +473,29 @@ export async function updateUserProfile(userId: string, data: ProfileInput) {
 /**
  * 4. Update Security and AAA preferences
  */
-export async function updateUserSecurity(userId: string, data: SecurityInput) {
+export async function updateUserSecurity(_userId: string, data: SecurityInput) {
   try {
+    const authUser = await requireAuthenticatedUser();
+    const userId = authUser.uid;
+    const existing = await prisma.userSecurity.findUnique({ where: { userId } });
+
+    if (data.twoFactorEnabled && !existing?.verifiedPhone) {
+      return { success: false, error: "A verified phone number is required before enabling 2FA." };
+    }
+
     const updated = await prisma.userSecurity.upsert({
       where: { userId },
       update: {
         twoFactorEnabled: data.twoFactorEnabled,
         recoveryEmail: data.recoveryEmail,
-        verifiedPhone: data.verifiedPhone,
-        passwordChangedAt: data.passwordChangedAt ? new Date(data.passwordChangedAt) : undefined,
-        failedAttempts: data.failedAttempts
       },
       create: {
         userId,
-        twoFactorEnabled: data.twoFactorEnabled ?? false,
+        twoFactorEnabled: false,
         recoveryEmail: data.recoveryEmail || null,
-        verifiedPhone: data.verifiedPhone || null,
-        passwordChangedAt: data.passwordChangedAt ? new Date(data.passwordChangedAt) : null,
-        failedAttempts: data.failedAttempts || 0
+        verifiedPhone: null,
+        passwordChangedAt: null,
+        failedAttempts: 0
       }
     });
 
@@ -515,8 +511,10 @@ export async function updateUserSecurity(userId: string, data: SecurityInput) {
 /**
  * 5. Fetch User Auditing Logs
  */
-export async function fetchUserActivityLogs(userId: string) {
+export async function fetchUserActivityLogs(_userId?: string) {
   try {
+    const authUser = await requireAuthenticatedUser();
+    const userId = authUser.uid;
     const logs = await prisma.userActivity.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
@@ -532,8 +530,10 @@ export async function fetchUserActivityLogs(userId: string) {
 /**
  * 6. Generate secure local backup JSON payload
  */
-export async function triggerUserDataBackup(userId: string) {
+export async function triggerUserDataBackup(_userId?: string) {
   try {
+    const authUser = await requireAuthenticatedUser();
+    const userId = authUser.uid;
     // 1. Compile full telemetry profiles
     const [profile, contributions, tasks, meetings, reports] = await Promise.all([
       prisma.userProfile.findUnique({ where: { userId } }),
@@ -560,14 +560,14 @@ export async function triggerUserDataBackup(userId: string) {
       system: "ContriTrack-v1"
     };
 
-    // 2. Encrypt/serialize backup payload
-    const serializedData = JSON.stringify(backupSnapshot);
+    // 2. Encrypt serialized backup payload
+    const encryptedData = encrypt(JSON.stringify(backupSnapshot));
 
     // 3. Persist in database UserBackup snapshot
     const backupRecord = await prisma.userBackup.create({
       data: {
         userId,
-        backupDataUrl: serializedData, // In-DB encrypted JSON string representation
+        backupDataUrl: encryptedData,
         backupType: "full",
         expiresAt: new Date(Date.now() + 1000 * 60 * 60 * 24 * 365) // 1 year expiration
       }
@@ -585,8 +585,10 @@ export async function triggerUserDataBackup(userId: string) {
 /**
  * 7. Restore telemetry records from backup snapshot
  */
-export async function restoreUserDataBackup(userId: string, backupId: string) {
+export async function restoreUserDataBackup(_userId: string, backupId: string) {
   try {
+    const authUser = await requireAuthenticatedUser();
+    const userId = authUser.uid;
     // 1. Fetch snapshot
     const backup = await prisma.userBackup.findUnique({
       where: { id: backupId }
@@ -596,7 +598,10 @@ export async function restoreUserDataBackup(userId: string, backupId: string) {
       return { success: false, error: "Backup snapshot keys could not be found." };
     }
 
-    const payload = JSON.parse(backup.backupDataUrl);
+    const rawJson = backup.backupDataUrl.trim().startsWith("{")
+      ? backup.backupDataUrl
+      : decrypt(backup.backupDataUrl);
+    const payload = JSON.parse(rawJson);
 
     // 2. Re-establish profile settings in PostgreSQL
     if (payload.profile) {
@@ -646,8 +651,10 @@ export async function restoreUserDataBackup(userId: string, backupId: string) {
 /**
  * 8. Retrieve User Active Backup snapshot catalog
  */
-export async function fetchUserBackupSnapshots(userId: string) {
+export async function fetchUserBackupSnapshots(_userId?: string) {
   try {
+    const authUser = await requireAuthenticatedUser();
+    const userId = authUser.uid;
     const backups = await prisma.userBackup.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" }
@@ -660,10 +667,32 @@ export async function fetchUserBackupSnapshots(userId: string) {
 }
 
 /**
+ * 8.5. Decrypt and download a specific user backup JSON snapshot
+ */
+export async function downloadUserBackupAction(backupId: string) {
+  try {
+    const authUser = await requireAuthenticatedUser();
+    const backup = await prisma.userBackup.findUnique({ where: { id: backupId } });
+    if (!backup || backup.userId !== authUser.uid) {
+      return { success: false, error: "Backup snapshot not found." };
+    }
+    const rawJson = backup.backupDataUrl.trim().startsWith("{")
+      ? backup.backupDataUrl
+      : decrypt(backup.backupDataUrl);
+    return { success: true, jsonContent: rawJson };
+  } catch (error) {
+    console.error("Error downloading backup:", error);
+    return { success: false, error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+/**
  * 9. Revoke a remote browser session
  */
-export async function revokeActiveSession(userId: string, sessionId: string) {
+export async function revokeActiveSession(_userId: string, sessionId: string) {
   try {
+    const authUser = await requireAuthenticatedUser();
+    const userId = authUser.uid;
     const security = await prisma.userSecurity.findUnique({
       where: { userId }
     });
@@ -710,19 +739,19 @@ export async function sendSuspiciousLoginAlertEmail(
   try {
     const transporter = getTransporter();
     const mailOptions = {
-      from: '"ContriTrack AAA Security" <teamtrace.observatory@gmail.com>',
+      from: `"ContriTrack AAA Security" <${process.env.SMTP_FROM || process.env.SMTP_USER || "noreply@contritrack.app"}>`,
       to: userEmail,
       subject: "⚠️ Suspicious Login Alert - ContriTrack Observatory",
       html: `
         <div style="background-color: #12131e; color: #ffffff; padding: 30px; font-family: serif; border: 1px solid #F2C1A3; border-radius: 12px; max-width: 600px; margin: 0 auto;">
           <h2 style="color: #F2C1A3; font-weight: normal; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 10px;">Security Alert Notification</h2>
-          <p>Hello ${fullName},</p>
+          <p>Hello ${escapeHtml(fullName)},</p>
           <p>We detected an active connection to your ContriTrack account from a new location or unrecognized browser session:</p>
           <div style="background-color: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255,255,255,0.05); padding: 15px; border-radius: 8px; font-family: monospace; font-size: 13px; color: #CD9FA0; margin: 20px 0;">
-            <strong>IP Address:</strong> ${details.ip}<br/>
-            <strong>Browser Agent:</strong> ${details.browser}<br/>
-            <strong>Device Scope:</strong> ${details.device}<br/>
-            <strong>Timestamp:</strong> ${new Date().toUTCString()}
+            <strong>IP Address:</strong> ${escapeHtml(details.ip)}<br/>
+            <strong>Browser Agent:</strong> ${escapeHtml(details.browser)}<br/>
+            <strong>Device Scope:</strong> ${escapeHtml(details.device)}<br/>
+            <strong>Timestamp:</strong> ${escapeHtml(new Date().toUTCString())}
           </div>
           <p>If this was you, no action is required. If this was unrecognized, please immediately open your Workspace Settings panel to **Revoke Sessions** and reset your password.</p>
           <p style="font-size: 11px; color: #857C91; margin-top: 30px;">This is an automated system audit. Do not reply directly to this mail.</p>
@@ -746,17 +775,17 @@ export async function sendOTPVerificationEmail(
   try {
     const transporter = getTransporter();
     const mailOptions = {
-      from: '"ContriTrack Security" <teamtrace.observatory@gmail.com>',
+      from: `"ContriTrack Security" <${process.env.SMTP_FROM || process.env.SMTP_USER || "noreply@contritrack.app"}>`,
       to: userEmail,
       subject: "🔒 Your ContriTrack Verification Code",
       html: `
         <div style="background-color: #12131e; color: #ffffff; padding: 30px; font-family: serif; border: 1px solid #F2C1A3; border-radius: 12px; max-width: 600px; margin: 0 auto;">
           <h2 style="color: #F2C1A3; font-weight: normal; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 10px;">Security Verification</h2>
-          <p>Hello ${fullName},</p>
+          <p>Hello ${escapeHtml(fullName)},</p>
           <p>You have requested a One-Time Password (OTP) to verify your handset or update your security credentials in ContriTrack.</p>
           <div style="background-color: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255,255,255,0.05); padding: 25px; border-radius: 8px; text-align: center; margin: 30px 0;">
             <p style="font-size: 14px; color: #857C91; margin-top: 0;">YOUR VERIFICATION CODE</p>
-            <h1 style="font-family: monospace; font-size: 42px; color: #F8CCAA; margin: 10px 0; letter-spacing: 5px;">${otpCode}</h1>
+            <h1 style="font-family: monospace; font-size: 42px; color: #F8CCAA; margin: 10px 0; letter-spacing: 5px;">${escapeHtml(otpCode)}</h1>
             <p style="font-size: 12px; color: #857C91; margin-bottom: 0;">This code expires in 10 minutes.</p>
           </div>
           <p>If you did not request this code, please ignore this email.</p>
@@ -773,8 +802,14 @@ export async function sendOTPVerificationEmail(
   }
 }
 
-export async function markAccountForDeletion(userId: string, userEmail: string, fullName: string) {
+export async function markAccountForDeletion(_userId: string, _userEmail: string, fullName: string) {
   try {
+    const authUser = await requireAuthenticatedUser();
+    const userId = authUser.uid;
+    const userEmail = authUser.email || _userEmail;
+    if (!userEmail) {
+      return { success: false, error: "Verified email required to archive account." };
+    }
     const graceDays = 30; // 30-day grace recovery window
     const recoverableUntil = new Date(Date.now() + 1000 * 60 * 60 * 24 * graceDays);
 
@@ -818,7 +853,7 @@ export async function markAccountForDeletion(userId: string, userEmail: string, 
       prisma.userContributionAnalytics.findUnique({ where: { userId } })
     ]);
 
-    const serializedBackup = JSON.stringify({
+    const serializedBackup = encrypt(JSON.stringify({
       profile,
       contributions,
       tasks,
@@ -834,7 +869,7 @@ export async function markAccountForDeletion(userId: string, userEmail: string, 
       taskComments,
       userContributionAnalytics,
       deletedAt: new Date().toISOString()
-    });
+    }));
 
     // 2. Transactionally create Private Deleted Account Archive
     await prisma.deletedAccountArchive.upsert({
@@ -915,13 +950,13 @@ export async function markAccountForDeletion(userId: string, userEmail: string, 
     // 4. Send secure SMTP alert
     try {
       const mailOptions = {
-        from: '"ContriTrack AAA Security" <teamtrace.observatory@gmail.com>',
+        from: `"ContriTrack AAA Security" <${process.env.SMTP_FROM || process.env.SMTP_USER || "noreply@contritrack.app"}>`,
         to: userEmail,
         subject: "⚠️ Your ContriTrack account deletion has been initiated",
         html: `
           <div style="background-color: #12131e; color: #ffffff; padding: 30px; font-family: serif; border: 1px solid #F2C1A3; border-radius: 12px; max-width: 600px; margin: 0 auto;">
             <h2 style="color: #F2C1A3; font-weight: normal; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 10px;">Account Deletion Grace Window</h2>
-            <p>Hello ${fullName || "ContriTrack Member"},</p>
+            <p>Hello ${escapeHtml(fullName || "ContriTrack Member")},</p>
             <p>We are writing to confirm that you have requested the deletion of your account. As part of our secure recovery policy, your account has been deactivated and is now scheduled for permanent purge in **30 days**.</p>
             <p><strong>Your account will remain recoverable until:</strong> ${recoverableUntil.toLocaleDateString()}</p>
             <p>During this period, all your workspace telemetry and progress are preserved inside an encrypted database recovery vault. If you change your mind, simply log in again or contact our system admin to restore all telemetry instantly.</p>
@@ -944,8 +979,15 @@ export async function markAccountForDeletion(userId: string, userEmail: string, 
 /**
  * 12. Restore marked account from deletion archive (Atomic & Deep)
  */
-export async function restoreArchivedAccountAction(userId: string, email: string) {
+export async function restoreArchivedAccountAction(_userId: string, _email: string) {
   try {
+    const authUser = await requireAuthenticatedUser();
+    const userId = authUser.uid;
+    const email = authUser.email;
+    if (!email) {
+      return { success: false, error: "Verified email is required to restore an archived account." };
+    }
+
     const archive = await prisma.deletedAccountArchive.findUnique({
       where: { userEmail: email }
     });
@@ -954,7 +996,10 @@ export async function restoreArchivedAccountAction(userId: string, email: string
       return { success: false, error: "No recovery archive found for this email address." };
     }
 
-    const payload = JSON.parse(archive.encryptedBackupUrl);
+    const rawBackup = archive.encryptedBackupUrl.trim().startsWith("{")
+      ? archive.encryptedBackupUrl
+      : decrypt(archive.encryptedBackupUrl);
+    const payload = JSON.parse(rawBackup);
     const originalId = archive.originalUserId;
 
     // 1. Recreate base User first
@@ -1284,7 +1329,7 @@ export async function restoreArchivedAccountAction(userId: string, email: string
 /**
  * 13. Permanently wipe soft-deleted records and start from a clean slate
  */
-export async function startFreshAction(email: string) {
+async function purgeArchiveByEmailInternal(email: string) {
   try {
     // 1. Delete Archive
     await prisma.deletedAccountArchive.deleteMany({
@@ -1352,31 +1397,49 @@ export async function startFreshAction(email: string) {
 
     return { success: true };
   } catch (error) {
+    console.error("Error inside purgeArchiveByEmailInternal:", error);
+    return { success: false, error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+/**
+ * 13. Permanently wipe soft-deleted records and start from a clean slate (Authenticated owner only)
+ */
+export async function startFreshAction(_email?: string) {
+  try {
+    const authUser = await requireAuthenticatedUser();
+    if (!authUser.email) {
+      return { success: false, error: "Verified email is required." };
+    }
+    return await purgeArchiveByEmailInternal(authUser.email);
+  } catch (error) {
     console.error("Error inside startFreshAction:", error);
     return { success: false, error: error instanceof Error ? error.message : String(error) };
   }
 }
 
-export async function finalizeSecuritySettings(userId: string, verifiedPhone: string) {
+export async function finalizeSecuritySettings(_userId: string, verifiedPhone: string) {
   try {
+    const authUser = await requireAuthenticatedUser();
+    const userId = authUser.uid;
     const dbUser = await prisma.user.findUnique({ where: { id: userId } });
     if (!dbUser) return { success: false, error: "User not found in database." };
 
-    let numericPhone = verifiedPhone.trim();
-    if (!numericPhone.startsWith("+")) {
-       numericPhone = "+" + numericPhone; 
+    let numericPhone = (verifiedPhone || "").trim();
+    if (numericPhone && !numericPhone.startsWith("+")) {
+      numericPhone = "+" + numericPhone;
     }
 
     await prisma.userSecurity.upsert({
       where: { userId },
       update: {
-        verifiedPhone: numericPhone,
+        ...(numericPhone ? { verifiedPhone: numericPhone } : {}),
         passwordChangedAt: new Date()
       },
       create: {
         userId,
         twoFactorEnabled: false,
-        verifiedPhone: numericPhone,
+        verifiedPhone: numericPhone || null,
         passwordChangedAt: new Date()
       }
     });
@@ -1391,9 +1454,14 @@ export async function finalizeSecuritySettings(userId: string, verifiedPhone: st
   }
 }
 
-export async function generateEmailOTP(email: string) {
+export async function generateEmailOTP(_email?: string) {
   try {
-    const dbUser = await prisma.user.findUnique({ where: { email } });
+    const authUser = await requireAuthenticatedUser();
+    const email = authUser.email;
+    if (!email) return { success: false, error: "Verified email address required." };
+
+    const dbUser = await prisma.user.findUnique({ where: { id: authUser.uid } }) ||
+      await prisma.user.findUnique({ where: { email } });
     if (!dbUser) return { success: false, error: "User not found in database." };
     const dbUserId = dbUser.id;
 
@@ -1406,15 +1474,15 @@ export async function generateEmailOTP(email: string) {
       }
     }
 
-    // Generate 6 digit OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    // Generate cryptographically random 6 digit OTP
+    const otp = crypto.randomInt(100000, 1000000).toString();
     const hashedOtp = crypto.createHash("sha256").update(otp).digest("hex");
 
     await prisma.oTPSession.upsert({
       where: { userId: dbUserId },
       update: {
         hashedOtp,
-        phone: email, // store email in the phone field for simplicity
+        phone: email,
         expiresAt: new Date(Date.now() + 10 * 60 * 1000), // 10 mins
         attempts: 0,
         createdAt: new Date()
@@ -1427,7 +1495,6 @@ export async function generateEmailOTP(email: string) {
       }
     });
 
-    console.log("=== SENDING OTP VIA EMAIL ===");
     const emailResult = await sendOTPVerificationEmail(email, dbUser.fullName, otp);
     if (!emailResult.success) {
       console.warn("Failed to send OTP email.", emailResult.error);
@@ -1443,9 +1510,14 @@ export async function generateEmailOTP(email: string) {
   }
 }
 
-export async function verifyEmailOTP(email: string, code: string) {
+export async function verifyEmailOTP(_email: string, code: string) {
   try {
-    const dbUser = await prisma.user.findUnique({ where: { email } });
+    const authUser = await requireAuthenticatedUser();
+    const email = authUser.email;
+    if (!email) return { success: false, error: "Verified email address required." };
+
+    const dbUser = await prisma.user.findUnique({ where: { id: authUser.uid } }) ||
+      await prisma.user.findUnique({ where: { email } });
     if (!dbUser) return { success: false, error: "User not found in database." };
     const dbUserId = dbUser.id;
 
@@ -1494,7 +1566,7 @@ export async function purgeExpiredArchivedAccountsAction() {
 
     let count = 0;
     for (const archive of expiredArchives) {
-      await startFreshAction(archive.userEmail);
+      await purgeArchiveByEmailInternal(archive.userEmail);
       count++;
     }
 

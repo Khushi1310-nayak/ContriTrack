@@ -1,6 +1,8 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { validateApiKey } from "@/app/actions/api-key-actions";
 import { rateLimiter } from "@/lib/rate-limit";
+import { prisma } from "@/lib/db";
 
 const SUPPORTED_WEBHOOK_EVENTS = [
   {
@@ -12,9 +14,9 @@ const SUPPORTED_WEBHOOK_EVENTS = [
       taskId: "task_123",
       title: "Design Neural Architecture",
       priority: "high",
-      creatorName: "Khushi Nayak",
-      timestamp: new Date().toISOString()
-    }
+      creatorName: "Teammate",
+      timestamp: new Date().toISOString(),
+    },
   },
   {
     event: "task.completed",
@@ -24,9 +26,9 @@ const SUPPORTED_WEBHOOK_EVENTS = [
       workspaceId: "ws_example",
       taskId: "task_123",
       title: "Design Neural Architecture",
-      completedBy: "Khushi Nayak",
-      timestamp: new Date().toISOString()
-    }
+      completedBy: "Teammate",
+      timestamp: new Date().toISOString(),
+    },
   },
   {
     event: "fairness.threshold_alert",
@@ -36,8 +38,8 @@ const SUPPORTED_WEBHOOK_EVENTS = [
       workspaceId: "ws_example",
       currentFairnessScore: 64,
       status: "action_recommended",
-      timestamp: new Date().toISOString()
-    }
+      timestamp: new Date().toISOString(),
+    },
   },
   {
     event: "burnout.signal_detected",
@@ -47,10 +49,46 @@ const SUPPORTED_WEBHOOK_EVENTS = [
       workspaceId: "ws_example",
       userId: "user_456",
       stressLevel: 85,
-      timestamp: new Date().toISOString()
-    }
-  }
+      timestamp: new Date().toISOString(),
+    },
+  },
 ];
+
+async function ensureWebhookTableExists() {
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS "WebhookSubscription" (
+      "id" TEXT PRIMARY KEY,
+      "workspaceId" TEXT NOT NULL,
+      "createdBy" TEXT NOT NULL,
+      "targetUrl" TEXT NOT NULL,
+      "eventType" TEXT NOT NULL,
+      "active" BOOLEAN NOT NULL DEFAULT TRUE,
+      "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+    );
+  `);
+}
+
+function isSafeWebhookTarget(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "https:") return false;
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      host === "::1" ||
+      host.startsWith("10.") ||
+      host.startsWith("192.168.") ||
+      host.startsWith("169.254.") ||
+      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host)
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -64,9 +102,9 @@ export async function GET(request: NextRequest) {
 
     const token = authHeader.substring(7);
     const ip = request.headers.get("x-forwarded-for") || "127.0.0.1";
-    
+
     const authCheck = await validateApiKey(token, "read", ip);
-    if (!authCheck.valid) {
+    if (!authCheck.valid || !authCheck.workspaceId) {
       return NextResponse.json(
         { success: false, error: "Unauthorized", message: authCheck.error || "Invalid token" },
         { status: 401 }
@@ -76,11 +114,21 @@ export async function GET(request: NextRequest) {
     const limitResponse = rateLimiter(token);
     if (limitResponse) return limitResponse;
 
+    await ensureWebhookTableExists();
+    const subscriptions = await prisma.$queryRawUnsafe<
+      Array<{ id: string; targetUrl: string; eventType: string; active: boolean; createdAt: Date }>
+    >(
+      `SELECT "id", "targetUrl", "eventType", "active", "createdAt" FROM "WebhookSubscription" WHERE "workspaceId" = $1 ORDER BY "createdAt" DESC`,
+      authCheck.workspaceId
+    );
+
     return NextResponse.json({
       success: true,
       timestamp: new Date().toISOString(),
+      workspaceId: authCheck.workspaceId,
       availableEventStreamsCount: SUPPORTED_WEBHOOK_EVENTS.length,
-      supportedEvents: SUPPORTED_WEBHOOK_EVENTS
+      supportedEvents: SUPPORTED_WEBHOOK_EVENTS,
+      subscriptions,
     });
   } catch (error: unknown) {
     console.error("Developer Webhooks API error:", error);
@@ -103,7 +151,7 @@ export async function POST(request: NextRequest) {
 
     const token = authHeader.substring(7);
     const ip = request.headers.get("x-forwarded-for") || "127.0.0.1";
-    
+
     const authCheck = await validateApiKey(token, "write", ip);
     if (!authCheck.valid || !authCheck.workspaceId) {
       return NextResponse.json(
@@ -112,8 +160,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const limitResponse = rateLimiter(token);
+    if (limitResponse) return limitResponse;
+
     const body = await request.json();
-    const { targetUrl, eventType } = body;
+    const { targetUrl, eventType } = body as { targetUrl?: string; eventType?: string };
 
     if (!targetUrl || !eventType) {
       return NextResponse.json(
@@ -122,12 +173,39 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (!isSafeWebhookTarget(targetUrl)) {
+      return NextResponse.json(
+        { success: false, error: "Bad Request: 'targetUrl' must be a public HTTPS endpoint." },
+        { status: 400 }
+      );
+    }
+
+    const validEvents = SUPPORTED_WEBHOOK_EVENTS.map((e) => e.event);
+    if (!validEvents.includes(eventType)) {
+      return NextResponse.json(
+        { success: false, error: `Unsupported eventType. Allowed: ${validEvents.join(", ")}` },
+        { status: 400 }
+      );
+    }
+
+    await ensureWebhookTableExists();
+    const id = crypto.randomUUID();
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "WebhookSubscription" ("id", "workspaceId", "createdBy", "targetUrl", "eventType", "active", "createdAt") VALUES ($1, $2, $3, $4, $5, TRUE, NOW())`,
+      id,
+      authCheck.workspaceId,
+      authCheck.userId || "api-client",
+      targetUrl,
+      eventType
+    );
+
     return NextResponse.json({
       success: true,
-      message: `Webhook endpoint '${targetUrl}' registered for event stream '${eventType}'.`,
+      subscriptionId: id,
+      message: `Webhook endpoint '${targetUrl}' persisted for event stream '${eventType}'.`,
       workspaceId: authCheck.workspaceId,
       subscribedAt: new Date().toISOString(),
-      activeStatus: "listening"
+      activeStatus: "listening",
     });
   } catch (error: unknown) {
     console.error("Developer Webhooks POST error:", error);

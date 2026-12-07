@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/db";
 import { getUserRepositories, syncRepositoryTelemetry } from "@/lib/github-service";
 import { recalculateContributionAnalytics } from "@/lib/analytics-engine";
+import { requireAuthenticatedUser, resolveCandidateUserIds } from "@/lib/server-auth";
 
 async function getDbUserId(userId: string): Promise<string> {
   const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -35,9 +36,10 @@ async function getDbUserId(userId: string): Promise<string> {
 /**
  * Checks if the user profile has linked a GitHub OAuth profile.
  */
-export async function checkGitHubConnection(userId: string) {
+export async function checkGitHubConnection(_userId?: string) {
   try {
-    const dbUserId = await getDbUserId(userId);
+    const authUser = await requireAuthenticatedUser();
+    const dbUserId = await getDbUserId(authUser.uid);
     const account = await prisma.gitHubAccount.findUnique({
       where: { userId: dbUserId },
       select: {
@@ -57,9 +59,10 @@ export async function checkGitHubConnection(userId: string) {
 /**
  * Fetches all available repositories from GitHub using the user's decrypted OAuth token.
  */
-export async function fetchAvailableRepositories(userId: string) {
+export async function fetchAvailableRepositories(_userId?: string) {
   try {
-    const dbUserId = await getDbUserId(userId);
+    const authUser = await requireAuthenticatedUser();
+    const dbUserId = await getDbUserId(authUser.uid);
     const repos = await getUserRepositories(dbUserId);
     return { success: true, repositories: repos };
   } catch (error: unknown) {
@@ -72,7 +75,7 @@ export async function fetchAvailableRepositories(userId: string) {
 /**
  * Adds selected repository details to our local workspace database and triggers initial sync.
  */
-export async function linkRepository(userId: string, repoData: {
+export async function linkRepository(_userId: string, repoData: {
   githubId: string;
   owner: string;
   name: string;
@@ -85,7 +88,8 @@ export async function linkRepository(userId: string, repoData: {
   openIssues?: number;
 }) {
   try {
-    const dbUserId = await getDbUserId(userId);
+    const authUser = await requireAuthenticatedUser();
+    const dbUserId = await getDbUserId(authUser.uid);
     // Check if repository has already been linked in the database
     let repo = await prisma.gitHubRepository.findUnique({
       where: { githubId: repoData.githubId },
@@ -154,9 +158,17 @@ export async function linkRepository(userId: string, repoData: {
 /**
  * Triggers complete telemetry synchronization cycle.
  */
-export async function triggerRepositorySync(repoId: string, userId: string) {
+export async function triggerRepositorySync(repoId: string, _userId?: string) {
   try {
-    const dbUserId = await getDbUserId(userId);
+    const authUser = await requireAuthenticatedUser();
+    const candidateIds = await resolveCandidateUserIds(authUser);
+    const member = await prisma.repositoryMember.findFirst({
+      where: { repoId, userId: { in: candidateIds } }
+    });
+    if (!member) {
+      return { success: false, error: "Forbidden: You are not a member of this repository." };
+    }
+    const dbUserId = await getDbUserId(authUser.uid);
     await syncRepositoryTelemetry(repoId, dbUserId);
     await recalculateContributionAnalytics(repoId);
     return { success: true };
@@ -170,9 +182,10 @@ export async function triggerRepositorySync(repoId: string, userId: string) {
 /**
  * Loads all connected repositories mapped to the user's workspace profile.
  */
-export async function fetchLinkedRepositories(userId: string) {
+export async function fetchLinkedRepositories(_userId?: string) {
   try {
-    const dbUserId = await getDbUserId(userId);
+    const authUser = await requireAuthenticatedUser();
+    const dbUserId = await getDbUserId(authUser.uid);
     const memberRepos = await prisma.repositoryMember.findMany({
       where: { userId: dbUserId },
       select: { repoId: true }
@@ -243,25 +256,34 @@ export async function fetchLinkedRepositories(userId: string) {
 /**
  * Disconnects the user's GitHub integration.
  */
-export async function disconnectGitHubAccount(userId: string) {
+export async function disconnectGitHubAccount(_userId?: string) {
   try {
-    const dbUserId = await getDbUserId(userId);
+    const authUser = await requireAuthenticatedUser();
+    const candidateIds = await resolveCandidateUserIds(authUser);
+    const dbUserId = await getDbUserId(authUser.uid);
+    const allIds = Array.from(new Set([...candidateIds, dbUserId]));
+
     const memberRepos = await prisma.repositoryMember.findMany({
-      where: { userId: dbUserId },
+      where: { userId: { in: allIds } },
       select: { repoId: true }
     });
 
-    const repoIds = memberRepos.map(mr => mr.repoId);
-    
-    // CASCADE purge all repositories and related telemetry
-    if (repoIds.length > 0) {
-      await prisma.gitHubRepository.deleteMany({
-        where: { id: { in: repoIds } }
-      });
+    const repoIds = Array.from(new Set(memberRepos.map(mr => mr.repoId)));
+
+    // Remove only the caller's membership rows; delete a repository only if no other members remain
+    await prisma.repositoryMember.deleteMany({
+      where: { userId: { in: allIds } }
+    });
+
+    for (const rId of repoIds) {
+      const remainingCount = await prisma.repositoryMember.count({ where: { repoId: rId } });
+      if (remainingCount === 0) {
+        await prisma.gitHubRepository.delete({ where: { id: rId } }).catch(() => {});
+      }
     }
 
-    await prisma.gitHubAccount.delete({
-      where: { userId: dbUserId }
+    await prisma.gitHubAccount.deleteMany({
+      where: { userId: { in: allIds } }
     });
 
     return { success: true };
@@ -277,6 +299,14 @@ export async function disconnectGitHubAccount(userId: string) {
  */
 export async function fetchRepositoryAnalyticsDetails(repoId: string) {
   try {
+    const authUser = await requireAuthenticatedUser();
+    const candidateIds = await resolveCandidateUserIds(authUser);
+    const membership = await prisma.repositoryMember.findFirst({
+      where: { repoId, userId: { in: candidateIds } }
+    });
+    if (!membership) {
+      return { success: false, error: "Forbidden: You do not have access to this repository." };
+    }
     const repo = await prisma.gitHubRepository.findUnique({
       where: { id: repoId },
       select: { cicdPassRate: true } as unknown as Record<string, boolean>
@@ -355,12 +385,23 @@ export async function fetchRepositoryAnalyticsDetails(repoId: string) {
  */
 export async function deleteRepository(repoId: string) {
   try {
+    const authUser = await requireAuthenticatedUser();
+    const candidateIds = await resolveCandidateUserIds(authUser);
+
     const repo = await prisma.gitHubRepository.findUnique({
       where: { id: repoId }
     });
 
     if (!repo) {
       return { success: true };
+    }
+
+    const membership = await prisma.repositoryMember.findFirst({
+      where: { repoId, userId: { in: candidateIds } }
+    });
+    const totalMembers = await prisma.repositoryMember.count({ where: { repoId } });
+    if (!membership || (membership.role !== "lead" && totalMembers > 1)) {
+      return { success: false, error: "Forbidden: Only the repository lead can unlink this repository." };
     }
 
     // Safely delete all nested child models in a single atomic transaction to avoid foreign key errors
@@ -390,22 +431,30 @@ export async function deleteRepository(repoId: string) {
 /**
  * Executes live system diagnostics checks against PostgreSQL, Firebase, GitHub OAuth, and API Rate Limiters.
  */
-export async function runSystemDiagnosticsAction(userId: string | null) {
+export async function runSystemDiagnosticsAction(_userId: string | null) {
+  let verifiedUid: string | null = null;
+  try {
+    const authUser = await requireAuthenticatedUser();
+    verifiedUid = authUser.uid;
+  } catch {
+    verifiedUid = null;
+  }
+
   const diagnostics = [
     { index: 0, title: "Firebase Authentication Gateway", status: "pass" as "pass" | "fail" | "warn", detail: "" },
     { index: 1, title: "PostgreSQL Database Engine", status: "pass" as "pass" | "fail" | "warn", detail: "" },
     { index: 2, title: "GitHub Sync Telemetry", status: "pass" as "pass" | "fail" | "warn", detail: "" },
-    { index: 3, title: "WebSocket Parity Pipeline", status: "pass" as "pass" | "fail" | "warn", detail: "" },
-    { index: 4, title: "API Rate Limiter Cluster", status: "pass" as "pass" | "fail" | "warn", detail: "" },
+    { index: 3, title: "Realtime Sync Transport", status: "warn" as "pass" | "fail" | "warn", detail: "" },
+    { index: 4, title: "API Rate Limiter & Encryption", status: "pass" as "pass" | "fail" | "warn", detail: "" },
   ];
 
   // 1. Firebase Auth Check
-  if (userId) {
+  if (verifiedUid) {
     diagnostics[0].status = "pass";
-    diagnostics[0].detail = "Valid authentication session synchronized.";
+    diagnostics[0].detail = "Verified Firebase ID token session active.";
   } else {
     diagnostics[0].status = "warn";
-    diagnostics[0].detail = "Anonymised playground context active (Unauthenticated guest session).";
+    diagnostics[0].detail = "No verified server session cookie detected.";
   }
 
   // 2. Real PostgreSQL Ping & Latency Check
@@ -422,16 +471,16 @@ export async function runSystemDiagnosticsAction(userId: string | null) {
   }
 
   // 3. Real GitHub Sync Telemetry Check
-  if (userId) {
+  if (verifiedUid) {
     try {
-      const dbUserId = await getDbUserId(userId);
+      const dbUserId = await getDbUserId(verifiedUid);
       const account = await prisma.gitHubAccount.findUnique({
         where: { userId: dbUserId },
         select: { username: true }
       });
       if (account) {
         diagnostics[2].status = "pass";
-        diagnostics[2].detail = `OAuth verified for @${account.username}. Repository hooks operational.`;
+        diagnostics[2].detail = `OAuth verified for @${account.username}.`;
       } else {
         diagnostics[2].status = "warn";
         diagnostics[2].detail = "No GitHub account linked to user workspace profile.";
@@ -445,11 +494,19 @@ export async function runSystemDiagnosticsAction(userId: string | null) {
     diagnostics[2].detail = "Guest context: OAuth scopes unlinked.";
   }
 
-  // 4. WebSocket & API Rate Limiter
-  diagnostics[3].status = "pass";
-  diagnostics[3].detail = "Realtime WebSocket channels streaming telemetry updates.";
-  diagnostics[4].status = "pass";
-  diagnostics[4].detail = "Quota buckets initialized. Zero active rate limit throttles.";
+  // 4. Transport & Encryption/Rate Limiter Truthful Checks
+  diagnostics[3].status = "warn";
+  diagnostics[3].detail = "Polling-based sync active (10s notifications); dedicated WebSocket server not configured.";
+
+  const hasEncryptionKey = Boolean(process.env.ENCRYPTION_KEY && process.env.ENCRYPTION_KEY.length >= 16);
+  const hasWebhookSecret = Boolean(process.env.GITHUB_WEBHOOK_SECRET);
+  if (hasEncryptionKey) {
+    diagnostics[4].status = "pass";
+    diagnostics[4].detail = `Process-local API rate limiter active (60 req/min); ENCRYPTION_KEY configured${hasWebhookSecret ? ", webhook secret set" : ""}.`;
+  } else {
+    diagnostics[4].status = "fail";
+    diagnostics[4].detail = "ENCRYPTION_KEY missing or <16 chars; token encryption and OAuth state signing will fail closed.";
+  }
 
   return { success: true, diagnostics };
 }

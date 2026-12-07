@@ -4,6 +4,8 @@ import { prisma } from "@/lib/db";
 import { Prisma } from "@prisma/client";
 import webpush from "web-push";
 import nodemailer from "nodemailer";
+import { requireAuthenticatedUser, resolveCandidateUserIds } from "@/lib/server-auth";
+import { escapeHtml } from "@/lib/security";
 
 // Configure SMTP dynamic transporter with no hardcoded fallback keys
 function getTransporter() {
@@ -51,15 +53,15 @@ export async function sendWorkspaceEmailAlert(
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
     const mailOptions = {
-      from: `"TeamTrace Observatory" <${process.env.SMTP_USER || "teamtrace.observatory@gmail.com"}>`,
+      from: `"ContriTrack Observatory" <${process.env.SMTP_FROM || process.env.SMTP_USER || "noreply@contritrack.app"}>`,
       to: userEmail,
-      subject: `🔔 TeamTrace Notification: ${title}`,
+      subject: `🔔 ContriTrack Notification: ${title}`,
       html: `
         <div style="background-color: #09090b; padding: 40px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #ffffff;">
           <table align="center" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px; background-color: #141523; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 24px; padding: 40px; box-shadow: 0 20px 40px rgba(0,0,0,0.5); margin: 0 auto;">
             <tr>
               <td align="center" style="padding-bottom: 20px;">
-                <span style="font-size: 24px; font-family: Georgia, serif; color: #F2C1A3; font-weight: 300; letter-spacing: 2px;">TEAMTRACE</span>
+                <span style="font-size: 24px; font-family: Georgia, serif; color: #F2C1A3; font-weight: 300; letter-spacing: 2px;">CONTRITRACK</span>
               </td>
             </tr>
             <tr>
@@ -70,30 +72,30 @@ export async function sendWorkspaceEmailAlert(
             <tr>
               <td style="padding-top: 30px; padding-bottom: 30px; text-align: left;">
                 <p style="font-size: 14px; line-height: 1.6; color: #857C91; margin: 0 0 16px 0;">
-                  Greetings ${fullName},
+                  Greetings ${escapeHtml(fullName)},
                 </p>
                 <p style="font-size: 15px; line-height: 1.6; color: #ffffff; margin: 0 0 16px 0;">
-                  <strong>${title}</strong>
+                  <strong>${escapeHtml(title)}</strong>
                 </p>
                 <p style="font-size: 14px; line-height: 1.6; color: #d1d5db; margin: 0 0 24px 0;">
-                  ${message}
+                  ${escapeHtml(message)}
                 </p>
                 <div style="background-color: #0b0c16; border: 1px solid rgba(242, 193, 163, 0.1); border-radius: 12px; padding: 15px; font-size: 12px; color: #CD9FA0;">
-                  <strong>Notification Type:</strong> ${type.toUpperCase()}<br/>
-                  <strong>Logged at:</strong> ${new Date().toLocaleString()}
+                  <strong>Notification Type:</strong> ${escapeHtml(type.toUpperCase())}<br/>
+                  <strong>Logged at:</strong> ${escapeHtml(new Date().toLocaleString())}
                 </div>
               </td>
             </tr>
             <tr>
               <td align="center" style="padding-bottom: 30px;">
-                <a href="${appUrl}/dashboard" style="background-color: #F2C1A3; color: #12131e; padding: 12px 30px; border-radius: 30px; font-size: 13px; font-weight: bold; text-decoration: none; display: inline-block;">
+                <a href="${escapeHtml(appUrl)}/dashboard" style="background-color: #F2C1A3; color: #12131e; padding: 12px 30px; border-radius: 30px; font-size: 13px; font-weight: bold; text-decoration: none; display: inline-block;">
                   Open Dashboard
                 </a>
               </td>
             </tr>
             <tr>
               <td style="border-top: 1px solid rgba(255, 255, 255, 0.05); padding-top: 20px; text-align: center;">
-                <span style="font-size: 10px; color: #857C91; font-family: monospace;">This is an automated operational email alert from TeamTrace. You can adjust your preferences in Workspace Settings.</span>
+                <span style="font-size: 10px; color: #857C91; font-family: monospace;">This is an automated operational email alert from ContriTrack. You can adjust your preferences in Workspace Settings.</span>
               </td>
             </tr>
           </table>
@@ -227,7 +229,7 @@ async function resolveUserCandidateIds(userId: string): Promise<string[]> {
  * Fetch persistent notifications for an authenticated user with filtering
  */
 export async function fetchNotifications(
-  userId: string,
+  _userId: string,
   filters?: {
     unreadOnly?: boolean;
     priority?: string;
@@ -237,7 +239,8 @@ export async function fetchNotifications(
   }
 ) {
   try {
-    const candidateIds = await resolveUserCandidateIds(userId);
+    const authUser = await requireAuthenticatedUser();
+    const candidateIds = await resolveCandidateUserIds(authUser);
     const where: Prisma.NotificationWhereInput = {
       receiverId: { in: candidateIds }
     };
@@ -278,6 +281,12 @@ export async function fetchNotifications(
  */
 export async function markNotificationRead(id: string) {
   try {
+    const authUser = await requireAuthenticatedUser();
+    const candidateIds = await resolveCandidateUserIds(authUser);
+    const existing = await prisma.notification.findUnique({ where: { id } });
+    if (!existing || !candidateIds.includes(existing.receiverId)) {
+      return { success: false, error: "Forbidden: Notification not found for your account." };
+    }
     const notification = await prisma.notification.update({
       where: { id },
       data: { isRead: true }
@@ -292,9 +301,10 @@ export async function markNotificationRead(id: string) {
 /**
  * Mark all notifications as read for a given user
  */
-export async function markAllNotificationsRead(userId: string) {
+export async function markAllNotificationsRead(_userId?: string) {
   try {
-    const candidateIds = await resolveUserCandidateIds(userId);
+    const authUser = await requireAuthenticatedUser();
+    const candidateIds = await resolveCandidateUserIds(authUser);
     await prisma.notification.updateMany({
       where: { receiverId: { in: candidateIds }, isRead: false },
       data: { isRead: true }
@@ -311,6 +321,12 @@ export async function markAllNotificationsRead(userId: string) {
  */
 export async function deleteNotification(id: string) {
   try {
+    const authUser = await requireAuthenticatedUser();
+    const candidateIds = await resolveCandidateUserIds(authUser);
+    const existing = await prisma.notification.findUnique({ where: { id } });
+    if (!existing || !candidateIds.includes(existing.receiverId)) {
+      return { success: false, error: "Forbidden: Notification not found for your account." };
+    }
     await prisma.notification.delete({
       where: { id }
     });
@@ -324,9 +340,10 @@ export async function deleteNotification(id: string) {
 /**
  * Delete all notifications for a user (or optionally filtered by workspace)
  */
-export async function deleteAllNotifications(userId: string, workspaceId?: string) {
+export async function deleteAllNotifications(_userId: string, workspaceId?: string) {
   try {
-    const candidateIds = await resolveUserCandidateIds(userId);
+    const authUser = await requireAuthenticatedUser();
+    const candidateIds = await resolveCandidateUserIds(authUser);
     const where: Prisma.NotificationWhereInput = {
       receiverId: { in: candidateIds }
     };
@@ -470,18 +487,20 @@ export async function addNotificationReply(data: {
   message: string;
 }) {
   try {
-    let targetReceiverId = data.receiverId;
-    if (!targetReceiverId) {
-      const parentNotif = await prisma.notification.findUnique({
-        where: { id: data.notificationId }
-      });
-      targetReceiverId = parentNotif?.senderId || parentNotif?.receiverId || data.senderId;
+    const authUser = await requireAuthenticatedUser();
+    const candidateIds = await resolveCandidateUserIds(authUser);
+    const parentNotif = await prisma.notification.findUnique({
+      where: { id: data.notificationId }
+    });
+    if (!parentNotif || (!candidateIds.includes(parentNotif.receiverId) && !(parentNotif.senderId && candidateIds.includes(parentNotif.senderId)))) {
+      return { success: false, error: "Forbidden: You cannot reply to this notification." };
     }
+    const targetReceiverId = data.receiverId || parentNotif.senderId || parentNotif.receiverId || authUser.uid;
 
     const reply = await prisma.notificationReply.create({
       data: {
         notificationId: data.notificationId,
-        senderId: data.senderId,
+        senderId: authUser.uid,
         senderName: data.senderName,
         receiverId: targetReceiverId,
         message: data.message
@@ -507,6 +526,8 @@ export async function savePushSubscription(data: {
   deviceType?: string;
 }) {
   try {
+    const authUser = await requireAuthenticatedUser();
+    const userId = authUser.uid;
     // Check if subscription already exists to avoid duplicates
     const existing = await prisma.pushSubscriptionModel.findUnique({
       where: { endpoint: data.endpoint }
@@ -516,7 +537,7 @@ export async function savePushSubscription(data: {
       const updated = await prisma.pushSubscriptionModel.update({
         where: { endpoint: data.endpoint },
         data: {
-          userId: data.userId,
+          userId,
           deviceType: data.deviceType || "desktop"
         }
       });
@@ -525,7 +546,7 @@ export async function savePushSubscription(data: {
 
     const subscription = await prisma.pushSubscriptionModel.create({
       data: {
-        userId: data.userId,
+        userId,
         endpoint: data.endpoint,
         p256dh: data.p256dh,
         auth: data.auth,
@@ -543,8 +564,10 @@ export async function savePushSubscription(data: {
 /**
  * Fetch user notification preferences
  */
-export async function fetchNotificationPreferences(userId: string) {
+export async function fetchNotificationPreferences(_userId?: string) {
   try {
+    const authUser = await requireAuthenticatedUser();
+    const userId = authUser.uid;
     let prefs = await prisma.notificationPreference.findUnique({
       where: { userId }
     });
@@ -576,7 +599,7 @@ export async function fetchNotificationPreferences(userId: string) {
  * Update user notification preferences
  */
 export async function updateNotificationPreferences(
-  userId: string,
+  _userId: string,
   preferences: {
     browserEnabled?: boolean;
     mobileEnabled?: boolean;
@@ -588,6 +611,8 @@ export async function updateNotificationPreferences(
   }
 ) {
   try {
+    const authUser = await requireAuthenticatedUser();
+    const userId = authUser.uid;
     const prefs = await prisma.notificationPreference.upsert({
       where: { userId },
       update: preferences,

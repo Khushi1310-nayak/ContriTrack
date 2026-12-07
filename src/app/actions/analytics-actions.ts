@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/db";
 import { syncRepositoryTelemetry } from "@/lib/github-service";
+import { requireWorkspaceMember } from "@/lib/server-auth";
 
 async function resolveDbUserId(userId: string): Promise<string> {
   const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -53,6 +54,7 @@ export async function fetchWorkspaceAnalyticsData(
   }
 ) {
   try {
+    await requireWorkspaceMember(workspaceId);
     const repositoryId = filters?.repositoryId || null;
     const memberId = filters?.memberId || null;
     const dateRange = filters?.dateRange || "all";
@@ -372,9 +374,10 @@ export async function fetchWorkspaceAnalyticsData(
 /**
  * Periodically or manually sync all linked repositories in a workspace
  */
-export async function syncWorkspaceGithubTelemetry(workspaceId: string, userId: string) {
+export async function syncWorkspaceGithubTelemetry(workspaceId: string, _userId?: string) {
   try {
-    const dbExecutionUserId = await resolveDbUserId(userId);
+    const { authUser } = await requireWorkspaceMember(workspaceId);
+    const dbExecutionUserId = await resolveDbUserId(authUser.uid);
 
     // 1. Fetch all members / users associated with this workspace
     const workspaceMembers = await prisma.workspaceMember.findMany({
@@ -409,8 +412,10 @@ export async function syncWorkspaceGithubTelemetry(workspaceId: string, userId: 
       }
     }
 
-    // 3. Populate ContributionMetric database caches
-    const users = await prisma.user.findMany();
+    // 3. Populate ContributionMetric database caches (scoped to workspace members only)
+    const users = await prisma.user.findMany({
+      where: { id: { in: dbUserIds } }
+    });
     for (const u of users) {
       for (const repoId of linkedRepoIds) {
         const userCommits = await prisma.commit.count({

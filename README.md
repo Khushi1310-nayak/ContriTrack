@@ -8,7 +8,7 @@
 
 <br/>
 
-[![Next.js](https://img.shields.io/badge/Next.js-15-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
+[![Next.js](https://img.shields.io/badge/Next.js-16-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-blue?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org/)
 [![OpenRouter](https://img.shields.io/badge/OpenRouter-AI_API-blue?style=for-the-badge)](https://openrouter.ai/)
 [![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-green?style=for-the-badge&logo=supabase)](https://supabase.com/)
@@ -38,11 +38,11 @@ It combines dynamic multi-tenant workspace management, live GitHub commit teleme
 - 🎓 **Academic Hubs Observatory (`/hubs`):** Dedicated university hubs (*Senior Capstone, Open-Source Innovation, AI Research Labs, Hackathon Sprints, and Faculty Oversight*) with milestone progress and cross-project leaderboards.
 - 🔑 **Developer REST API & Interactive Sandbox (`/docs`):** Complete REST API with `ct_live_...` Bearer token authentication (SHA-256 hashed), scoped permissions, rate limiting, and an in-browser live testing playground.
 - 📋 **Kanban Sprint Board:** Full deliverable lifecycle tracking (`backlog`, `todo`, `in_progress`, `completed`), assignee management, activity timelines, and `@mentions`.
-- 📬 **Live Notification Center & SMTP Alerts:** In-app inbox with 10-second silent polling, unread badges, audio chimes, threaded replies, and automated Nodemailer email notifications.
+- 📬 **Live Notification Center, Web Push & SMTP Alerts:** In-app inbox with 10-second silent polling, unread badges, audio chimes, threaded replies, Service Worker `push` notifications (`public/sw.js`), and automated Nodemailer email notifications.
 - 📅 **Meetings Tracker:** Video meeting scheduling, attendance auditing, and action-item coordination.
-- 🎯 **Recruitment & Applicant Tracking (ATS):** Public career application portal (`/careers`) and private admin candidate management (`/admin/careers`).
-- 🛡️ **Admin Governance & Forensic Data Erasure:** Full administrator portal (`/admin/users`) with 20-table forensic cascade deletion and Firebase Auth synchronization.
-- 💾 **Settings Vault & GDPR Backups:** Encrypted full-workspace JSON snapshot archives with one-click direct download and account recovery grace periods.
+- 🎯 **Recruitment & Applicant Tracking (ATS):** Public career application portal (`/careers`), private resume storage gated behind `/api/recruitment/resume`, and admin-authenticated candidate management (`/admin/careers`).
+- 🛡️ **Admin Governance & Forensic Data Erasure:** Server-authenticated administrator portal (`/admin/users`) with 20-table forensic cascade deletion and Firebase Auth synchronization.
+- 💾 **Settings Vault & GDPR Backups:** AES-256-CBC encrypted full-workspace JSON snapshot archives with one-click decrypted download, `/verify/:id` report certificate verification, and account recovery grace periods.
 
 ---
 
@@ -50,9 +50,9 @@ It combines dynamic multi-tenant workspace management, live GitHub commit teleme
 
 ```mermaid
 graph TD
-    Client["Client Browser (Next.js 15 App Router)"]
+    Client["Client Browser (Next.js 16 App Router)"]
 
-    subgraph AppServer ["Next.js 15 Full-Stack Application"]
+    subgraph AppServer ["Next.js 16 Full-Stack Application"]
         ServerActions["Server Actions (/app/actions)"]
         RestAPI["Developer REST API (/api/developer/...)"]
         CronWorkers["Background Sync & Crons (/api/cron/...)"]
@@ -71,9 +71,9 @@ graph TD
         Sentry["Sentry Error Monitoring"]
     end
 
-    Client -- "React Server Components / State" --> AppServer
+    Client -- "React Server Components / __session JWT" --> AppServer
     Client -- "Bearer Auth (ct_live_...)" --> RestAPI
-    Client -- "Auth State" --> FirebaseAuth
+    Client -- "Auth State & ID Token" --> FirebaseAuth
     
     AppServer -- "Data Mutations & Queries" --> Prisma
     Prisma <-->|"Connection Pool"| Postgres
@@ -126,9 +126,9 @@ Real-time 10-second polling notification panel with unread counters, audio chime
 
 Public applicant submission portal with resume uploads, skills evaluation, and an admin ATS dashboard for candidate lifecycle tracking.
 
-## 🔒 Forensic Security & GDPR Data Vault
+## 🔒 Application Security & GDPR Data Vault
 
-Full Row-Level Security (RLS) enforcement, one-click encrypted JSON backup export, and hardened 20-table forensic cascade deletion.
+Server-side Firebase ID token verification (`__session` HttpOnly cookie + Admin SDK `verifyIdToken`), workspace-scoped Prisma access checks, HMAC-signed GitHub OAuth state and `X-Hub-Signature-256` webhook verification, private resume storage (`/api/recruitment/resume`), fail-closed `ENCRYPTION_KEY` / `CRON_SECRET` enforcement, one-click encrypted JSON backup export, `/verify/:id` report verification, and 20-table cascade deletion.
 
 ---
 
@@ -136,7 +136,7 @@ Full Row-Level Security (RLS) enforcement, one-click encrypted JSON backup expor
 
 | Category | Technology |
 | --- | --- |
-| **Framework** | Next.js 15 (App Router, Server Components & Server Actions) |
+| **Framework** | Next.js 16 (App Router, Server Components & Server Actions) |
 | **Language** | TypeScript (Strict Mode) |
 | **Styling & UI** | Tailwind CSS, Framer Motion, Lucide Icons |
 | **Database & ORM** | PostgreSQL (Supabase), Prisma ORM |
@@ -242,9 +242,13 @@ FIREBASE_PROJECT_ID=
 FIREBASE_CLIENT_EMAIL=
 FIREBASE_PRIVATE_KEY=
 
-# GITHUB OAUTH INTEGRATION
+# GITHUB OAUTH & WEBHOOKS
 GITHUB_CLIENT_ID=
 GITHUB_CLIENT_SECRET=
+GITHUB_WEBHOOK_SECRET=
+
+# ADMIN ACCESS (COMMA-SEPARATED VERIFIED EMAILS)
+ADMIN_EMAILS=
 
 # AI SYSTEMS (OPENROUTER)
 OPENROUTER_API_KEY=
