@@ -1,23 +1,17 @@
 # Security Policy
 
-## Supported Versions
+## Supported versions
 
-Currently, only the latest `main` branch and the current major release are actively supported with security updates.
+ContriTrack is currently at version 0.1.0. Security fixes are made against the current default branch. There are no separately maintained release branches at this time; when a newer release is published, upgrade to it to receive fixes.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 1.0.x   | :white_check_mark: |
-| < 1.0   | :x:                |
+## Reporting a vulnerability
 
-## Reporting a Vulnerability
+Please do not report security vulnerabilities in public GitHub issues or pull requests. Email **[khushinayak127@gmail.com](mailto:khushinayak127@gmail.com)** with a description, affected area or version, steps to reproduce, and potential impact. Avoid sending real user data, passwords, tokens, or other secrets; use a safe proof of concept.
 
-We take the security of ContriTrack seriously. If you discover a security vulnerability, **please do not report it through public GitHub issues.**
+The maintainer will acknowledge reports as soon as practical and coordinate next steps with the reporter. Please allow time for investigation and a fix before sharing details publicly. We do not currently publish a guaranteed response-time SLA.
 
-Instead, please send an email to: **khushinayak127@gmail.com**
+## Secret handling
 
-Please include the following information in your report:
-1. A description of the vulnerability.
-2. Steps to reproduce the issue.
-3. Potential impact (e.g., data leak, authentication bypass).
-
-You should receive a response within 48 hours. If the vulnerability is verified, we will work with you to patch it securely and release a hotfix before making the vulnerability public. Thank you for helping keep ContriTrack secure!
+- Keep credentials in local environment files or the deployment provider's secret store. `.env.example` contains placeholders and is safe to commit; `.env` and `.env.local` must not be committed.
+- If a credential is accidentally exposed, revoke or rotate it immediately and notify the maintainer.
+- Do not include secrets or private user information in issues, logs, screenshots, or test fixtures.

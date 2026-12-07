@@ -1,130 +1,35 @@
 # Contributing to ContriTrack
 
-First off, thank you for considering contributing to **ContriTrack**! It's people like you that make this AI-powered academic collaboration platform a great tool for students, developers, and engineering teams.
+Thanks for helping improve ContriTrack. Contributions are welcome for bug fixes, features, documentation, accessibility, and design.
 
-This document outlines the process for contributing, setting up the project locally, creating issues, and getting your pull requests merged.
+## Before you start
 
-## 🤝 Code of Conduct
-By participating in this project, you are expected to uphold a welcoming and inclusive environment. Please treat all maintainers and contributors with respect. 
+- Check the [open issues](https://github.com/Khushi1310-nayak/ContriTrack/issues) and existing pull requests for related work.
+- For a substantial change, open an issue or discussion first so the scope can be agreed on. You do not need an assignment for a small documentation fix.
+- Follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
----
+## Development setup
 
-## 🚀 How to Contribute
+ContriTrack uses Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4, Prisma, Supabase, Firebase Authentication, and several optional integrations. Use Node.js 20.9 or newer and npm.
 
-We welcome contributions of all kinds: bug fixes, new features, documentation improvements, and UI enhancements. 
+1. Fork and clone the repository, then enter the project directory.
+2. Install dependencies with `npm install`.
+3. Copy `.env.example` to `.env.local` and configure the services needed for the area you are working on. Never commit real credentials. For a minimal local setup, start with the variables documented in [README.md](README.md); database-backed features need a working database and generated Prisma client.
+4. Run `npx prisma generate`. If you intend to use database-backed features, configure a development database before running `npx prisma db push`.
+5. Start the app with `npm run dev` and open `http://localhost:3000`.
 
-### 1. Finding an Issue
-Before you write any code, please check the [Issue Tracker](../../issues) to see if someone is already working on what you have in mind.
-- If you find an unassigned issue you'd like to work on, drop a comment saying **"I would like to work on this!"**
-- If you have a new idea or found a bug, **please open a new issue first** (see below).
+Read the applicable guide in `node_modules/next/dist/docs/` before changing Next.js APIs or conventions. This repository uses Next.js 16, whose behavior may differ from older versions.
 
-### 2. Creating an Issue
-When creating an issue, please provide as much context as possible:
-- **Bug Reports**: Describe the bug, provide steps to reproduce, what you expected to happen, and what actually happened. Include your OS, browser, and screenshots if applicable.
-- **Feature Requests**: Clearly describe the feature, the problem it solves, and how you envision it working in the dashboard.
+## Changes and pull requests
 
-### 3. Issue Assignment (For Maintainers & Contributors)
-To prevent duplicate work, **please do not start coding until a maintainer has officially assigned the issue to you.**
+- Keep changes focused and follow nearby code patterns.
+- Validate user input on the server as well as in the UI. Keep secrets server-side and avoid logging credentials or sensitive user data.
+- Add or update relevant automated coverage when changing behavior. The project has Playwright tests in `tests/`; its current `playwright.config.ts` points at the deployed site, so review that configuration before running browser tests.
+- Run `npm run lint` and, where relevant, `npm run build` before opening a pull request.
+- Use a descriptive branch name such as `feature/feedback-page`, `fix/mobile-overflow`, or `docs/setup-guide`.
+- Use [Conventional Commits](https://www.conventionalcommits.org/) where practical, for example `feat: add feedback form` or `docs: refresh contributor setup`.
+- In the pull request, explain the reason for the change, summarize the implementation, list the checks you ran, and link any related issue.
 
-**How the maintainer assigns issues:**
-1. A contributor comments on an open issue requesting to be assigned.
-2. The maintainer reviews the request and uses the GitHub UI (right sidebar > Assignees) to assign the issue to the contributor.
-3. The maintainer may apply labels like `in-progress` to visually indicate the issue is being actively worked on.
-4. If a contributor becomes inactive for an extended period (e.g., 2 weeks), the maintainer reserves the right to unassign them so others can take over.
+## Reporting bugs and security issues
 
----
-
-## 💻 Local Development Setup
-
-ContriTrack is built with **Next.js 15**, **TypeScript**, **Tailwind CSS**, **Prisma**, **Supabase**, **Firebase**, and **OpenRouter**. Follow these steps to run the app locally.
-
-### Prerequisites
-- Node.js (v20+ recommended)
-- npm or pnpm
-- A Supabase PostgreSQL database
-- A Firebase project (for Auth)
-- An OpenRouter API Key (for AI telemetry insights)
-- A GitHub OAuth app (for repository syncing)
-
-### Setup Steps
-1. **Fork the repository** to your own GitHub account and clone it to your local machine:
-   ```bash
-   git clone https://github.com/YOUR_USERNAME/ContriTrack.git
-   cd ContriTrack
-   ```
-2. **Install dependencies**:
-   ```bash
-   npm install
-   ```
-3. **Configure Environment Variables**:
-   Copy the `.env.example` to `.env` (or just create a `.env` file in the root):
-   ```bash
-   cp .env.example .env
-   ```
-   Fill in your `.env` with the necessary keys (Supabase, Firebase, OpenRouter, GitHub OAuth).
-
-4. **Initialize the Database**:
-   Generate the Prisma client and push the schema to your Supabase database:
-   ```bash
-   npx prisma generate
-   npx prisma db push
-   ```
-
-5. **Run the Development Server**:
-   ```bash
-   npm run dev
-   ```
-   Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
----
-
-## 🌿 Branching & Commit Guidelines
-
-### Branching Strategy
-Never push directly to the `main` branch. Always create a new branch from `main` using the following naming conventions:
-- `feature/your-feature-name` (For new features)
-- `fix/issue-description` (For bug fixes)
-- `docs/what-you-changed` (For documentation updates)
-
-```bash
-git checkout main
-git pull origin main
-git checkout -b feature/cool-new-metric
-```
-
-### Commit Messages
-We follow the [Conventional Commits](https://www.conventionalcommits.org/) specification. This helps us maintain a clean and readable git history.
-
-Examples:
-- `feat: add new burnout indicator to AI dashboard`
-- `fix: resolve mobile layout overflow on tasks page`
-- `docs: update setup instructions in README`
-- `style: format codebase with Prettier`
-
----
-
-## 📤 Submitting a Pull Request (PR)
-
-Once you've completed your feature or bug fix:
-
-1. Ensure your code compiles successfully and there are no linting errors (`npm run lint`).
-2. If you changed the database schema, make sure to include the Prisma migration.
-3. Push your branch to your forked repository:
-   ```bash
-   git push origin feature/your-feature-name
-   ```
-4. Open a Pull Request against the `main` branch of the original ContriTrack repository.
-5. In your PR description, explain what you changed and **link the related issue** (e.g., `Closes #12`).
-6. Wait for a maintainer to review your code. They may request changes before it can be merged.
-
----
-
-## 🧪 Testing
-ContriTrack uses **Playwright** for end-to-end testing. Before submitting a large PR, you can run tests to ensure critical user flows remain intact:
-```bash
-npx playwright test
-```
-
----
-
-Thank you for contributing! Your efforts help make this platform better for everyone. Happy coding! 🎉
+Use the [issue tracker](https://github.com/Khushi1310-nayak/ContriTrack/issues) for reproducible bugs and feature requests. Do not post security vulnerabilities in public issues; follow [SECURITY.md](SECURITY.md) instead.

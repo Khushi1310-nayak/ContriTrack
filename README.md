@@ -263,6 +263,7 @@ SMTP_PORT=587
 SMTP_USER=your-email@gmail.com
 SMTP_PASS=your-16-char-app-password
 SMTP_FROM=ContriTrack <your-email@gmail.com>
+FEEDBACK_INBOX=your-email@gmail.com
 
 # SENTRY MONITORING
 NEXT_PUBLIC_SENTRY_DSN=

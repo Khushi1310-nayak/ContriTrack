@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X } from "lucide-react";
 
@@ -135,6 +136,9 @@ export default function Navbar({ hide = false }: NavbarProps) {
 
           {/* Action CTAs */}
           <div className="hidden md:flex items-center gap-6">
+            <Link href="/feedback" className="text-sm text-[#857C91] hover:text-[#F2C1A3] transition duration-200 font-light">
+              Feedback
+            </Link>
             <button 
               onClick={() => router.push("/auth")}
               className="text-sm text-[#857C91] hover:text-white transition duration-200 font-light cursor-pointer focus:outline-none"
@@ -193,6 +197,20 @@ export default function Navbar({ hide = false }: NavbarProps) {
                 );
               })}
             </div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: navItems.length * 0.08, duration: 0.4 }}
+            >
+              <Link
+                href="/feedback"
+                onClick={() => setMobileMenuOpen(false)}
+                className="text-xl font-light tracking-wide py-1 relative block text-[#857C91] hover:text-[#F2C1A3]"
+              >
+                Feedback
+              </Link>
+            </motion.div>
 
             <motion.div 
               initial={{ opacity: 0, y: 20 }}
