@@ -124,7 +124,17 @@ export async function POST(request: NextRequest) {
     if (error instanceof SyntaxError) {
       return NextResponse.json({ error: "Please send a valid feedback message." }, { status: 400 });
     }
-    console.error("Feedback email delivery failed.", error instanceof Error ? error.name : "Unknown error");
+    const mailError = error as Error & {
+      code?: string;
+      command?: string;
+      responseCode?: number;
+    };
+    console.error("Feedback email delivery failed.", {
+      name: mailError?.name || "Unknown error",
+      code: mailError?.code,
+      command: mailError?.command,
+      responseCode: mailError?.responseCode,
+    });
     return NextResponse.json({ error: "We could not send your message just now. Please try again shortly." }, { status: 502 });
   }
 }
