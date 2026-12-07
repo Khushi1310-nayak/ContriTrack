@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-ContriTrack is currently at version 0.1.0. Security fixes are made against the current default branch. There are no separately maintained release branches at this time; when a newer release is published, upgrade to it to receive fixes.
+ContriTrack is currently at version 1.4.0. Security fixes are made against the current default branch. There are no separately maintained release branches at this time; when a newer release is published, upgrade to it to receive fixes.
 
 ## Reporting a vulnerability
 
