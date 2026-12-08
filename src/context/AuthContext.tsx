@@ -282,21 +282,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return unsubscribe;
   }, [syncProfile, syncSessionCookie]);
 
-  // Register Service Worker for PWA & Push Notifications
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      if ("serviceWorker" in navigator && "PushManager" in window) {
-        navigator.serviceWorker.register("/sw.js")
-          .then((reg) => {
-            console.log("Service Worker registered successfully with scope:", reg.scope);
-          })
-          .catch((err) => {
-            console.error("Service Worker registration failed:", err);
-          });
-      }
-    }
-  }, []);
-
   // Standard email login flow
   const login = async (email: string, password: string) => {
     setLoading(true);

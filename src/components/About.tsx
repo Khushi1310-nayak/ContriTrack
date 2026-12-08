@@ -1,34 +1,7 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
-import { motion, useInView, animate } from "framer-motion";
+import { motion } from "framer-motion";
 import { Eye, Shield, Users, Award, TrendingUp, Sparkles } from "lucide-react";
-
-// Ticking counter helper component using Framer Motion animate mechanics
-function AnimatedCounter({ value, suffix = "", duration = 2.0 }: { value: number; suffix?: string; duration?: number }) {
-  const elementRef = useRef<HTMLSpanElement>(null);
-  const isInView = useInView(elementRef, { once: true, margin: "-80px" });
-
-  useEffect(() => {
-    if (isInView && elementRef.current) {
-      const node = elementRef.current;
-      const controls = animate(0, value, {
-        duration: duration,
-        ease: "easeOut",
-        onUpdate(latest) {
-          node.textContent = Math.round(latest).toLocaleString() + suffix;
-        }
-      });
-      return () => controls.stop();
-    }
-  }, [isInView, value, suffix, duration]);
-
-  return (
-    <span ref={elementRef} className="text-3xl md:text-5xl font-normal text-white font-serif tracking-tight">
-      0{suffix}
-    </span>
-  );
-}
 
 const missionCards = [
   {
@@ -70,7 +43,7 @@ export default function About() {
       <div className="absolute bottom-4 right-12 -z-10 h-[300px] w-[300px] rounded-full bg-[#F2C1A3] opacity-[0.03] blur-[110px] pointer-events-none" />
 
       {/* Main Section Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center mb-24">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center mb-14 md:mb-16">
         
         {/* Left Side: Cinematic Copy */}
         <div className="lg:col-span-6 flex flex-col gap-6 text-left items-start">
@@ -163,24 +136,7 @@ export default function About() {
 
       </div>
 
-      {/* 3. STATS TICKERS ROW */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8 items-center bg-[#171825]/45 border border-white/5 rounded-3xl p-6 md:p-8 shadow-xl backdrop-blur-md mb-24">
-        {[
-          { label: "Tasks Tracked", value: 10000, suffix: "+" },
-          { label: "Student Teams", value: 500, suffix: "+" },
-          { label: "Report Accuracy", value: 98, suffix: "%" },
-          { label: "Accountability Gain", value: 95, suffix: "%" }
-        ].map((stat, sIdx) => (
-          <div key={sIdx} className="flex flex-col gap-1 md:gap-2 text-center md:text-left md:pl-4 md:border-l md:first:border-l-0 border-white/5">
-            <AnimatedCounter value={stat.value} suffix={stat.suffix} />
-            <span className="text-[#B5ACBE] text-[10px] md:text-xs font-mono uppercase tracking-wider font-medium">
-              {stat.label}
-            </span>
-          </div>
-        ))}
-      </div>
-
-      {/* 4. MISSION CARDS GRID */}
+      {/* Mission cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
         {missionCards.map((card, idx) => {
           const IconComponent = card.icon;

@@ -2,32 +2,57 @@
 
 import { useEffect } from "react";
 
+let registrationTask: Promise<ServiceWorkerRegistration> | null = null;
+
+function registerServiceWorker() {
+  if (!registrationTask) {
+    registrationTask = navigator.serviceWorker.register("/sw.js", {
+      scope: "/",
+      updateViaCache: "none",
+    }).catch((error: unknown) => {
+      registrationTask = null;
+      throw error;
+    });
+  }
+
+  return registrationTask;
+}
+
 export function PwaRegistry() {
   useEffect(() => {
-    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker
-          .register("/sw.js")
-          .then((registration) => {
-            // Proactively check for newer versions on every page load
-            registration.update();
+    if (typeof window === "undefined" || !("serviceWorker" in navigator)) {
+      return;
+    }
 
-            // When a new service worker update is ready, claim control immediately
-            registration.addEventListener("updatefound", () => {
-              const newWorker = registration.installing;
-              if (newWorker) {
-                newWorker.addEventListener("statechange", () => {
-                  if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
-                    console.log("[ContriTrack] New deployment detected. Updated to latest version.");
-                  }
-                });
-              }
-            });
-          })
-          .catch((error) => {
-            console.error("PWA Service Worker registration failed:", error);
-          });
+    let active = true;
+    let registration: ServiceWorkerRegistration | undefined;
+
+    void registerServiceWorker()
+      .then((result) => {
+        if (!active) return;
+        registration = result;
+        registration.addEventListener("updatefound", handleUpdateFound);
+      })
+      .catch((error: unknown) => {
+        console.error("PWA Service Worker registration failed:", error);
       });
+
+    return () => {
+      active = false;
+      registration?.removeEventListener("updatefound", handleUpdateFound);
+    };
+
+    function handleUpdateFound() {
+      const newWorker = registration?.installing;
+      if (!newWorker) return;
+
+      const handleStateChange = () => {
+        if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
+          newWorker.removeEventListener("statechange", handleStateChange);
+          console.info("[ContriTrack] New deployment detected. Updated to latest version.");
+        }
+      };
+      newWorker?.addEventListener("statechange", handleStateChange);
     }
   }, []);
 
