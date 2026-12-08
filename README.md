@@ -339,3 +339,39 @@ Passionately building scalable full-stack applications, intelligent telemetry sy
 ⭐ If you found ContriTrack interesting or useful, please consider giving it a **Star** on GitHub!
 
 </div>
+
+---
+
+## Current Workspace Plans and Institution Beta
+
+This section is an additive update to the project overview above. It documents the current plan implementation and clarifies which institution capabilities are live. The semester prices below are indicative beta pricing; the app does not collect payments.
+
+| Plan | Workspace limit | AI generations per semester | Analytics history | Current access |
+| --- | ---: | ---: | ---: | --- |
+| Free student teams | 1-3 members, owner included | 5 | 30 days | Tasks, collaboration, basic GitHub sync and contribution metrics, privacy controls, export, and account deletion |
+| Team | 4-6 members, owner included | 30 | 180 days | Team reports, developer API keys, and webhooks. Indicative price: INR 80 per workspace per semester |
+| Institution | Up to 100 members | 100 | 365 days | Verified academic hubs, faculty roles, scoped reporting, linked-workspace roster sync, and hub audit events. Indicative price: INR 200 per workspace per semester |
+
+### Beta access and billing
+
+Team and Institution access are submitted by a workspace owner and reviewed by a ContriTrack administrator. Approval grants a six-month workspace entitlement. No billing provider, checkout, subscription renewal, or payment collection is configured yet. The prices are display guidance only. Core privacy, data export, and account deletion controls remain available on every plan.
+
+### Entitlement and AI behavior
+
+Plan limits are defined in `src/lib/workspace-plans.ts`, stored in the Prisma `Workspace` model, and enforced by server actions. Workspace membership limits are checked when members join or restore accounts. API keys and webhook endpoints require an active Team or Institution entitlement. Analytics date filters are capped by the plan history window.
+
+AI generation usage is recorded in `WorkspaceAIUsage` by workspace and semester. Successful generations count against the workspace allowance; failed provider calls do not. The platform-wide OpenRouter spend ceiling defaults to USD 5 per month and can be configured with `OPENROUTER_MONTHLY_BUDGET_USD`. `OPENROUTER_ESTIMATED_COST_PER_GENERATION_USD` sets the reservation estimate for non-free models. The default `:free` model reserves no dollar spend. The UI distinguishes exhausted plan allowance, provider throttling or outages, and the platform spend ceiling. Rule-based fallback results are labeled separately.
+
+When a user selects **Generate AI insight**, collaborator names and workload, task, meeting, and repository signals are sent to OpenRouter. Passive dashboard refreshes do not make provider calls. The AI panel discloses this before generation.
+
+### Verified academic hubs
+
+Only active hubs connected to an approved Institution workspace appear in the directory. The five hub categories are provisioned from the verified institution request; linked workspaces, tasks, repository activity, contribution metrics, and reports use current database records. Hub administrators can manage student, faculty, mentor, and hub-administrator roles, synchronize rosters from active linked workspace memberships, and review audit events for role changes, workspace links, roster syncs, and report exports. Student access is limited to their linked workspace data; faculty reports require an assigned faculty or administrator role.
+
+The current implementation does not include SSO, a bulk CSV/SCIM roster importer, or a payment system. Roster synchronization reads the live membership of workspaces explicitly linked to the hub. The career and ATS area remains separate from student workspace entitlements.
+
+### Database workflow and package versions
+
+`prisma/schema.prisma` is the database schema source of truth. Following the existing setup instructions, synchronize schema changes with `npx prisma db push`; no Supabase migration directory is currently used by this repository. The plan, usage, hub-verification, and hub-audit schema is also present in the connected Supabase database, with row-level security enabled on the new tables.
+
+Versions resolved in the current lockfile: Next.js 16.2.6, React 19.2.4, and Prisma / `@prisma/client` 6.19.3. Read the installed Next.js documentation under `node_modules/next/dist/docs/` before changing framework APIs; this project uses the Next.js 16 App Router.

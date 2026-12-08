@@ -11,8 +11,10 @@ import {
   TrendingUp, 
   Sliders, 
   Zap, 
-  UserMinus
+  UserMinus,
+  Sparkles
 } from "lucide-react";
+import Link from "next/link";
 import { 
   generateOrGetWorkspaceAIInsights, 
   autoRedistributeWorkspaceTasks,
@@ -55,6 +57,15 @@ export default function AIInsightsPanel({ user, workspaceId }: AIInsightsPanelPr
   // Rate Limiting alerts
   const [rateLimitActive, setRateLimitActive] = useState(false);
   const [rateLimitTimer, setRateLimitTimer] = useState(0);
+  const [quotaExceeded, setQuotaExceeded] = useState(false);
+  const [aiQuota, setAiQuota] = useState<{
+    plan: string;
+    planName: string;
+    used: number;
+    limit: number;
+    resetsAt: string;
+  } | null>(null);
+  const [aiProviderStatus, setAiProviderStatus] = useState<"generated" | "rules" | "unavailable" | "provider-limited" | "budget-exhausted">("rules");
 
   // Sync state message
   const [syncStatus, setSyncStatus] = useState<"synchronized" | "loading" | "error">("synchronized");
@@ -67,11 +78,23 @@ export default function AIInsightsPanel({ user, workspaceId }: AIInsightsPanelPr
     if (!isManualRefresh) setLoading(true);
     
     try {
-      const res = await generateOrGetWorkspaceAIInsights(workspaceId, userId);
+      const res = await generateOrGetWorkspaceAIInsights(workspaceId, userId, {
+        requestNewAI: isManualRefresh,
+      });
+
+      if (res.aiQuota) setAiQuota(res.aiQuota);
+
+      if (res.quotaExceeded) {
+        setQuotaExceeded(true);
+        setSyncStatus("synchronized");
+        setLoading(false);
+        return;
+      }
       
       if (res.rateLimited) {
         setRateLimitActive(true);
         setRateLimitTimer(res.rateLimitRemaining || 45);
+        setAiProviderStatus("provider-limited");
         setSyncStatus("synchronized");
         setLoading(false);
         return;
@@ -84,8 +107,13 @@ export default function AIInsightsPanel({ user, workspaceId }: AIInsightsPanelPr
         setForecast(res.forecast);
         setParity(res.parity);
         setCollaborators(res.collaborators || []);
+        setAiProviderStatus(res.aiProviderStatus || "rules");
+        setQuotaExceeded(Boolean(res.aiQuota && res.aiQuota.used >= res.aiQuota.limit));
         setSyncStatus("synchronized");
-        setRateLimitActive(false);
+        setRateLimitActive(res.aiProviderStatus === "provider-limited");
+        if (res.aiProviderStatus === "provider-limited") {
+          setRateLimitTimer(res.rateLimitRemaining || 60);
+        }
       } else {
         setSyncStatus("error");
       }
@@ -206,14 +234,45 @@ export default function AIInsightsPanel({ user, workspaceId }: AIInsightsPanelPr
 
           <button
             onClick={() => fetchTelemetry(true)}
-            disabled={loading || rateLimitActive}
-            className="p-2.5 rounded-full bg-white/[0.03] border border-white/10 hover:border-[#F2C1A3]/30 text-white hover:text-[#F2C1A3] transition cursor-pointer disabled:opacity-40"
-            title="Force refresh database telemetry"
+            disabled={loading || rateLimitActive || quotaExceeded}
+            className="inline-flex items-center gap-2 rounded-full bg-white/[0.03] border border-white/10 hover:border-[#F2C1A3]/30 px-3 py-2.5 text-white hover:text-[#F2C1A3] text-[10px] font-medium transition cursor-pointer disabled:opacity-40"
+            title="Generate one AI insight for this workspace"
           >
-            <RefreshCw size={12} className={syncStatus === "loading" ? "animate-spin" : ""} />
+            <Sparkles size={13} className={syncStatus === "loading" ? "animate-pulse" : ""} />
+            <span>Generate AI insight</span>
           </button>
         </div>
       </div>
+
+      {aiQuota && (
+        <div className="flex flex-col gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-[#c5c2ce]">
+            <span className="font-medium text-white">{aiQuota.planName} plan</span>
+            <span className="mx-2 text-white/20">|</span>
+            {aiQuota.used} of {aiQuota.limit} AI generations used this semester
+            <span className="ml-1 text-[#857C91]">· resets {new Date(aiQuota.resetsAt).toLocaleString()}</span>
+          </p>
+          {aiQuota.plan !== "INSTITUTION" && (
+            <Link href={`/upgrade?workspaceId=${encodeURIComponent(workspaceId)}`} className="shrink-0 text-[#F2C1A3] underline underline-offset-4 hover:text-[#F8CCAA]">
+              Request a plan change
+            </Link>
+          )}
+        </div>
+      )}
+
+      <p className="text-[11px] text-[#857C91]">Selecting Generate sends collaborator names and task, meeting, and repository workload signals to OpenRouter. The standard view uses rule-based analysis.</p>
+      {aiProviderStatus === "rules" && (
+        <p className="text-[11px] text-[#857C91]">Current results are rule-based; they do not use a model generation.</p>
+      )}
+      {aiProviderStatus === "generated" && (
+        <p className="text-[11px] text-[#857C91]">AI-generated with OpenRouter using this workspace&apos;s collaborator names and workload signals.</p>
+      )}
+      {aiProviderStatus === "unavailable" && (
+        <p role="status" className="text-[11px] text-amber-200">OpenRouter is unavailable right now. Rule-based analysis is shown; your plan allowance was not used.</p>
+      )}
+      {aiProviderStatus === "budget-exhausted" && (
+        <p role="status" className="text-[11px] text-amber-200">The platform&apos;s monthly AI service budget has been reached. Rule-based analysis remains available, and your workspace allowance was not used.</p>
+      )}
 
       {/* Rate limit warning toast */}
       <AnimatePresence>
@@ -226,12 +285,23 @@ export default function AIInsightsPanel({ user, workspaceId }: AIInsightsPanelPr
           >
             <div className="flex items-center gap-2">
               <AlertTriangle size={14} className="text-amber-500" />
-              <span>Strict AI refresh limits applied: Maximum 3 queries per minute to maintain high analytical accuracy.</span>
+              <span>OpenRouter is temporarily limiting requests. This attempt did not use a generation from your plan.</span>
             </div>
             <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-white/5 text-amber-200">Cooling down: {rateLimitTimer}s</span>
           </motion.div>
         )}
       </AnimatePresence>
+
+      {quotaExceeded && aiQuota && (
+        <div role="status" className="flex flex-col gap-2 rounded-xl border border-amber-400/20 bg-amber-400/[0.05] px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-amber-100">Your {aiQuota.planName} plan has used its {aiQuota.limit} AI generations for this semester. Rule-based analysis remains available.</p>
+          {aiQuota.plan !== "INSTITUTION" && (
+            <Link href={`/upgrade?workspaceId=${encodeURIComponent(workspaceId)}`} className="shrink-0 text-[#F2C1A3] underline underline-offset-4 hover:text-[#F8CCAA]">
+              Request an upgrade
+            </Link>
+          )}
+        </div>
+      )}
 
       {/* Main loading spinner */}
       {loading ? (

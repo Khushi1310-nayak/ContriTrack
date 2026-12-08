@@ -399,12 +399,53 @@ model Workspace {
   inviteCode          String            @unique
   inviteCodeUpdatedAt DateTime          @default(now())
   createdAt           DateTime          @default(now())
+  plan                String            @default("FREE")
+  planPeriodStartedAt DateTime          @default(now())
+  planPeriodEndsAt    DateTime?
 
   members    WorkspaceMember[]
   activities TeamActivity[]
   presences  MemberPresence[]
   contributions ContributionSummary[]
   academicHubProjects AcademicHubProject[]
+  planRequests WorkspacePlanRequest[]
+  aiUsage      WorkspaceAIUsage[]
+}
+
+model WorkspacePlanRequest {
+  id                 String    @id @default(uuid())
+  workspaceId        String
+  workspace          Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  requestedBy        String
+  requestedPlan      String
+  institutionName    String?
+  institutionWebsite String?
+  status             String    @default("PENDING")
+  reviewNote         String?
+  reviewedBy         String?
+  requestedAt        DateTime  @default(now())
+  reviewedAt         DateTime?
+
+  @@index([status, requestedAt])
+  @@index([workspaceId, status])
+}
+
+model WorkspaceAIUsage {
+  id                String    @id @default(uuid())
+  workspaceId       String
+  workspace         Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId            String
+  provider          String
+  status            String    @default("PENDING") // "PENDING" | "SUCCESS" | "FAILED"
+  inputTokens       Int?
+  outputTokens      Int?
+  estimatedCostUsd  Float     @default(0)
+  periodStartedAt   DateTime
+  createdAt         DateTime  @default(now())
+  completedAt       DateTime?
+
+  @@index([workspaceId, periodStartedAt, status])
+  @@index([createdAt])
 }
 
 model WorkspaceMember {
@@ -773,10 +814,31 @@ model AcademicHub {
   description    String
   icon           String               @default("GraduationCap")
   bannerGradient String               @default("from-[#CD9FA0]/20 to-[#F2C1A3]/10")
+  status         String               @default("TEMPLATE") // "TEMPLATE" | "PENDING" | "ACTIVE" | "REJECTED"
+  createdByUserId String?
+  verifiedByUserId String?
+  verifiedAt     DateTime?
+  institutionWebsite String?
   members        AcademicHubMember[]
   projects       AcademicHubProject[]
+  auditLogs      AcademicHubAuditLog[]
   createdAt      DateTime             @default(now())
   updatedAt      DateTime             @updatedAt
+}
+
+model AcademicHubAuditLog {
+  id          String      @id @default(uuid())
+  hubId       String
+  hub         AcademicHub @relation(fields: [hubId], references: [id], onDelete: Cascade)
+  actorUserId String
+  eventType   String
+  targetUserId String?
+  workspaceId String?
+  details     Json?
+  createdAt   DateTime    @default(now())
+
+  @@index([hubId, createdAt])
+  @@index([actorUserId, createdAt])
 }
 
 model AcademicHubMember {
@@ -784,7 +846,7 @@ model AcademicHubMember {
   hubId     String
   hub       AcademicHub @relation(fields: [hubId], references: [id], onDelete: Cascade)
   userId    String
-  role      String      @default("STUDENT") // "STUDENT" | "PROFESSOR" | "MENTOR" | "ADMIN"
+  role      String      @default("STUDENT") // "STUDENT" | "FACULTY" | "MENTOR" | "HUB_ADMIN"
   joinedAt  DateTime    @default(now())
 
   @@unique([hubId, userId])

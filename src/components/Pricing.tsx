@@ -1,35 +1,24 @@
 "use client";
 
-import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Check, Sparkles, ArrowRight, Award, ShieldCheck } from "lucide-react";
-import ContactModal from "./ContactModal";
+import { WORKSPACE_PLANS } from "@/lib/workspace-plans";
 
 export default function Pricing() {
   const router = useRouter();
-  const [isContactOpen, setIsContactOpen] = useState(false);
 
   const handleFreeSignup = () => {
     router.push("/auth?mode=signup");
   };
+  const handleUpgradeRequest = (plan: "TEAM" | "INSTITUTION") => router.push(`/upgrade?plan=${plan}`);
 
   const plans = [
     {
-      name: "Free Plan",
-      price: "$0",
-      period: "forever for students",
-      badge: "Fully Loaded",
-      desc: "Fully featured contribution tracker to make group projects fair, transparent, and certified.",
-      features: [
-        "Unlimited active projects",
-        "GitHub repository integration",
-        "Advanced contribution analytics",
-        "AI contribution insights & summaries",
-        "Team productivity timeline metrics",
-        "Professor-ready certified reports",
-        "Standard Task Kanban tracking"
-      ],
+      key: "FREE" as const,
+      name: "Free student teams",
+      badge: "Free tier",
+      desc: "The essential collaboration workflow for a small student team.",
       buttonText: "Get Started for Free",
       onClick: handleFreeSignup,
       buttonClass: "bg-gradient-to-r from-[#F2C1A3] to-[#F8CCAA] text-[#12131e] btn-glow font-bold",
@@ -37,19 +26,23 @@ export default function Pricing() {
       isPopular: true
     },
     {
+      key: "TEAM" as const,
+      name: "Team",
+      badge: "Request access",
+      desc: "More analytics history and integrations for active project teams.",
+      buttonText: "Request Team access",
+      onClick: () => handleUpgradeRequest("TEAM"),
+      buttonClass: "bg-white/[0.02] border border-white/10 hover:border-white/20 text-white hover:bg-white/[0.04]",
+      accentColor: "#CD9FA0",
+      isPopular: false
+    },
+    {
+      key: "INSTITUTION" as const,
       name: "Institution",
-      price: "Custom",
-      period: "tailored for departments",
-      desc: "Complete classroom portals for academic departments and universities.",
-      features: [
-        "Department-wide university dashboard",
-        "Classroom roster auto-management",
-        "Deep professor telemetry metrics",
-        "Cross-team comparison matrices",
-        "Custom SLA & department support"
-      ],
-      buttonText: "Contact Institution",
-      onClick: () => setIsContactOpen(true),
+      badge: "Verified access",
+      desc: "Verified workspace sharing, faculty roles, and institution reporting.",
+      buttonText: "Request Institution access",
+      onClick: () => handleUpgradeRequest("INSTITUTION"),
       buttonClass: "bg-white/[0.02] border border-white/10 hover:border-white/20 text-white hover:bg-white/[0.04]",
       accentColor: "#CD9FA0",
       isPopular: false
@@ -105,12 +98,12 @@ export default function Pricing() {
           transition={{ duration: 0.6, delay: 0.25 }}
           className="text-[#857C91] text-sm md:text-base font-light leading-relaxed max-w-xl mx-auto"
         >
-          ContriTrack is dedicated to making collaboration fair, transparent, and completely free for student project teams.
+          Core collaboration stays free for small teams. Paid beta tiers are request-based; the listed semester prices are not collected yet.
         </motion.p>
       </div>
 
-      {/* Simplified 2-Column Pricing Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 items-stretch max-w-4xl mx-auto">
+      {/* Three workspace tiers */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch max-w-6xl mx-auto">
         {plans.map((plan, idx) => {
           return (
             <motion.div
@@ -151,10 +144,10 @@ export default function Pricing() {
                 <div className="flex flex-col gap-1 mt-2">
                   <div className="flex items-baseline gap-2.5">
                     <span className="text-4xl md:text-5xl font-serif text-white tracking-tight font-normal">
-                      {plan.price}
+                      ₹{WORKSPACE_PLANS[plan.key].priceInrPerSemester}
                     </span>
                     <span className="text-[#857C91] text-xs font-light">
-                      {plan.period}
+                      per workspace / semester
                     </span>
                   </div>
                 </div>
@@ -167,7 +160,7 @@ export default function Pricing() {
 
                 {/* Features Checklist */}
                 <div className="flex flex-col gap-3.5">
-                  {plan.features.map((feature, fIdx) => {
+                  {WORKSPACE_PLANS[plan.key].pricingFeatures.map((feature, fIdx) => {
                     const styles = accentStyles[plan.accentColor] || accentStyles["#F2C1A3"];
                     return (
                       <div key={fIdx} className="flex items-start gap-3 text-xs md:text-sm">
@@ -199,20 +192,18 @@ export default function Pricing() {
       </div>
 
       {/* Trust checkmarks under cards */}
-      <div className="flex items-center justify-center gap-6 mt-16 text-[#857C91] text-xs font-light">
+      <div className="flex flex-col items-center justify-center gap-3 mt-10 text-[#857C91] text-xs font-light sm:flex-row sm:gap-6">
         <div className="flex items-center gap-1.5">
           <Award size={13} className="text-[#F2C1A3]" />
-          <span>100% Free for Students</span>
+          <span>Core student plan is free</span>
         </div>
         <div className="w-1 h-1 rounded-full bg-white/10" />
         <div className="flex items-center gap-1.5">
           <ShieldCheck size={13} className="text-[#CD9FA0]" />
-          <span>No Credit Card Required</span>
+          <span>Beta upgrades are admin-approved; no payment is collected</span>
         </div>
       </div>
 
-      {/* Small Compact Luxury Institution Modal */}
-      <ContactModal isOpen={isContactOpen} onClose={() => setIsContactOpen(false)} />
     </section>
   );
 }

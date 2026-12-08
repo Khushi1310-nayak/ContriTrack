@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/db";
 import crypto from "crypto";
 import { requireAuthenticatedUser, requireWorkspaceMember } from "@/lib/server-auth";
+import { getEffectiveWorkspacePlan, WORKSPACE_PLANS } from "@/lib/workspace-plans";
 
 // Secure helper to ensure the ApiKey table is dynamically initialized in PostgreSQL
 async function ensureApiKeyTableExists() {
@@ -53,6 +54,15 @@ export async function createApiKeyAction(
   try {
     const { authUser } = await requireWorkspaceMember(workspaceId);
     const userId = authUser.uid;
+
+    const workspace = await prisma.workspace.findUnique({
+      where: { id: workspaceId },
+      select: { plan: true, planPeriodEndsAt: true },
+    });
+    if (!workspace || !WORKSPACE_PLANS[getEffectiveWorkspacePlan(workspace.plan, workspace.planPeriodEndsAt)].developerApiAccess) {
+      return { success: false, error: "Developer API keys are available on Team and Institution plans." };
+    }
+
     await ensureApiKeyTableExists();
 
     if (!userId || !workspaceId || !name) {
@@ -199,7 +209,7 @@ export async function validateApiKey(
   rawKey: string, 
   requiredPermission: string,
   ipAddress: string = "127.0.0.1"
-): Promise<{ valid: boolean; workspaceId?: string; userId?: string; error?: string }> {
+): Promise<{ valid: boolean; workspaceId?: string; userId?: string; error?: string; planRequired?: boolean }> {
   try {
     await ensureApiKeyTableExists();
     if (process.env.NODE_ENV === "development" && ipAddress) {
@@ -244,6 +254,18 @@ export async function validateApiKey(
 
     if (!hasPermission) {
       return { valid: false, error: `Unauthorized. Key requires permission: ${requiredPermission}` };
+    }
+
+    const workspace = await prisma.workspace.findUnique({
+      where: { id: key.workspaceId },
+      select: { plan: true, planPeriodEndsAt: true },
+    });
+    if (!workspace || !WORKSPACE_PLANS[getEffectiveWorkspacePlan(workspace.plan, workspace.planPeriodEndsAt)].developerApiAccess) {
+      return {
+        valid: false,
+        planRequired: true,
+        error: "Developer API and webhooks require an active Team or Institution plan.",
+      };
     }
 
     // Update lastUsedAt in the background

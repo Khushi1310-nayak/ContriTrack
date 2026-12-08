@@ -17,19 +17,15 @@ import {
   Plus, 
   CheckCircle2, 
   ExternalLink,
-  AlertTriangle,
-  Cpu,
-  Flame,
-  CheckSquare,
-  FileText,
-  TrendingUp,
-  Download
 } from "lucide-react";
 import Link from "next/link";
 import { 
   fetchAcademicHubBySlugAction, 
   joinAcademicHubAction, 
   linkWorkspaceToHubAction,
+  updateAcademicHubMemberRoleAction,
+  syncAcademicHubRosterAction,
+  recordAcademicHubReportExportAction,
   AcademicHubDetails 
 } from "@/app/actions/academic-hub-actions";
 import { useAuth } from "@/context/AuthContext";
@@ -71,6 +67,10 @@ export default function HubDetailPage() {
   const [projectNameInput, setProjectNameInput] = useState<string>("");
   const [isLinking, setIsLinking] = useState<boolean>(false);
   const [joining, setJoining] = useState<boolean>(false);
+  const [roleUpdating, setRoleUpdating] = useState<string | null>(null);
+  const [hubError, setHubError] = useState("");
+  const [hubNotice, setHubNotice] = useState("");
+  const [rosterSyncing, setRosterSyncing] = useState(false);
 
   useEffect(() => {
     let isSubscribed = true;
@@ -105,15 +105,53 @@ export default function HubDetailPage() {
       return;
     }
     setJoining(true);
-    const res = await joinAcademicHubAction(hub.id, user.uid, "STUDENT");
+    setHubError("");
+    const res = await joinAcademicHubAction(hub.id);
     if (res.success) {
       setHub((prev) => prev ? ({
         ...prev,
         isMember: true,
         memberCount: prev.memberCount + 1
       }) : null);
+    } else {
+      setHubError(res.error || "Could not join this hub.");
     }
     setJoining(false);
+  };
+
+  const handleMemberRoleChange = async (targetUserId: string, role: string) => {
+    if (!hub) return;
+    setRoleUpdating(targetUserId);
+    setHubError("");
+    const result = await updateAcademicHubMemberRoleAction(hub.id, targetUserId, role);
+    if (result.success) {
+      setHubNotice("Member role updated and recorded in the hub audit log.");
+      setHub((current) => current ? ({
+        ...current,
+        members: current.members.map((member) => member.userId === targetUserId ? { ...member, role } : member),
+      }) : null);
+      const refreshedHub = await fetchAcademicHubBySlugAction(slug);
+      setHub(refreshedHub);
+    } else {
+      setHubError(result.error || "Could not update this member's role.");
+    }
+    setRoleUpdating(null);
+  };
+
+  const handleRosterSync = async () => {
+    if (!hub) return;
+    setRosterSyncing(true);
+    setHubError("");
+    setHubNotice("");
+    const result = await syncAcademicHubRosterAction(hub.id);
+    if (result.success) {
+      setHubNotice(`Roster synced: ${result.added} added, ${result.removed} removed across ${result.workspaceCount} active institution workspaces.`);
+      const refreshedHub = await fetchAcademicHubBySlugAction(slug);
+      setHub(refreshedHub);
+    } else {
+      setHubError(result.error || "Could not sync the institution roster.");
+    }
+    setRosterSyncing(false);
   };
 
   const handleLinkWorkspace = async () => {
@@ -147,43 +185,73 @@ export default function HubDetailPage() {
     );
   }
 
+  if (hub.accessRestricted) {
+    return (
+      <main className="min-h-screen bg-[#12131e] px-6 py-16 text-white">
+        <section className="mx-auto max-w-xl border-y border-white/10 py-10">
+          <p className="text-[10px] uppercase tracking-widest text-[#F2C1A3]">Verified institution hub</p>
+          <h1 className="mt-3 text-3xl font-serif">{hub.name}</h1>
+          <p className="mt-3 text-sm text-[#a6a4b1]">{hub.institution}</p>
+          <p className="mt-5 text-sm leading-6 text-[#c5c2ce]">Project details and faculty reports are limited to approved hub members and members of linked institution workspaces. Ask your institution workspace owner to invite you.</p>
+          <Link href={user ? "/dashboard" : "/auth?mode=login"} className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#F2C1A3] px-5 text-sm font-semibold text-[#12131e] hover:bg-[#F8CCAA]">
+            {user ? "Open workspace" : "Sign in"}
+          </Link>
+        </section>
+      </main>
+    );
+  }
+
   const IconComp = ICON_MAP[hub.icon] || GraduationCap;
 
-  // Custom Tabs Configuration per Hub Type
-  const HUB_TABS: Record<string, Array<{ id: string; label: string }>> = {
-    capstone: [
-      { id: "overview", label: "Overview & Guidelines" },
-      { id: "milestones", label: "Thesis Milestone Board" },
-      { id: "advisor_ledger", label: "Advisor Sign-Off Ledger" },
-      { id: "projects", label: `Capstone Projects (${hub.projectCount})` }
-    ],
-    open_source: [
-      { id: "overview", label: "Overview & Guidelines" },
-      { id: "leaderboard", label: "Cross-Repo Leaderboard" },
-      { id: "pr_stream", label: "PR Velocity Stream" },
-      { id: "projects", label: `Linked Repositories (${hub.projectCount})` }
-    ],
-    ai_research: [
-      { id: "overview", label: "Overview & Guidelines" },
-      { id: "models_log", label: "Model & Dataset Revisions" },
-      { id: "gpu_parity", label: "Compute Load Parity" },
-      { id: "projects", label: `Lab Workspaces (${hub.projectCount})` }
-    ],
-    hackathon: [
-      { id: "overview", label: "Overview & Guidelines" },
-      { id: "sprint_telemetry", label: "48h Sprint Velocity" },
-      { id: "submissions", label: "Live Submission Feed" },
-      { id: "projects", label: `Sprint Projects (${hub.projectCount})` }
-    ],
-    faculty_oversight: [
-      { id: "overview", label: "Overview & Guidelines" },
-      { id: "risk_matrix", label: "Classroom Risk Matrix" },
-      { id: "pdf_exporter", label: "Registrar Grade Exporter" },
-      { id: "projects", label: `Audited Student Groups (${hub.projectCount})` }
-    ]
-  };
+  const canReviewFacultyData = hub.canManageMembers || hub.memberRole === "FACULTY";
+  const tabs = [
+    { id: "overview", label: "Overview" },
+    { id: "projects", label: `Linked workspaces (${hub.projectCount})` },
+    { id: "activity", label: "Repository activity" },
+    ...(canReviewFacultyData ? [{ id: "faculty_reports", label: "Faculty report" }] : []),
+  ];
+  const recentCommits = hub.projects
+    .flatMap((project) => (project.repository?.commits || []).map((commit) => ({ project, commit })))
+    .sort((left, right) => new Date(right.commit.authoredAt).getTime() - new Date(left.commit.authoredAt).getTime())
+    .slice(0, 25);
 
-  const tabs = HUB_TABS[hub.type] || HUB_TABS.capstone;
+  const handleDownloadFacultyReport = async () => {
+    const auditResult = await recordAcademicHubReportExportAction(hub.id);
+    if (!auditResult.success) {
+      setHubError(auditResult.error || "Could not record the faculty report export.");
+      return;
+    }
+    const csvCell = (value: string | number) => {
+      const text = String(value).replace(/[\r\n]/g, " ");
+      const safe = /^[=+\-@]/.test(text) ? `'${text}` : text;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
+    const rows: Array<Array<string | number>> = [
+      ["Institution", hub.institution],
+      ["Hub", hub.name],
+      ["Category", hub.type],
+      ["Verified members", hub.memberCount],
+      ["Linked workspaces", hub.projectCount],
+      ["Commits", hub.totalCommits],
+      ["Lines changed", hub.totalLinesChanged],
+      ["Average repository fairness", hub.averageFairness ?? "Not available"],
+      [],
+      ["Workspace", "Members", "Tasks", "Repository"],
+      ...hub.projects.map((project) => [
+        project.projectName,
+        project.workspace?.members?.length || 0,
+        project.workspace?.tasks?.length || 0,
+        project.repository?.name || "Not linked",
+      ]),
+    ];
+    const csv = rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
+    const objectUrl = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const downloadLink = document.createElement("a");
+    downloadLink.href = objectUrl;
+    downloadLink.download = `${hub.institution.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${hub.type}-report.csv`;
+    downloadLink.click();
+    URL.revokeObjectURL(objectUrl);
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#12131e] via-[#16182c] to-[#12131e] text-white relative overflow-hidden font-sans pb-24">
@@ -203,13 +271,15 @@ export default function HubDetailPage() {
         </div>
 
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => setIsLinkModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/[0.05] hover:bg-[#CD9FA0]/20 border border-white/10 hover:border-[#CD9FA0]/50 text-xs font-mono text-white transition-all cursor-pointer"
-          >
-            <Plus size={13} className="text-[#F2C1A3]" />
-            <span>Link Workspace</span>
-          </button>
+          {hub.canManageMembers && (
+            <button
+              onClick={() => setIsLinkModalOpen(true)}
+              className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/[0.05] hover:bg-[#CD9FA0]/20 border border-white/10 hover:border-[#CD9FA0]/50 text-xs font-mono text-white transition-all cursor-pointer"
+            >
+              <Plus size={13} className="text-[#F2C1A3]" />
+              <span>Link Workspace</span>
+            </button>
+          )}
           
           <button
             onClick={handleJoinHub}
@@ -294,6 +364,60 @@ export default function HubDetailPage() {
         </div>
       </section>
 
+      {hub.canManageMembers && (
+        <section className="max-w-6xl mx-auto px-6 mb-8">
+          <div className="border-y border-white/[0.08] py-5">
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-mono uppercase tracking-widest text-[#F2C1A3]">Institution administration</p>
+                <h2 className="mt-1 text-lg font-serif">Member roles</h2>
+              </div>
+              <p className="text-xs text-[#8e94a0]">Faculty-only oversight reports are hidden from student roles.</p>
+            </div>
+            <button
+              onClick={() => void handleRosterSync()}
+              disabled={rosterSyncing}
+              className="mb-4 min-h-10 rounded-full border border-white/10 px-4 text-xs text-white hover:border-[#F2C1A3]/50 disabled:opacity-50"
+            >
+              {rosterSyncing ? "Syncing roster…" : "Sync active workspace rosters"}
+            </button>
+            {hub.members.map((member) => (
+              <div key={member.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] py-3 text-xs">
+                <div>
+                  <p className="text-white">{member.fullName}</p>
+                  <p className="mt-0.5 font-mono text-[10px] text-[#8e94a0]">{member.userId}</p>
+                </div>
+                <select
+                  value={member.role}
+                  disabled={roleUpdating === member.userId}
+                  onChange={(event) => void handleMemberRoleChange(member.userId, event.target.value)}
+                  aria-label={`Role for ${member.fullName}`}
+                  className="min-h-9 rounded-md border border-white/10 bg-[#181a26] px-3 text-xs text-white disabled:opacity-50"
+                >
+                  {["STUDENT", "FACULTY", "MENTOR", "HUB_ADMIN"].map((role) => <option key={role} value={role}>{role.replace("_", " ")}</option>)}
+                </select>
+              </div>
+            ))}
+            {hub.auditLogs.length > 0 && (
+              <div className="mt-5 border-t border-white/[0.06] pt-4">
+                <h3 className="text-xs font-medium text-white">Recent institution audit</h3>
+                <div className="mt-2 space-y-2">
+                  {hub.auditLogs.slice(0, 10).map((log) => (
+                    <div key={log.id} className="flex flex-wrap justify-between gap-2 text-[10px] text-[#8e94a0]">
+                      <span>{log.eventType.replaceAll("_", " ").toLowerCase()} · {log.actorUserId}</span>
+                      <time dateTime={new Date(log.createdAt).toISOString()}>{new Date(log.createdAt).toLocaleString()}</time>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {hubError && <p role="alert" className="mt-3 text-xs text-rose-300">{hubError}</p>}
+            {hubNotice && <p role="status" className="mt-3 text-xs text-emerald-300">{hubNotice}</p>}
+            <Link href="/feedback" className="mt-4 inline-flex text-xs text-[#F2C1A3] underline underline-offset-4">Contact ContriTrack support</Link>
+          </div>
+        </section>
+      )}
+
       {/* DYNAMIC TABS NAVIGATION */}
       <section className="max-w-6xl mx-auto px-6 mb-8">
         <div className="flex items-center gap-2 border-b border-white/[0.08] pb-3 overflow-x-auto">
@@ -313,20 +437,18 @@ export default function HubDetailPage() {
         </div>
       </section>
 
-      {/* UNIQUE HUB CONTENT PANELS */}
+      {/* Live hub data */}
       <section className="max-w-6xl mx-auto px-6">
         {activeTab === "overview" && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="md:col-span-2 p-6 rounded-3xl border border-white/[0.08] bg-[#1b1c2b]/70 backdrop-blur-xl flex flex-col gap-4">
-              <h3 className="text-lg font-serif font-light text-white">Hub Operating Charter</h3>
+              <h3 className="text-lg font-serif font-light text-white">About this hub</h3>
               <p className="text-xs text-slate-300 font-light leading-relaxed">
-                This academic hub operates under strict ContriTrack Telemetry Integrity protocols. All linked project repositories are continuously evaluated for commit distribution parity, review quality, and milestone velocity.
+                {hub.description}
               </p>
               <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/[0.05] flex flex-col gap-2 mt-2">
-                <span className="text-xs font-mono text-[#F2C1A3]">Institutional Telemetry Protocol</span>
-                <span className="text-xs text-slate-400 font-light">
-                  When team members link their ContriTrack workspaces, commit logs, PR merge durations, and Jain&apos;s Fairness Indices are synced dynamically without manual entry.
-                </span>
+                <span className="text-xs font-mono text-[#F2C1A3]">Shared data</span>
+                <span className="text-xs text-slate-400 font-light">Only workspaces explicitly linked by their owner appear in this verified hub. Student members see only their own linked workspace data; faculty access is assigned by the hub administrator.</span>
               </div>
             </div>
 
@@ -343,187 +465,54 @@ export default function HubDetailPage() {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-slate-400 font-mono">Access Barrier</span>
-                  <span className="text-emerald-400 font-mono">Verified Open</span>
+                  <span className="text-emerald-400 font-mono">Verified institution</span>
                 </div>
               </div>
             </div>
           </div>
         )}
 
-        {/* 1. SENIOR CAPSTONE HUB UNIQUE TABS */}
-        {hub.type === "capstone" && activeTab === "milestones" && (
-          <div className="p-6 rounded-3xl border border-white/[0.08] bg-[#1b1c2b]/70 backdrop-blur-xl flex flex-col gap-4">
-            <h3 className="text-lg font-serif font-light text-white flex items-center gap-2">
-              <CheckSquare size={18} className="text-[#F2C1A3]" />
-              Senior Thesis Milestone Defense Matrix
-            </h3>
-            <p className="text-xs text-slate-300 font-light">
-              Formal evaluation pipeline required by university capstone coordinators for final engineering defense.
-            </p>
+        {activeTab === "activity" && (
+          <div className="border-y border-white/[0.08]">
+            <div className="flex items-end justify-between gap-4 py-4">
+              <div>
+                <p className="text-[10px] uppercase tracking-widest text-[#F2C1A3]">GitHub sync</p>
+                <h3 className="mt-1 text-lg font-serif">Recent repository activity</h3>
+              </div>
+              <span className="text-xs text-[#8e94a0]">{recentCommits.length} recent commits</span>
+            </div>
+            {recentCommits.length === 0 ? (
+              <p className="border-t border-white/[0.06] py-8 text-sm text-[#a6a4b1]">No commits are available from the repositories linked to this hub yet.</p>
+            ) : recentCommits.map(({ project, commit }) => (
+              <div key={`${project.id}-${commit.id}`} className="grid gap-1 border-t border-white/[0.06] py-4 sm:grid-cols-[minmax(0,1fr)_180px] sm:items-center">
+                <div>
+                  <p className="text-sm text-white">{commit.message}</p>
+                  <p className="mt-1 text-xs text-[#a6a4b1]">{commit.authorName} · {project.projectName}</p>
+                </div>
+                <time className="text-xs text-[#8e94a0] sm:text-right" dateTime={new Date(commit.authoredAt).toISOString()}>{new Date(commit.authoredAt).toLocaleString()}</time>
+              </div>
+            ))}
+          </div>
+        )}
 
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-2">
+        {activeTab === "faculty_reports" && canReviewFacultyData && (
+          <div className="border-y border-white/[0.08] py-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="text-[10px] uppercase tracking-widest text-[#F2C1A3]">Verified workspace data</p>
+                <h3 className="mt-1 text-lg font-serif">Faculty summary</h3>
+                <p className="mt-2 max-w-2xl text-xs leading-5 text-[#a6a4b1]">This export includes only workspaces explicitly linked to this hub and the repository telemetry currently available in ContriTrack.</p>
+              </div>
+              <button onClick={() => void handleDownloadFacultyReport()} className="min-h-10 rounded-full bg-[#F2C1A3] px-4 text-xs font-semibold text-[#12131e] hover:bg-[#F8CCAA]">Download CSV report</button>
+            </div>
+            <div className="mt-5 grid gap-3 sm:grid-cols-4">
               {[
-                { step: "01", title: "Project Charter", status: "Verified Passed", date: "Oct 15", desc: "Scope definition & repo sync" },
-                { step: "02", title: "Architecture Review", status: "Verified Passed", date: "Dec 01", desc: "DB schema & API design" },
-                { step: "03", title: "Beta Defense Demo", status: "In Evaluation", date: "Feb 20", desc: "Live prototype demonstration" },
-                { step: "04", title: "Final Thesis Ledger", status: "Scheduled", date: "Apr 10", desc: "Certified PDF export to faculty" }
-              ].map((m) => (
-                <div key={m.step} className="p-4 rounded-2xl bg-white/[0.02] border border-white/[0.06] flex flex-col gap-2">
-                  <div className="flex items-center justify-between text-xs font-mono">
-                    <span className="text-[#F2C1A3]">{m.step}</span>
-                    <span className="text-slate-400">{m.date}</span>
-                  </div>
-                  <span className="text-sm font-serif text-white">{m.title}</span>
-                  <span className="text-[10px] text-slate-400 font-light">{m.desc}</span>
-                  <span className="mt-2 text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/[0.04] text-emerald-400 border border-white/10 w-fit">
-                    {m.status}
-                  </span>
-                </div>
-              ))}
+                ["Members", hub.memberCount],
+                ["Workspaces", hub.projectCount],
+                ["Commits", hub.totalCommits],
+                ["Lines changed", hub.totalLinesChanged],
+              ].map(([label, value]) => <div key={label} className="border-t border-white/10 py-3"><p className="text-[10px] uppercase text-[#8e94a0]">{label}</p><p className="mt-1 text-xl font-serif text-white">{value}</p></div>)}
             </div>
-          </div>
-        )}
-
-        {hub.type === "capstone" && activeTab === "advisor_ledger" && (
-          <div className="p-6 rounded-3xl border border-white/[0.08] bg-[#1b1c2b]/70 backdrop-blur-xl flex flex-col gap-4">
-            <h3 className="text-lg font-serif font-light text-white flex items-center gap-2">
-              <FileText size={18} className="text-[#F2C1A3]" />
-              Advisor Review Ledger & Sign-offs
-            </h3>
-            <div className="p-4 rounded-2xl bg-[#131424] border border-white/[0.05] text-xs text-slate-300 font-mono flex flex-col gap-2">
-              <div className="flex items-center justify-between text-white">
-                <span>Dr. H. Vance (Head Advisor)</span>
-                <span className="text-emerald-400">Approved for Mid-Term</span>
-              </div>
-              <p className="text-[11px] text-slate-400 font-light">
-                &quot;Team shows solid commit distribution parity across frontend and backend modules. Jain&apos;s index is maintained above 88%. Approved for phase 2.&quot;
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* 2. OPEN-SOURCE HUB UNIQUE TABS */}
-        {hub.type === "open_source" && activeTab === "leaderboard" && (
-          <div className="p-6 rounded-3xl border border-white/[0.08] bg-[#1b1c2b]/70 backdrop-blur-xl flex flex-col gap-4">
-            <h3 className="text-lg font-serif font-light text-white flex items-center gap-2">
-              <Award size={18} className="text-[#F2C1A3]" />
-              Cross-Repository Contributor Leaderboard
-            </h3>
-            <p className="text-xs text-slate-300 font-light">
-              Ranked by merged PRs, reviewer impact, and verified code additions across university open-source labs.
-            </p>
-            <div className="p-8 text-center rounded-2xl bg-white/[0.02] border border-white/[0.05] text-xs font-mono text-slate-400">
-              Link your open-source repository below to auto-populate member contribution rankings.
-            </div>
-          </div>
-        )}
-
-        {hub.type === "open_source" && activeTab === "pr_stream" && (
-          <div className="p-6 rounded-3xl border border-white/[0.08] bg-[#1b1c2b]/70 backdrop-blur-xl flex flex-col gap-4">
-            <h3 className="text-lg font-serif font-light text-white flex items-center gap-2">
-              <GitPullRequest size={18} className="text-[#F2C1A3]" />
-              Pull Request Resolution & Speed Stream
-            </h3>
-            <div className="p-4 rounded-2xl bg-[#131424] border border-white/[0.05] text-xs font-mono text-[#8e94a0] flex flex-col gap-2">
-              <span className="text-white">Average PR Resolution Duration: 4.2 Hours</span>
-              <span className="text-slate-400">Review Quality Index: 92/100</span>
-            </div>
-          </div>
-        )}
-
-        {/* 3. AI RESEARCH LAB UNIQUE TABS */}
-        {hub.type === "ai_research" && activeTab === "models_log" && (
-          <div className="p-6 rounded-3xl border border-white/[0.08] bg-[#1b1c2b]/70 backdrop-blur-xl flex flex-col gap-4">
-            <h3 className="text-lg font-serif font-light text-white flex items-center gap-2">
-              <BrainCircuit size={18} className="text-[#F2C1A3]" />
-              Model Checkpoints & Dataset Experiment Revisions
-            </h3>
-            <p className="text-xs text-slate-300 font-light">
-              Tracks PyTorch model weights, Jupyter notebook commits, and dataset versioning across lab members.
-            </p>
-            <div className="p-4 rounded-2xl bg-[#131424] border border-white/[0.05] text-xs font-mono text-[#8e94a0] flex flex-col gap-2">
-              <span className="text-[#F8CCAA]">Experiment #104: Transformer Fine-Tuning</span>
-              <span className="text-slate-400">Loss: 0.042 | Epochs: 50 | Dataset SHA: d8f41a</span>
-            </div>
-          </div>
-        )}
-
-        {hub.type === "ai_research" && activeTab === "gpu_parity" && (
-          <div className="p-6 rounded-3xl border border-white/[0.08] bg-[#1b1c2b]/70 backdrop-blur-xl flex flex-col gap-4">
-            <h3 className="text-lg font-serif font-light text-white flex items-center gap-2">
-              <Cpu size={18} className="text-[#F2C1A3]" />
-              GPU Compute Load Parity Matrix
-            </h3>
-            <p className="text-xs text-slate-300 font-light">
-              Monitors compute resource usage across lab scholars to prevent GPU hoarding.
-            </p>
-          </div>
-        )}
-
-        {/* 4. HACKATHON HUB UNIQUE TABS */}
-        {hub.type === "hackathon" && activeTab === "sprint_telemetry" && (
-          <div className="p-6 rounded-3xl border border-white/[0.08] bg-[#1b1c2b]/70 backdrop-blur-xl flex flex-col gap-4">
-            <h3 className="text-lg font-serif font-light text-white flex items-center gap-2">
-              <Flame size={18} className="text-[#F2C1A3]" />
-              48-Hour Sprint Velocity Clock & Commit Surge
-            </h3>
-            <div className="p-6 rounded-2xl bg-[#131424] border border-white/[0.05] flex items-center justify-between">
-              <div className="flex flex-col">
-                <span className="text-xs font-mono text-slate-400">Time Remaining in Build Sprint</span>
-                <span className="text-3xl font-serif text-[#F2C1A3] mt-1">18h : 42m : 10s</span>
-              </div>
-              <div className="flex flex-col text-right font-mono text-xs text-emerald-400">
-                <span>Commit Surge Active</span>
-                <span className="text-slate-400 text-[11px]">34 Commits / Hour</span>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {hub.type === "hackathon" && activeTab === "submissions" && (
-          <div className="p-6 rounded-3xl border border-white/[0.08] bg-[#1b1c2b]/70 backdrop-blur-xl flex flex-col gap-4">
-            <h3 className="text-lg font-serif font-light text-white flex items-center gap-2">
-              <TrendingUp size={18} className="text-[#F2C1A3]" />
-              Live Project Submission Feed
-            </h3>
-            <p className="text-xs text-slate-300 font-light">
-              Real-time submission audit requiring verified git commits before final demo judging.
-            </p>
-          </div>
-        )}
-
-        {/* 5. FACULTY OVERSIGHT UNIQUE TABS */}
-        {hub.type === "faculty_oversight" && activeTab === "risk_matrix" && (
-          <div className="p-6 rounded-3xl border border-white/[0.08] bg-[#1b1c2b]/70 backdrop-blur-xl flex flex-col gap-4">
-            <h3 className="text-lg font-serif font-light text-white flex items-center gap-2">
-              <AlertTriangle size={18} className="text-amber-400" />
-              Classroom Risk Matrix & Free-Rider Audit
-            </h3>
-            <p className="text-xs text-slate-300 font-light">
-              Flags student groups with Jain&apos;s Fairness Index below 70% for immediate TA intervention.
-            </p>
-            <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs font-mono text-amber-200 flex flex-col gap-1">
-              <span>Automatic Alert System Active</span>
-              <span className="text-[11px] text-amber-300 font-light">
-                Groups with 1 student writing &gt;80% of lines are flagged automatically for professor review.
-              </span>
-            </div>
-          </div>
-        )}
-
-        {hub.type === "faculty_oversight" && activeTab === "pdf_exporter" && (
-          <div className="p-6 rounded-3xl border border-white/[0.08] bg-[#1b1c2b]/70 backdrop-blur-xl flex flex-col gap-4">
-            <h3 className="text-lg font-serif font-light text-white flex items-center gap-2">
-              <Download size={18} className="text-[#F2C1A3]" />
-              Registrar Grade PDF Certificate Exporter
-            </h3>
-            <p className="text-xs text-slate-300 font-light">
-              Generate tamper-proof evaluation reports signed with cryptographic commit hashes.
-            </p>
-            <button className="w-fit px-4 py-2 rounded-xl bg-[#F2C1A3] text-[#12131e] text-xs font-mono font-semibold hover:bg-[#F8CCAA] transition-all cursor-pointer flex items-center gap-2">
-              <Download size={14} />
-              <span>Export Official Signed Grade Ledger (PDF)</span>
-            </button>
           </div>
         )}
 

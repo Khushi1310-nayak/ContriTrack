@@ -3,16 +3,15 @@
 import { prisma } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { requireWorkspaceMember } from "@/lib/server-auth";
+import { getCurrentPlanPeriod, getEffectiveWorkspacePlan, WORKSPACE_PLANS } from "@/lib/workspace-plans";
 import { 
   AIInsight, 
+  Prisma,
   UserContributionAnalytics, 
   BurnoutSignal, 
   ProductivityForecast, 
   TeamParityAnalysis 
 } from "@prisma/client";
-
-// Custom in-memory lock for hour-level rate limiting as a safety fallback
-const hourRateLimitMap = new Map<string, number[]>();
 
 export interface CollaboratorTelemetry {
   userId: string;
@@ -54,6 +53,16 @@ interface TelemetryPayload {
   collaborators: CollaboratorTelemetry[];
   rateLimited?: boolean;
   rateLimitRemaining?: number;
+  quotaExceeded?: boolean;
+  aiQuota?: {
+    plan: string;
+    planName: string;
+    used: number;
+    limit: number;
+    resetsAt: string;
+  };
+  aiProviderStatus?: "generated" | "rules" | "unavailable" | "provider-limited" | "budget-exhausted";
+  budgetExceeded?: boolean;
 }
 
 /**
@@ -61,25 +70,36 @@ interface TelemetryPayload {
  */
 export async function generateOrGetWorkspaceAIInsights(
   workspaceId: string,
-  _userId: string
+  _userId: string,
+  options: { requestNewAI?: boolean } = {}
 ): Promise<TelemetryPayload> {
   try {
     const { authUser } = await requireWorkspaceMember(workspaceId);
     const userId = authUser.uid;
-    // -------------------------------------------------------------
-    // STRICT RATE LIMITING ENGINE (Database-Driven + Memory-Safe)
-    // -------------------------------------------------------------
-    const oneMinuteAgo = new Date(Date.now() - 60 * 1000);
-    
-    // Check minute-level limit: max 3 calls per minute
-    const recentInsightCount = await prisma.aIInsight.count({
+    const workspace = await prisma.workspace.findUnique({ where: { id: workspaceId } });
+    if (!workspace) throw new Error("Workspace not found.");
+
+    const now = new Date();
+    const plan = getEffectiveWorkspacePlan(workspace.plan, workspace.planPeriodEndsAt, now);
+    const planPeriod = getCurrentPlanPeriod(workspace.planPeriodStartedAt, now);
+    const planLimits = WORKSPACE_PLANS[plan];
+    const quotaUsed = await prisma.workspaceAIUsage.count({
       where: {
-        userId,
-        createdAt: { gte: oneMinuteAgo }
-      }
+        workspaceId,
+        status: "SUCCESS",
+        createdAt: { gte: planPeriod.startsAt, lt: planPeriod.endsAt },
+      },
     });
+    const aiQuota = {
+      plan,
+      planName: planLimits.label,
+      used: quotaUsed,
+      limit: planLimits.aiGenerationsPerSemester,
+      resetsAt: planPeriod.endsAt.toISOString(),
+    };
+    const requestNewAI = options.requestNewAI === true;
 
-    if (recentInsightCount >= 3) {
+    if (requestNewAI && quotaUsed >= aiQuota.limit) {
       return {
         success: false,
         insights: [],
@@ -88,35 +108,78 @@ export async function generateOrGetWorkspaceAIInsights(
         forecast: null,
         parity: null,
         collaborators: [],
-        rateLimited: true,
-        rateLimitRemaining: 60 - Math.floor((Date.now() - oneMinuteAgo.getTime()) / 1000)
+        quotaExceeded: true,
+        aiQuota,
       };
     }
 
-    // Check hour-level limit: max 10 calls per hour
-    const now = Date.now();
-    const oneHourAgo = now - 60 * 60 * 1000;
-    const userHourTimestamps = hourRateLimitMap.get(userId) || [];
-    const validHourTimestamps = userHourTimestamps.filter(t => t > oneHourAgo);
-    
-    if (validHourTimestamps.length >= 10) {
-      const oldestTimestamp = validHourTimestamps[0];
-      return {
-        success: false,
-        insights: [],
-        analytics: null,
-        burnout: null,
-        forecast: null,
-        parity: null,
-        collaborators: [],
-        rateLimited: true,
-        rateLimitRemaining: 3600 - Math.floor((now - oldestTimestamp) / 1000)
-      };
-    }
+    const openRouterKey = process.env.OPENROUTER_API_KEY || process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY;
+    const openRouterModel = process.env.OPENROUTER_MODEL || "google/gemma-4-31b-it:free";
+    const configuredBudget = Number.parseFloat(process.env.OPENROUTER_MONTHLY_BUDGET_USD || "5");
+    const monthlyBudgetUsd = Number.isFinite(configuredBudget) && configuredBudget >= 0 ? configuredBudget : 5;
+    const configuredEstimate = Number.parseFloat(process.env.OPENROUTER_ESTIMATED_COST_PER_GENERATION_USD || "0.0005");
+    const reservationEstimateUsd = openRouterModel.endsWith(":free")
+      ? 0
+      : Number.isFinite(configuredEstimate) && configuredEstimate >= 0 ? configuredEstimate : 0.0005;
+    let usageReservationId: string | null = null;
+    let providerRateLimited = false;
+    let providerUnavailable = false;
+    let budgetExceeded = false;
+    let providerRetryAfter = 0;
 
-    // Record this execution timestamp for hourly rate limit
-    validHourTimestamps.push(now);
-    hourRateLimitMap.set(userId, validHourTimestamps);
+    if (requestNewAI && openRouterKey) {
+      const reservation = await prisma.$transaction(async (transaction) => {
+        const minuteStart = new Date(Date.now() - 60 * 1000);
+        const hourStart = new Date(Date.now() - 60 * 60 * 1000);
+        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+        const staleReservationCutoff = new Date(Date.now() - 2 * 60 * 1000);
+        await transaction.workspaceAIUsage.updateMany({
+          where: { workspaceId, status: "PENDING", createdAt: { lt: staleReservationCutoff } },
+          data: { status: "FAILED", completedAt: new Date() },
+        });
+        const [semesterCount, minuteCount, hourCount, oldestMinute, oldestHour, monthSpend] = await Promise.all([
+          transaction.workspaceAIUsage.count({
+            where: { workspaceId, status: { in: ["SUCCESS", "PENDING"] }, createdAt: { gte: planPeriod.startsAt, lt: planPeriod.endsAt } },
+          }),
+          transaction.workspaceAIUsage.count({ where: { workspaceId, createdAt: { gte: minuteStart } } }),
+          transaction.workspaceAIUsage.count({ where: { workspaceId, createdAt: { gte: hourStart } } }),
+          transaction.workspaceAIUsage.findFirst({ where: { workspaceId, createdAt: { gte: minuteStart } }, orderBy: { createdAt: "asc" }, select: { createdAt: true } }),
+          transaction.workspaceAIUsage.findFirst({ where: { workspaceId, createdAt: { gte: hourStart } }, orderBy: { createdAt: "asc" }, select: { createdAt: true } }),
+          transaction.workspaceAIUsage.aggregate({
+            where: { status: { in: ["SUCCESS", "PENDING"] }, createdAt: { gte: monthStart } },
+            _sum: { estimatedCostUsd: true },
+          }),
+        ]);
+
+        if (semesterCount >= aiQuota.limit) return { reason: "quota" as const };
+        if ((monthSpend._sum.estimatedCostUsd || 0) + reservationEstimateUsd > monthlyBudgetUsd) return { reason: "budget" as const };
+        if (minuteCount >= 3 && oldestMinute) {
+          return { reason: "provider" as const, retryAfter: Math.max(1, Math.ceil((oldestMinute.createdAt.getTime() + 60_000 - Date.now()) / 1000)) };
+        }
+        if (hourCount >= 10 && oldestHour) {
+          return { reason: "provider" as const, retryAfter: Math.max(1, Math.ceil((oldestHour.createdAt.getTime() + 3_600_000 - Date.now()) / 1000)) };
+        }
+
+        const usage = await transaction.workspaceAIUsage.create({
+          data: { workspaceId, userId, provider: openRouterModel, periodStartedAt: planPeriod.startsAt, estimatedCostUsd: reservationEstimateUsd },
+          select: { id: true },
+        });
+        return { reason: "reserved" as const, id: usage.id };
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+
+      if (reservation.reason === "quota") {
+        return { success: false, insights: [], analytics: null, burnout: null, forecast: null, parity: null, collaborators: [], quotaExceeded: true, aiQuota };
+      }
+      if (reservation.reason === "budget") {
+        budgetExceeded = true;
+      }
+      if (reservation.reason === "provider") {
+        return { success: false, insights: [], analytics: null, burnout: null, forecast: null, parity: null, collaborators: [], rateLimited: true, rateLimitRemaining: reservation.retryAfter, aiQuota, aiProviderStatus: "provider-limited" };
+      }
+      if (reservation.reason === "reserved") usageReservationId = reservation.id;
+    } else if (requestNewAI) {
+      providerUnavailable = true;
+    }
 
     // -------------------------------------------------------------
     // 1. DATA GATHERING & ANALYTICS PIPELINE
@@ -246,17 +309,19 @@ export async function generateOrGetWorkspaceAIInsights(
       }
     });
 
-    // Save Burnout Signal record
-    const burnout = await prisma.burnoutSignal.create({
-      data: {
-        userId,
-        stressLevel,
-        overtimeDetected,
-        inactivityDetected: inactivityScore > 50,
-        missedDeadlines,
-        taskOverflow
-      }
-    });
+    // Passive page refreshes reuse the latest signal; explicit generation records a new one.
+    const burnout = requestNewAI
+      ? await prisma.burnoutSignal.create({
+          data: {
+            userId,
+            stressLevel,
+            overtimeDetected,
+            inactivityDetected: inactivityScore > 50,
+            missedDeadlines,
+            taskOverflow
+          }
+        })
+      : await prisma.burnoutSignal.findFirst({ where: { userId }, orderBy: { createdAt: "desc" } });
 
     // -------------------------------------------------------------
     // 3. TEAM LEVEL PARITY & FREE-RIDER ALGORITHMIC CALCULATION
@@ -341,9 +406,7 @@ export async function generateOrGetWorkspaceAIInsights(
     let insightsData: Omit<AIInsight, "id" | "createdAt">[] = [];
     let usedAI = false;
 
-    const openRouterKey = process.env.OPENROUTER_API_KEY || process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY;
-
-    if (openRouterKey) {
+    if (requestNewAI && openRouterKey && usageReservationId) {
       try {
         const promptContext = `
           Analyze the following team telemetry data and provide insights:
@@ -384,9 +447,11 @@ export async function generateOrGetWorkspaceAIInsights(
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            model: "google/gemma-4-31b-it:free", // Fully free OpenRouter model (Google Gemma)
+            model: openRouterModel,
+            max_tokens: 400,
             messages: [{ role: "user", content: promptContext }]
-          })
+          }),
+          signal: AbortSignal.timeout(20_000),
         });
 
         if (aiResponse.ok) {
@@ -410,12 +475,49 @@ export async function generateOrGetWorkspaceAIInsights(
                 confidenceScore: ins.confidenceScore
               }));
               usedAI = true;
+              const providerUsage = data.usage as {
+                prompt_tokens?: number;
+                completion_tokens?: number;
+                cost?: number;
+                total_cost?: number;
+              } | undefined;
+              const providerReportedCost = providerUsage?.cost ?? providerUsage?.total_cost;
+              const parsedReportedCost = Number(providerReportedCost);
+              const reportedCost = providerReportedCost === undefined
+                ? reservationEstimateUsd
+                : Number.isFinite(parsedReportedCost) ? parsedReportedCost : reservationEstimateUsd;
+              await prisma.workspaceAIUsage.update({
+                where: { id: usageReservationId },
+                data: {
+                  status: "SUCCESS",
+                  inputTokens: providerUsage?.prompt_tokens ?? null,
+                  outputTokens: providerUsage?.completion_tokens ?? null,
+                  estimatedCostUsd: Number.isFinite(reportedCost) ? reportedCost : 0,
+                  completedAt: new Date(),
+                },
+              });
             }
+          }
+        } else {
+          providerUnavailable = true;
+          providerRateLimited = aiResponse.status === 429;
+          if (providerRateLimited) {
+            providerRetryAfter = Number.parseInt(aiResponse.headers.get("retry-after") || "60", 10) || 60;
           }
         }
       } catch (err) {
+        providerUnavailable = true;
         console.error("OpenRouter API failed, falling back to heuristics:", err);
       }
+    }
+
+    if (!usedAI && usageReservationId) {
+      await prisma.workspaceAIUsage.update({
+        where: { id: usageReservationId },
+        data: { status: "FAILED", completedAt: new Date() },
+      }).catch((usageError) => {
+        console.error("Failed to release AI generation reservation:", usageError);
+      });
     }
 
     // Fallback if AI was not configured or failed
@@ -501,12 +603,14 @@ export async function generateOrGetWorkspaceAIInsights(
       }
     });
 
-    // Insert created insights
-    const savedInsights = [];
-    for (const data of insightsData) {
-      const ins = await prisma.aIInsight.create({ data });
-      savedInsights.push(ins);
-    }
+    // Only explicit requests write insight history; background refreshes read the latest entries.
+    const savedInsights = requestNewAI
+      ? await Promise.all(insightsData.map((data) => prisma.aIInsight.create({ data })))
+      : await prisma.aIInsight.findMany({
+          where: { workspaceId, userId },
+          orderBy: { createdAt: "desc" },
+          take: 10,
+        });
 
     return {
       success: true,
@@ -515,7 +619,22 @@ export async function generateOrGetWorkspaceAIInsights(
       burnout,
       forecast,
       parity,
-      collaborators
+      collaborators,
+      aiQuota: {
+        ...aiQuota,
+        used: quotaUsed + (usedAI ? 1 : 0),
+      },
+      aiProviderStatus: usedAI
+        ? "generated"
+        : providerRateLimited
+          ? "provider-limited"
+          : budgetExceeded
+            ? "budget-exhausted"
+          : providerUnavailable
+            ? "unavailable"
+            : "rules",
+      budgetExceeded,
+      rateLimitRemaining: providerRateLimited ? providerRetryAfter : undefined,
     };
 
   } catch (error) {

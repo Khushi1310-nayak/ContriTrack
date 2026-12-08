@@ -7,6 +7,7 @@ import { encrypt, decrypt } from "@/lib/crypto";
 import { requireAuthenticatedUser } from "@/lib/server-auth";
 import { adminAuth } from "@/lib/firebase-admin";
 import { escapeHtml } from "@/lib/security";
+import { getEffectiveWorkspacePlan, WORKSPACE_PLANS } from "@/lib/workspace-plans";
 
 // Configure SMTP Nodemailer transporter using dynamic environment variables
 function getTransporter() {
@@ -1100,6 +1101,16 @@ export async function restoreArchivedAccountAction(_userId: string, _email: stri
         // Only restore if the workspace exists (it might have been deleted, or is restored in step 5)
         const wsExists = await prisma.workspace.findUnique({ where: { id: m.workspaceId } });
         if (wsExists) {
+          const existingMembership = await prisma.workspaceMember.findUnique({
+            where: { workspaceId_userId: { workspaceId: m.workspaceId, userId } },
+            select: { id: true },
+          });
+          if (!existingMembership) {
+            const memberCount = await prisma.workspaceMember.count({ where: { workspaceId: m.workspaceId } });
+            const effectivePlan = getEffectiveWorkspacePlan(wsExists.plan, wsExists.planPeriodEndsAt);
+            if (memberCount >= WORKSPACE_PLANS[effectivePlan].memberLimit) continue;
+          }
+
           await prisma.workspaceMember.upsert({
             where: { workspaceId_userId: { workspaceId: m.workspaceId, userId } },
             update: {

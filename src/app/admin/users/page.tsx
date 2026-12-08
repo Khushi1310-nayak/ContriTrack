@@ -4,6 +4,7 @@ import React, { useEffect, useState, useCallback } from "react";
 import { ShieldAlert, Trash2, Loader2 } from "lucide-react";
 import { getAllUsersForAdmin, deleteUserAccountAdmin } from "@/app/actions/admin-actions";
 import { useAuth } from "@/context/AuthContext";
+import Link from "next/link";
 
 interface AdminUser {
   id: string;
@@ -77,9 +78,10 @@ export default function AdminUsersPage() {
               <p className="text-sm text-[#857C91]">Manage System Users & Accounts</p>
             </div>
           </div>
-          <button onClick={fetchUsers} className="text-sm text-[#CD9FA0] hover:text-white transition">
-            Refresh List
-          </button>
+          <div className="flex items-center gap-4">
+            <Link href="/admin/plans" className="text-sm text-[#F2C1A3] hover:text-white transition">Plan Requests</Link>
+            <button onClick={fetchUsers} className="text-sm text-[#CD9FA0] hover:text-white transition">Refresh List</button>
+          </div>
         </header>
 
         {errorMessage && (

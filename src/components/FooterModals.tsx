@@ -25,8 +25,8 @@ import {
   CheckCircle2
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import ContactModal from "./ContactModal";
 import ApiModalContent from "./ApiModalContent";
+import { WORKSPACE_PLANS } from "@/lib/workspace-plans";
 
 interface FooterModalsProps {
   activeModal: string | null;
@@ -64,8 +64,6 @@ export default function FooterModals({ activeModal, onClose }: FooterModalsProps
   const [hasAcceptedTerms, setHasAcceptedTerms] = useState<boolean>(false);
 
   const router = useRouter();
-  const [isContactOpen, setIsContactOpen] = useState(false);
-
   const handleFreeSignup = () => {
     onClose();
     router.push("/auth?mode=signup");
@@ -276,18 +274,8 @@ export default function FooterModals({ activeModal, onClose }: FooterModalsProps
       case "pricing": {
         const plans = [
           {
-            title: "Free Plan",
-            price: "$0",
-            period: "forever for students",
-            features: [
-              "Unlimited active projects",
-              "GitHub repository integration",
-              "Advanced contribution analytics",
-              "AI contribution insights & summaries",
-              "Team productivity timeline metrics",
-              "Professor-ready certified reports",
-              "Standard Task Kanban tracking"
-            ],
+            key: "FREE" as const,
+            title: "Free student teams",
             button: "Get Started for Free",
             onClick: handleFreeSignup,
             recommended: true,
@@ -295,18 +283,19 @@ export default function FooterModals({ activeModal, onClose }: FooterModalsProps
             glow: "shadow-[0_0_30px_rgba(242,193,163,0.06)]"
           },
           {
+            key: "TEAM" as const,
+            title: "Team",
+            button: "Request Team access",
+            onClick: () => { onClose(); router.push("/upgrade?plan=TEAM"); },
+            recommended: false,
+            color: "border-white/5 bg-[#141523]/45",
+            glow: ""
+          },
+          {
+            key: "INSTITUTION" as const,
             title: "Institution",
-            price: "Custom",
-            period: "tailored for departments",
-            features: [
-              "Department-wide university dashboard",
-              "Classroom roster auto-management",
-              "Deep professor telemetry metrics",
-              "Cross-team comparison matrices",
-              "Custom SLA & department support"
-            ],
-            button: "Contact Us",
-            onClick: () => setIsContactOpen(true),
+            button: "Request Institution access",
+            onClick: () => { onClose(); router.push("/upgrade?plan=INSTITUTION"); },
             recommended: false,
             color: "border-white/5 bg-[#141523]/45",
             glow: ""
@@ -322,28 +311,28 @@ export default function FooterModals({ activeModal, onClose }: FooterModalsProps
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4 max-w-2xl mx-auto w-full">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4 w-full">
               {plans.map((tier, idx) => (
                 <div 
                   key={idx}
                   className={`p-6 rounded-2xl border flex flex-col justify-between relative group hover:scale-[1.02] transition-all duration-300 text-left ${tier.color} ${tier.glow}`}
                 >
-                  {tier.recommended && (
+                    {tier.recommended && (
                     <span className="absolute -top-3 left-6 px-3 py-0.5 rounded-full text-[9px] uppercase tracking-wider bg-[#F2C1A3] text-[#12131e] font-semibold">
-                      Fully Loaded
+                      Free essentials
                     </span>
                   )}
                   <div>
                     <h3 className="text-white text-base font-medium mb-1">{tier.title}</h3>
                     <div className="flex flex-col gap-0.5 mb-5">
                       <div className="flex items-baseline gap-1">
-                        <span className="text-2xl md:text-3xl font-serif text-white">{tier.price}</span>
-                        <span className="text-[#857C91] text-xs font-light">/ {tier.period}</span>
+                        <span className="text-2xl md:text-3xl font-serif text-white">₹{WORKSPACE_PLANS[tier.key].priceInrPerSemester}</span>
+                        <span className="text-[#857C91] text-xs font-light">/ workspace / semester</span>
                       </div>
                     </div>
  
                     <ul className="flex flex-col gap-3 mb-6">
-                      {tier.features.map((feature, fIdx) => (
+                      {WORKSPACE_PLANS[tier.key].pricingFeatures.map((feature, fIdx) => (
                         <li key={fIdx} className="flex items-start gap-2 text-[11px] text-[#857C91] font-light leading-snug">
                           <Check size={11} className="text-[#F2C1A3] shrink-0 mt-0.5" />
                           <span>{feature}</span>
@@ -366,20 +355,18 @@ export default function FooterModals({ activeModal, onClose }: FooterModalsProps
               ))}
             </div>
 
-            <div className="flex items-center justify-center gap-6 mt-4 text-[#857C91] text-[10px] font-light italic">
+            <div className="flex flex-col items-center justify-center gap-2 mt-4 text-[#857C91] text-[10px] font-light italic sm:flex-row sm:gap-6">
               <div className="flex items-center gap-1">
                 <Award size={12} className="text-[#CD9FA0]" />
-                <span>100% Free for students</span>
+                <span>Core student plan is free</span>
               </div>
               <div className="w-1 h-1 rounded-full bg-white/10" />
               <div className="flex items-center gap-1">
                 <ShieldCheck size={12} className="text-[#F2C1A3]" />
-                <span>No credit card required</span>
+                <span>Beta upgrades are admin-approved; no payment is collected</span>
               </div>
             </div>
 
-            {/* Render Small Contact Modal inside CASE */}
-            <ContactModal isOpen={isContactOpen} onClose={() => setIsContactOpen(false)} />
           </div>
         );
       }

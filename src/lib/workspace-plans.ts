@@ -1,0 +1,134 @@
+export const WORKSPACE_PLANS = {
+  FREE: {
+    label: "Free",
+    priceInrPerSemester: 0,
+    minimumMemberCount: 1,
+    memberLimit: 3,
+    aiGenerationsPerSemester: 5,
+    analyticsHistoryDays: 30,
+    developerApiAccess: false,
+    pricingFeatures: [
+      "1–3 workspace members, owner included",
+      "Tasks, meetings, and team collaboration",
+      "Basic GitHub sync and contribution metrics",
+      "5 AI generations per semester",
+      "Privacy, export, and account deletion controls",
+    ],
+  },
+  TEAM: {
+    label: "Team",
+    priceInrPerSemester: 80,
+    minimumMemberCount: 4,
+    memberLimit: 6,
+    aiGenerationsPerSemester: 30,
+    analyticsHistoryDays: 180,
+    developerApiAccess: true,
+    pricingFeatures: [
+      "4–6 workspace members, owner included",
+      "30 AI generations per semester",
+      "180-day contribution analytics history",
+      "CSV/PDF reports and developer API/webhooks",
+      "Privacy, export, and account deletion controls",
+    ],
+  },
+  INSTITUTION: {
+    label: "Institution",
+    priceInrPerSemester: 200,
+    minimumMemberCount: 1,
+    memberLimit: 100,
+    aiGenerationsPerSemester: 100,
+    analyticsHistoryDays: 365,
+    developerApiAccess: true,
+    pricingFeatures: [
+      "Up to 100 workspace members",
+      "100 AI generations per semester",
+      "All five verified academic hub categories",
+      "Faculty roles, scoped reports, and roster sync",
+      "365-day analytics history and audit trail",
+      "Privacy, export, and account deletion controls",
+    ],
+  },
+} as const;
+
+export type WorkspacePlanName = keyof typeof WORKSPACE_PLANS;
+
+export const ACADEMIC_HUB_CATEGORIES = [
+  {
+    type: "capstone",
+    name: "Senior Capstone & Thesis Observatory",
+    description: "Track approved workspace tasks, repository activity, and contribution balance.",
+    icon: "GraduationCap",
+    bannerGradient: "from-[#CD9FA0]/20 via-[#16182c] to-[#F2C1A3]/10",
+  },
+  {
+    type: "open_source",
+    name: "Open-Source University Innovation Hub",
+    description: "Review linked repositories, pull requests, commits, and project activity.",
+    icon: "GitPullRequest",
+    bannerGradient: "from-[#F2C1A3]/20 via-[#16182c] to-[#F8CCAA]/10",
+  },
+  {
+    type: "ai_research",
+    name: "AI & Data Science Research Lab Hub",
+    description: "Coordinate approved research workspaces and contribution telemetry.",
+    icon: "BrainCircuit",
+    bannerGradient: "from-[#F8CCAA]/20 via-[#16182c] to-[#CD9FA0]/10",
+  },
+  {
+    type: "hackathon",
+    name: "Competitive Hackathon & Build Sprint Hub",
+    description: "Follow real workspace tasks, repository activity, and sprint progress.",
+    icon: "Zap",
+    bannerGradient: "from-[#CD9FA0]/25 via-[#16182c] to-[#F2C1A3]/15",
+  },
+  {
+    type: "faculty_oversight",
+    name: "Departmental Faculty & Grading Oversight Hub",
+    description: "Review only the institution workspaces and reports shared with faculty.",
+    icon: "ShieldCheck",
+    bannerGradient: "from-[#F2C1A3]/25 via-[#16182c] to-[#CD9FA0]/15",
+  },
+] as const;
+
+export interface PlanPeriod {
+  startsAt: Date;
+  endsAt: Date;
+}
+
+function addMonthsClamped(date: Date, months: number): Date {
+  const day = date.getDate();
+  const result = new Date(date);
+  result.setDate(1);
+  result.setMonth(result.getMonth() + months);
+  const lastDay = new Date(result.getFullYear(), result.getMonth() + 1, 0).getDate();
+  result.setDate(Math.min(day, lastDay));
+  return result;
+}
+
+export function getCurrentPlanPeriod(startedAt: Date, now = new Date()): PlanPeriod {
+  const monthsSinceStart = (now.getFullYear() - startedAt.getFullYear()) * 12
+    + now.getMonth() - startedAt.getMonth();
+  let semesterOffset = Math.max(0, Math.floor(monthsSinceStart / 6) * 6);
+  let startsAt = addMonthsClamped(startedAt, semesterOffset);
+
+  if (startsAt > now && semesterOffset >= 6) {
+    semesterOffset -= 6;
+    startsAt = addMonthsClamped(startedAt, semesterOffset);
+  }
+
+  return { startsAt, endsAt: addMonthsClamped(startsAt, 6) };
+}
+
+export function isWorkspacePlan(value: string): value is WorkspacePlanName {
+  return value in WORKSPACE_PLANS;
+}
+
+export function getEffectiveWorkspacePlan(
+  plan: string,
+  planPeriodEndsAt: Date | null,
+  now = new Date()
+): WorkspacePlanName {
+  if (!isWorkspacePlan(plan)) return "FREE";
+  if (plan !== "FREE" && (!planPeriodEndsAt || planPeriodEndsAt <= now)) return "FREE";
+  return plan;
+}

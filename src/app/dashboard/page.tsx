@@ -25,12 +25,10 @@ import {
   RefreshCw,
   MessageSquare,
   History,
-  Loader2,
-  Phone
+  Loader2
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Workspace, Notification as PrismaNotification } from "@prisma/client";
-import ContactModal from "@/components/ContactModal";
 import WorkspaceInitializer from "@/components/WorkspaceInitializer";
 import EmptyWorkspaceState from "@/components/EmptyWorkspaceState";
 import DashboardOverview from "@/components/DashboardOverview";
@@ -68,6 +66,7 @@ import {
   PieChart, Pie, Cell, BarChart, Bar, Legend, LineChart, Line
 } from "recharts";
 import { fetchWorkspaceAnalyticsData, syncWorkspaceGithubTelemetry } from "@/app/actions/analytics-actions";
+import { getEffectiveWorkspacePlan, WORKSPACE_PLANS } from "@/lib/workspace-plans";
 
 // Fully typed task models representing our real database schemas
 interface TaskComment {
@@ -230,10 +229,14 @@ function DashboardContent() {
     currentWorkspaceIdRef.current = currentWorkspaceId;
   }, [currentWorkspaceId]);
   const [dbWorkspaces, setDbWorkspaces] = useState<Workspace[]>([]);
+  const activeWorkspaceRecord = dbWorkspaces.find((workspace) => workspace.id === currentWorkspaceId);
+  const activeWorkspacePlan = activeWorkspaceRecord
+    ? getEffectiveWorkspacePlan(activeWorkspaceRecord.plan, activeWorkspaceRecord.planPeriodEndsAt)
+    : "FREE";
+  const activePlanDetails = WORKSPACE_PLANS[activeWorkspacePlan];
   const [loadingWorkspaces, setLoadingWorkspaces] = useState<boolean>(true);
   const [isWorkspaceDropdownOpen, setIsWorkspaceDropdownOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isContactOpen, setIsContactOpen] = useState(false);
   const [isCreateWorkspaceModalOpen, setIsCreateWorkspaceModalOpen] = useState(false);
 
   // GitHub Integration System States
@@ -1062,15 +1065,17 @@ function DashboardContent() {
             <div className="p-4 rounded-2xl bg-gradient-to-br from-white/[0.02] to-transparent border border-white/5 relative overflow-hidden">
               <div className="absolute -top-10 -right-10 w-24 h-24 rounded-full bg-[#F2C1A3]/5 blur-xl pointer-events-none" />
               <span className="text-[10px] font-mono uppercase tracking-widest text-[#F2C1A3] block mb-1">
-                Student Account
+                Workspace Plan
               </span>
-              <p className="text-white text-xs font-serif font-light mb-3">Fully Loaded Free Tier</p>
-              <button 
-                onClick={() => setIsContactOpen(true)}
-                className="w-full py-2.5 rounded-xl bg-[#F2C1A3]/10 border border-[#F2C1A3]/20 text-[10px] text-[#F2C1A3] hover:bg-[#F2C1A3]/20 transition cursor-pointer flex items-center justify-center gap-1.5 font-semibold shadow-[0_0_10px_rgba(242,193,163,0.05)]"
+              <p className="text-white text-xs font-serif font-light mb-1">{WORKSPACE_PLANS[activeWorkspacePlan].label}</p>
+              <p className="text-[9px] leading-4 text-[#857C91] mb-3">{activePlanDetails.memberLimit} members · {activePlanDetails.aiGenerationsPerSemester} AI generations / semester</p>
+              <button
+                onClick={() => router.push(`/upgrade?workspaceId=${encodeURIComponent(currentWorkspaceId)}`)}
+                disabled={!currentWorkspaceId}
+                className="w-full py-2.5 rounded-xl bg-[#F2C1A3]/10 border border-[#F2C1A3]/20 text-[10px] text-[#F2C1A3] hover:bg-[#F2C1A3]/20 transition cursor-pointer flex items-center justify-center gap-1.5 font-semibold disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <Phone size={10} />
-                <span>Student Support</span>
+                <Sparkles size={10} />
+                <span>Plan & AI allowance</span>
               </button>
             </div>
           </div>
@@ -1727,7 +1732,7 @@ function DashboardContent() {
                             onChange={(e) => setAnalyticsFilterDate(e.target.value)}
                             className="bg-black/40 border border-white/10 rounded-lg p-1.5 text-xs text-white focus:outline-none focus:border-[#F2C1A3]"
                           >
-                            <option value="all">All Time</option>
+                            <option value="all">Available history ({activePlanDetails.analyticsHistoryDays} days)</option>
                             <option value="7d">Past 7 Days</option>
                             <option value="30d">Past 30 Days</option>
                           </select>
@@ -2439,9 +2444,6 @@ function DashboardContent() {
           </div>
         )}
       </AnimatePresence>
-
-      {/* 2. Institutional Helpline Contacts popup modal */}
-      <ContactModal isOpen={isContactOpen} onClose={() => setIsContactOpen(false)} />
 
       {/* Workspace Creator Modal */}
       <WorkspaceInitializer

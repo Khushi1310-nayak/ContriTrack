@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/db";
 import { syncRepositoryTelemetry } from "@/lib/github-service";
 import { requireWorkspaceMember } from "@/lib/server-auth";
+import { getEffectiveWorkspacePlan, WORKSPACE_PLANS } from "@/lib/workspace-plans";
 
 async function resolveDbUserId(userId: string): Promise<string> {
   const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -55,6 +56,13 @@ export async function fetchWorkspaceAnalyticsData(
 ) {
   try {
     await requireWorkspaceMember(workspaceId);
+    const workspacePlanRecord = await prisma.workspace.findUnique({
+      where: { id: workspaceId },
+      select: { plan: true, planPeriodEndsAt: true },
+    });
+    if (!workspacePlanRecord) return { success: false, error: "Workspace not found." };
+    const activePlan = getEffectiveWorkspacePlan(workspacePlanRecord.plan, workspacePlanRecord.planPeriodEndsAt);
+    const analyticsHistoryStart = new Date(Date.now() - WORKSPACE_PLANS[activePlan].analyticsHistoryDays * 24 * 60 * 60 * 1000);
     const repositoryId = filters?.repositoryId || null;
     const memberId = filters?.memberId || null;
     const dateRange = filters?.dateRange || "all";
@@ -98,6 +106,9 @@ export async function fetchWorkspaceAnalyticsData(
       dateFilter = { gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) };
     } else if (dateRange === "6months") {
       dateFilter = { gte: new Date(Date.now() - 180 * 24 * 60 * 60 * 1000) };
+    }
+    if (!dateFilter.gte || dateFilter.gte < analyticsHistoryStart) {
+      dateFilter = { ...dateFilter, gte: analyticsHistoryStart };
     }
 
     // 1. Fetch all members / users associated with this workspace
@@ -156,7 +167,8 @@ export async function fetchWorkspaceAnalyticsData(
     const mergedPRs = await prisma.pullRequest.count({
       where: {
         ...(activeRepoId ? { repoId: activeRepoId } : { repoId: { in: linkedRepoIds } }),
-        state: "merged"
+        state: "merged",
+        ...(Object.keys(dateFilter).length ? { mergedAt: dateFilter } : {})
       }
     });
 
@@ -170,7 +182,8 @@ export async function fetchWorkspaceAnalyticsData(
     const closedIssues = await prisma.issue.count({
       where: {
         ...(activeRepoId ? { repoId: activeRepoId } : { repoId: { in: linkedRepoIds } }),
-        state: "closed"
+        state: "closed",
+        ...(Object.keys(dateFilter).length ? { closedAt: dateFilter } : {})
       }
     });
 
@@ -178,6 +191,7 @@ export async function fetchWorkspaceAnalyticsData(
     const workspaceTasks = await prisma.task.findMany({
       where: {
         workspaceId,
+        updatedAt: dateFilter,
         ...(activeRepoId ? { repositoryId: activeRepoId } : {}),
         ...(memberId ? { assigneeId: memberId } : {})
       }
@@ -326,7 +340,7 @@ export async function fetchWorkspaceAnalyticsData(
 
     // 9. Meeting Participation Insights (Dynamic)
     const meetings = await prisma.meeting.findMany({
-      where: { workspaceId },
+      where: { workspaceId, createdAt: dateFilter },
       include: { participants: true }
     });
 

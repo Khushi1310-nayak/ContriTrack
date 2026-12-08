@@ -6,13 +6,15 @@ import {
   WorkspaceMember,
   TeamActivity,
   MemberPresence,
-  ContributionSummary
+  ContributionSummary,
+  Prisma
 } from "@prisma/client";
 import {
   requireAuthenticatedUser,
   requireWorkspaceMember,
   resolveCandidateUserIds,
 } from "@/lib/server-auth";
+import { getEffectiveWorkspacePlan, WORKSPACE_PLANS } from "@/lib/workspace-plans";
 
 /**
  * Helper to dynamically rotate a workspace's invite code if it was updated more than 5 minutes ago.
@@ -156,15 +158,49 @@ export async function joinWorkspace(inviteCode: string, _userId?: string, fullNa
       return { success: false, error: "You are already a member of this workspace." };
     }
 
-    // Join workspace
-    const member = await prisma.workspaceMember.create({
-      data: {
-        workspaceId: workspace.id,
-        userId,
-        role: "Contributor",
-        activityStatus: "online"
+    // Reserve a member slot and insert membership atomically to prevent concurrent over-cap joins.
+    const member = await prisma.$transaction(async (transaction) => {
+      const currentWorkspace = await transaction.workspace.findUnique({
+        where: { id: workspace.id },
+      });
+      if (!currentWorkspace) throw new Error("Workspace no longer exists.");
+
+      const existing = await transaction.workspaceMember.findFirst({
+        where: { workspaceId: workspace.id, userId: { in: candidateIds } },
+      });
+      if (existing) throw new Error("You are already a member of this workspace.");
+
+      const memberCount = await transaction.workspaceMember.count({
+        where: { workspaceId: workspace.id },
+      });
+      const plan = getEffectiveWorkspacePlan(currentWorkspace.plan, currentWorkspace.planPeriodEndsAt);
+      const memberLimit = WORKSPACE_PLANS[plan].memberLimit;
+      if (memberCount >= memberLimit) {
+        throw new Error(`${WORKSPACE_PLANS[plan].label} workspaces support up to ${memberLimit} members. The owner can request a plan upgrade to invite more people.`);
       }
-    });
+
+      return transaction.workspaceMember.create({
+        data: {
+          workspaceId: workspace.id,
+          userId,
+          role: "Contributor",
+          activityStatus: "online"
+        }
+      });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+
+    if (getEffectiveWorkspacePlan(workspace.plan, workspace.planPeriodEndsAt) === "INSTITUTION") {
+      const linkedHubs = await prisma.academicHubProject.findMany({
+        where: { workspaceId: workspace.id, hub: { status: "ACTIVE" } },
+        select: { hubId: true },
+      });
+      if (linkedHubs.length > 0) {
+        await prisma.academicHubMember.createMany({
+          data: linkedHubs.map((hubLink) => ({ hubId: hubLink.hubId, userId, role: "STUDENT" })),
+          skipDuplicates: true,
+        });
+      }
+    }
 
     // Register Activity
     await prisma.teamActivity.create({

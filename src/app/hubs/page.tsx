@@ -105,7 +105,7 @@ export default function HubsDirectoryPage() {
           className="flex items-center gap-2 px-3.5 py-1 rounded-full border border-[#CD9FA0]/30 bg-[#CD9FA0]/[0.04] text-xs text-[#F2C1A3] font-mono"
         >
           <Sparkles size={12} className="animate-pulse text-[#F2C1A3]" />
-          <span>5 LIVE ACADEMIC HUBS NETWORK</span>
+          <span>VERIFIED ACADEMIC HUBS</span>
         </motion.div>
 
         <motion.h1 
@@ -123,7 +123,7 @@ export default function HubsDirectoryPage() {
           transition={{ duration: 0.5, delay: 0.2 }}
           className="text-slate-300 text-sm md:text-base font-light max-w-2xl leading-relaxed"
         >
-          Connect your team workspaces directly to certified university hubs. Track thesis milestones, audit group workload fairness, and stream live GitHub telemetry.
+          Connect approved Institution workspaces to verified hubs. Review linked repositories, current tasks, contribution metrics, and faculty reports from real workspace data.
         </motion.p>
       </section>
 
@@ -168,6 +168,17 @@ export default function HubsDirectoryPage() {
             <span className="text-xs font-mono text-[#8e94a0]">Loading Live Academic Hubs...</span>
           </div>
         ) : (
+          filteredHubs.length === 0 ? (
+            <div className="border-y border-white/10 py-12 text-center">
+              <h2 className="text-xl font-serif text-white">No verified institution hubs yet</h2>
+              <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-[#a6a4b1]">Institution hubs appear here after an institution workspace is reviewed and approved. They are not sample universities or public demo records.</p>
+              {user && (
+                <Link href="/upgrade?plan=INSTITUTION" className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#F2C1A3] px-5 text-sm font-semibold text-[#12131e] hover:bg-[#F8CCAA]">
+                  Request Institution access
+                </Link>
+              )}
+            </div>
+          ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {filteredHubs.map((hub) => {
               const IconComp = ICON_MAP[hub.icon] || GraduationCap;
@@ -224,6 +235,7 @@ export default function HubsDirectoryPage() {
               );
             })}
           </div>
+          )
         )}
       </section>
 
