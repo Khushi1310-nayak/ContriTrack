@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Heart } from "lucide-react";
+import Link from "next/link";
 import FooterModals from "./FooterModals";
 
 interface FooterProps {
@@ -79,12 +80,12 @@ export default function Footer({ activeModal, setActiveModal }: FooterProps) {
               >
                 Feedback
               </a>
-              <button 
-                onClick={() => setActiveModal("privacy")} 
-                className="hover:text-[#F2C1A3] transition cursor-pointer text-left hover:translate-x-1 duration-300"
-              >
+              <Link href="/privacy" className="hover:text-[#F2C1A3] transition cursor-pointer text-left hover:translate-x-1 duration-300">
                 Privacy Policy
-              </button>
+              </Link>
+              <Link href="/delete-account" className="hover:text-[#F2C1A3] transition cursor-pointer text-left hover:translate-x-1 duration-300">
+                Delete Account
+              </Link>
               <button 
                 onClick={() => setActiveModal("terms")} 
                 className="hover:text-[#F2C1A3] transition cursor-pointer text-left hover:translate-x-1 duration-300"

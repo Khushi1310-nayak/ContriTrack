@@ -14,6 +14,7 @@ import dynamic from "next/dynamic";
 import SnowEffect from "@/components/SnowEffect";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import PwaInstallButton from "@/components/PwaInstallButton";
 
 // Dynamic Code-Splitting for Below-the-Fold components to cut initial JS bundle size by >220KiB
 const DashboardMockup = dynamic(() => import("@/components/DashboardMockup"), {
@@ -128,6 +129,7 @@ export default function Home() {
                   </span>
                   See How It Works
                 </button>
+                <PwaInstallButton />
               </motion.div>
 
               {/* Trust Badges */}

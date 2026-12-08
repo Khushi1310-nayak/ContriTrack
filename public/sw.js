@@ -1,14 +1,16 @@
 // ContriTrack Service Worker - Network-First Strategy
 // Guarantees immediate delivery of new deployments while preserving offline fallback capability.
 
-const CACHE_VERSION = 'contritrack-v2.1.0';
+const CACHE_VERSION = 'contritrack-v2.2.0';
 const STATIC_CACHE = `contritrack-static-${CACHE_VERSION}`;
 const DYNAMIC_CACHE = `contritrack-dynamic-${CACHE_VERSION}`;
 
 const STATIC_ASSETS = [
+  '/',
   '/manifest.json',
-  '/icon-192.svg',
-  '/icon-512.svg'
+  '/manifest.webmanifest',
+  '/api/icon?size=192',
+  '/api/icon?size=512'
 ];
 
 self.addEventListener('install', (event) => {
@@ -43,20 +45,17 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
   // Skip non-GET requests and external domains (Firebase, Supabase, GitHub, Sentry)
-  if (event.request.method !== 'GET' || !url.origin.includes(self.location.origin)) {
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin) {
     return;
   }
 
-  // 1. ALL HTML PAGES & NAVIGATIONS (Network-First)
-  // Ensures all users see new deployments immediately without needing a hard refresh!
-  if (
-    event.request.mode === 'navigate' || 
-    url.pathname === '/' || 
-    url.pathname.startsWith('/dashboard') || 
-    url.pathname.startsWith('/docs') || 
-    url.pathname.startsWith('/hubs') ||
-    url.pathname.startsWith('/careers')
-  ) {
+  const publicPagePrefixes = ['/docs', '/hubs', '/careers', '/feedback', '/verify', '/privacy', '/delete-account'];
+  const isPublicPage = url.pathname === '/' || publicPagePrefixes.some((prefix) => (
+    url.pathname === prefix || url.pathname.startsWith(`${prefix}/`)
+  ));
+
+  // Cache public pages only; authenticated routes must never be stored offline.
+  if (event.request.mode === 'navigate' && isPublicPage) {
     event.respondWith(
       fetch(event.request)
         .then((networkResponse) => {

@@ -1,36 +1,19 @@
 {
-  "name": "ContriTrack Desktop",
+  "id": "/",
+  "name": "ContriTrack",
   "short_name": "ContriTrack",
-  "description": "Academic Collaboration & Telemetry Tracking System",
-  "start_url": "/dashboard",
+  "description": "Track team projects, contributions, and academic collaboration.",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#1b1c2b",
+  "background_color": "#12131e",
   "theme_color": "#1b1c2b",
-  "orientation": "portrait-primary",
   "icons": [
-    {
-      "src": "/api/icon?size=64",
-      "sizes": "64x64",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/api/icon?size=128",
-      "sizes": "128x128",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
     {
       "src": "/api/icon?size=192",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/api/icon?size=256",
-      "sizes": "256x256",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "/api/icon?size=512",
@@ -41,11 +24,11 @@
   ],
   "shortcuts": [
     {
-      "name": "Open Dashboard",
-      "short_name": "Dashboard",
-      "description": "View live analytics",
-      "url": "/dashboard",
-      "icons": [{ "src": "/api/icon?size=192", "sizes": "192x192" }]
+      "name": "Open ContriTrack",
+      "short_name": "ContriTrack",
+      "description": "Open your ContriTrack workspace",
+      "url": "/",
+      "icons": [{ "src": "/api/icon?size=192", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

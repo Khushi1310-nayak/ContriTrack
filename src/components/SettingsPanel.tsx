@@ -1572,7 +1572,7 @@ export default function SettingsPanel({ user, onProfileUpdate }: SettingsPanelPr
                       <AlertTriangle size={16} />
                       Danger Zone
                     </h4>
-                    <p className="text-[10px] text-[#CD9FA0]">These operations cannot be easily rolled back after the 30-day grace window expires.</p>
+                    <p className="text-[10px] text-[#CD9FA0]">The encrypted recovery archive is permanently purged on the next scheduled daily run after the 14-day recovery window.</p>
                   </div>
 
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -1686,8 +1686,8 @@ export default function SettingsPanel({ user, onProfileUpdate }: SettingsPanelPr
                 <p><strong>This action triggers the secure account deactivation sequence:</strong></p>
                 <ul className="list-disc pl-4 flex flex-col gap-1">
                   <li>Your active profile records inside Supabase are archived.</li>
-                  <li>Your credentials will be placed in a private 30-day grace recovery chamber.</li>
-                  <li>If you do not recover this archive within 30 days, your telemetry and records will be permanently purged.</li>
+                  <li>An encrypted recovery archive is retained for 14 days.</li>
+                  <li>After 14 days, the archive and associated records are purged during the next scheduled daily run.</li>
                 </ul>
               </div>
 

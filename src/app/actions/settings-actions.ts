@@ -5,6 +5,7 @@ import nodemailer from "nodemailer";
 import crypto from "crypto";
 import { encrypt, decrypt } from "@/lib/crypto";
 import { requireAuthenticatedUser } from "@/lib/server-auth";
+import { adminAuth } from "@/lib/firebase-admin";
 import { escapeHtml } from "@/lib/security";
 
 // Configure SMTP Nodemailer transporter using dynamic environment variables
@@ -810,7 +811,7 @@ export async function markAccountForDeletion(_userId: string, _userEmail: string
     if (!userEmail) {
       return { success: false, error: "Verified email required to archive account." };
     }
-    const graceDays = 30; // 30-day grace recovery window
+    const graceDays = 14; // 14-day grace recovery window
     const recoverableUntil = new Date(Date.now() + 1000 * 60 * 60 * 24 * graceDays);
 
     // 1. Build and serialize full telemetry data archive
@@ -957,7 +958,7 @@ export async function markAccountForDeletion(_userId: string, _userEmail: string
           <div style="background-color: #12131e; color: #ffffff; padding: 30px; font-family: serif; border: 1px solid #F2C1A3; border-radius: 12px; max-width: 600px; margin: 0 auto;">
             <h2 style="color: #F2C1A3; font-weight: normal; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 10px;">Account Deletion Grace Window</h2>
             <p>Hello ${escapeHtml(fullName || "ContriTrack Member")},</p>
-            <p>We are writing to confirm that you have requested the deletion of your account. As part of our secure recovery policy, your account has been deactivated and is now scheduled for permanent purge in **30 days**.</p>
+            <p>We are writing to confirm that you have requested the deletion of your account. Your account has been deactivated and the recovery archive is retained for ${graceDays} days. Permanent deletion is processed by the next scheduled daily purge after the recovery window ends.</p>
             <p><strong>Your account will remain recoverable until:</strong> ${recoverableUntil.toLocaleDateString()}</p>
             <p>During this period, all your workspace telemetry and progress are preserved inside an encrypted database recovery vault. If you change your mind, simply log in again or contact our system admin to restore all telemetry instantly.</p>
             <p style="font-size: 11px; color: #857C91; margin-top: 30px;">Thank you for using ContriTrack. We hope to see you back soon.</p>
@@ -1329,14 +1330,24 @@ export async function restoreArchivedAccountAction(_userId: string, _email: stri
 /**
  * 13. Permanently wipe soft-deleted records and start from a clean slate
  */
-async function purgeArchiveByEmailInternal(email: string) {
+async function purgeArchiveByEmailInternal(email: string, preserveAuthUid?: string) {
   try {
-    // 1. Delete Archive
-    await prisma.deletedAccountArchive.deleteMany({
+    const archives = await prisma.deletedAccountArchive.findMany({
       where: { userEmail: email }
     });
 
-    // 2. Delete any old soft-deleted User record matching this email to prevent duplicate email constraint issues
+    for (const archive of archives) {
+      if (archive.originalUserId === preserveAuthUid) continue;
+      try {
+        await adminAuth.deleteUser(archive.originalUserId);
+      } catch (error) {
+        if ((error as { code?: string }).code !== "auth/user-not-found") {
+          throw error;
+        }
+      }
+    }
+
+    // Delete any old soft-deleted User record matching this email.
     const oldUser = await prisma.user.findUnique({
       where: { email }
     });
@@ -1386,7 +1397,8 @@ async function purgeArchiveByEmailInternal(email: string) {
         prisma.workspaceMember.deleteMany({ where: { userId } }),
         prisma.userProfile.deleteMany({ where: { userId } }),
         prisma.userSecurity.deleteMany({ where: { userId } }),
-        prisma.gitHubAccount.deleteMany({ where: { userId } })
+        prisma.gitHubAccount.deleteMany({ where: { userId } }),
+        prisma.userContributionAnalytics.deleteMany({ where: { userId } })
       ]);
 
       // Delete the User row itself
@@ -1394,6 +1406,10 @@ async function purgeArchiveByEmailInternal(email: string) {
         where: { id: userId }
       });
     }
+
+    await prisma.deletedAccountArchive.deleteMany({
+      where: { userEmail: email }
+    });
 
     return { success: true };
   } catch (error) {
@@ -1411,7 +1427,7 @@ export async function startFreshAction(_email?: string) {
     if (!authUser.email) {
       return { success: false, error: "Verified email is required." };
     }
-    return await purgeArchiveByEmailInternal(authUser.email);
+    return await purgeArchiveByEmailInternal(authUser.email, authUser.uid);
   } catch (error) {
     console.error("Error inside startFreshAction:", error);
     return { success: false, error: error instanceof Error ? error.message : String(error) };
@@ -1552,7 +1568,7 @@ export async function verifyEmailOTP(_email: string, code: string) {
 }
 
 /**
- * Automated Cron Action: Permanently purge accounts whose 30-day grace period has passed (recoverableUntil < now)
+ * Automated Cron Action: Permanently purge accounts whose 14-day grace period has passed (recoverableUntil < now)
  */
 export async function purgeExpiredArchivedAccountsAction() {
   try {
@@ -1566,7 +1582,10 @@ export async function purgeExpiredArchivedAccountsAction() {
 
     let count = 0;
     for (const archive of expiredArchives) {
-      await purgeArchiveByEmailInternal(archive.userEmail);
+      const result = await purgeArchiveByEmailInternal(archive.userEmail);
+      if (!result.success) {
+        throw new Error(result.error || "Failed to purge an expired account archive.");
+      }
       count++;
     }
 

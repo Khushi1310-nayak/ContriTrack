@@ -10,7 +10,7 @@ export default defineConfig({
   reporter: [['html'], ['list']],
 
   use: {
-    baseURL: 'https://contri-track.vercel.app',
+    baseURL: process.env.PLAYWRIGHT_BASE_URL || 'https://contri-track.vercel.app',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',

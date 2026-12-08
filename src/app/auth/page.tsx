@@ -603,7 +603,7 @@ export default function AuthPage() {
                 </h3>
                 
                 <p className="text-sm font-sans text-[#857C91] leading-relaxed mb-6 text-left">
-                  You initiated account deletion for <span className="text-[#F2C1A3] font-semibold">{archiveEmail}</span>. All your historical records, workspaces, and telemetry are preserved in our secure vault during the 30-day grace period.
+                  You initiated account deletion for <span className="text-[#F2C1A3] font-semibold">{archiveEmail}</span>. Your encrypted recovery archive is retained during a 14-day recovery window. Permanent deletion runs on the next scheduled daily purge after that window.
                 </p>
 
                 <div className="space-y-4 p-5 rounded-2xl bg-[#525871]/10 border border-[#525871]/20">

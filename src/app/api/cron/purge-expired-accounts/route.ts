@@ -15,7 +15,7 @@ function isAuthorizedCron(request: NextRequest): boolean {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-export async function POST(request: NextRequest) {
+async function handlePurgeRequest(request: NextRequest) {
   if (!isAuthorizedCron(request)) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
@@ -26,4 +26,12 @@ export async function POST(request: NextRequest) {
     const message = error instanceof Error ? error.message : String(error);
     return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
+}
+
+export async function GET(request: NextRequest) {
+  return handlePurgeRequest(request);
+}
+
+export async function POST(request: NextRequest) {
+  return handlePurgeRequest(request);
 }

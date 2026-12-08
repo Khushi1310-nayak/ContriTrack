@@ -616,9 +616,9 @@ export default function FooterModals({ activeModal, onClose }: FooterModalsProps
             id: "gdpr-erasure",
             category: "gdpr",
             icon: Trash2,
-            badge: "GDPR Right to be Forgotten",
-            title: "Forensic 20-Table Cascade Deletion",
-            desc: "When an account is deleted by a user or administrator, ContriTrack permanently executes an atomic multi-table purge across all 20 relational database entities (Profiles, Workspaces, Deliverables, Telemetry Logs, AI Insights, API Keys) and purges the Firebase Auth UID. Zero hidden trace retention.",
+            badge: "14-Day Recovery Window",
+            title: "Account Deletion & Data Retention",
+            desc: "When account deletion is requested, active profile data and workspace associations are removed and an encrypted recovery archive is retained for a 14-day recovery window. A scheduled daily purge permanently deletes the archive and associated records after that window.",
             color: "text-[#F2C1A3]",
             borderGlow: "hover:border-[#F2C1A3]/40"
           },
@@ -806,9 +806,9 @@ export default function FooterModals({ activeModal, onClose }: FooterModalsProps
           {
             id: "recovery-policy",
             category: "usage",
-            badge: "30-Day Recovery",
-            title: "4. 30-Day Soft-Deletion Grace Period & Restoration",
-            content: "When a user or workspace is scheduled for deletion, an atomic 30-day soft-deletion grace period is granted during which identity restoration is possible. Following the expiration of 30 days, irreversible 20-table forensic destruction is permanently executed with zero data recovery possibility."
+            badge: "14-Day Recovery",
+            title: "4. Account Deletion & 14-Day Recovery Period",
+            content: "When an account deletion is requested, the account is deactivated and an encrypted recovery archive is retained for a 14-day recovery window. A scheduled daily purge permanently removes the archive and associated records after that window."
           },
           {
             id: "roles-policy",

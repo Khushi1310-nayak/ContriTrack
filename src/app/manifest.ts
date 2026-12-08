@@ -2,23 +2,27 @@ import { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "ContriTrack Platform",
+    id: "/",
+    name: "ContriTrack",
     short_name: "ContriTrack",
-    description: "Academic Collaboration & Contribution Analytics Workspace",
+    description: "Track team projects, contributions, and academic collaboration.",
     start_url: "/",
+    scope: "/",
     display: "standalone",
     background_color: "#12131e",
     theme_color: "#1b1c2b",
     icons: [
       {
-        src: "/icon-192.svg",
+        src: "/api/icon?size=192",
         sizes: "192x192",
-        type: "image/svg+xml",
+        type: "image/png",
+        purpose: "any",
       },
       {
-        src: "/icon-512.svg",
+        src: "/api/icon?size=512",
         sizes: "512x512",
-        type: "image/svg+xml",
+        type: "image/png",
+        purpose: "any maskable",
       },
     ],
   };
