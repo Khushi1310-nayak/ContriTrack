@@ -451,6 +451,13 @@ export default function SettingsPanel({ user, onProfileUpdate }: SettingsPanelPr
       setErrorMessage("Please supply a valid mobile registry number first.");
       return;
     }
+
+    const normalizedPhone = phoneToVerify.trim().replace(/[\s().-]/g, "");
+    if (!/^\+?[1-9]\d{7,14}$/.test(normalizedPhone)) {
+      setErrorMessage("Enter a valid phone number with country code, such as +14155552671.");
+      setAutosaveState("error");
+      return;
+    }
     
     setAutosaveState("saving");
     
@@ -458,10 +465,9 @@ export default function SettingsPanel({ user, onProfileUpdate }: SettingsPanelPr
       setupRecaptcha();
       const appVerifier = (window as unknown as { recaptchaVerifier: RecaptchaVerifier }).recaptchaVerifier;
       
-      let formattedPhone = phoneToVerify.trim();
-      if (!formattedPhone.startsWith("+")) {
-         formattedPhone = "+" + formattedPhone; 
-      }
+      const formattedPhone = normalizedPhone.startsWith("+")
+        ? normalizedPhone
+        : `+${normalizedPhone}`;
       
       const confirmation = await linkWithPhoneNumber(auth.currentUser!, formattedPhone, appVerifier);
       setConfirmationResult(confirmation);
@@ -476,6 +482,8 @@ export default function SettingsPanel({ user, onProfileUpdate }: SettingsPanelPr
       console.error("Firebase Phone Auth error:", error);
       if (errorObj.code === "auth/operation-not-allowed") {
         setErrorMessage("Phone sign-in is not enabled in your Firebase Console. Please go to your Firebase Console -> Authentication -> Sign-in Method and enable the Phone provider.");
+      } else if (errorObj.code === "auth/invalid-phone-number") {
+        setErrorMessage("Firebase could not verify this number. Enter a valid phone number with country code, such as +14155552671.");
       } else {
         setErrorMessage(errorObj.message || "Failed to send OTP via SMS.");
       }
