@@ -74,12 +74,12 @@ export default function Footer({ activeModal, setActiveModal }: FooterProps) {
               >
                 Careers
               </button>
-              <a
+              <Link
                 href="/feedback"
                 className="hover:text-[#F2C1A3] transition cursor-pointer text-left hover:translate-x-1 duration-300"
               >
                 Feedback
-              </a>
+              </Link>
               <Link href="/privacy" className="hover:text-[#F2C1A3] transition cursor-pointer text-left hover:translate-x-1 duration-300">
                 Privacy Policy
               </Link>

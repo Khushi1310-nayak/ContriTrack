@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
+import { MotionConfig, motion } from "framer-motion";
 import { ArrowLeft, ArrowUpRight, Check, Lightbulb, MessageCircle, Send, ShieldCheck, Sparkles } from "lucide-react";
 
 const categories = [
@@ -15,7 +15,6 @@ const categories = [
 type SubmissionState = "idle" | "sending" | "sent" | "error";
 
 export default function FeedbackPage() {
-  const reduceMotion = useReducedMotion();
   const [category, setCategory] = useState<(typeof categories)[number]["value"]>("idea");
   const [state, setState] = useState<SubmissionState>("idle");
   const [errorMessage, setErrorMessage] = useState("");
@@ -58,9 +57,8 @@ export default function FeedbackPage() {
     }
   }
 
-  const entrance = reduceMotion ? {} : { initial: { opacity: 0, y: 18 }, animate: { opacity: 1, y: 0 } };
-
   return (
+    <MotionConfig reducedMotion="user">
     <main className="relative min-h-screen overflow-hidden bg-[#12131e] px-5 pb-16 pt-7 text-white md:px-8 md:pt-10">
       <div className="pointer-events-none absolute inset-0 dot-grid opacity-[0.18]" />
       <div className="pointer-events-none absolute -left-40 top-24 h-[420px] w-[420px] rounded-full bg-[#CD9FA0]/10 blur-[120px]" />
@@ -79,7 +77,7 @@ export default function FeedbackPage() {
         </header>
 
         <div className="grid items-start gap-12 pb-10 pt-16 md:gap-16 md:pb-16 md:pt-24 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
-          <motion.section {...entrance} transition={{ duration: 0.7, ease: "easeOut" }} className="relative">
+          <motion.section initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: "easeOut" }} className="relative">
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#F2C1A3]/20 bg-[#F2C1A3]/[0.06] px-3.5 py-2 text-[11px] tracking-[0.12em] text-[#F2C1A3]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#F2C1A3] shadow-[0_0_10px_#F2C1A3]" />
               YOUR VOICE SHAPES WHAT&apos;S NEXT
@@ -93,7 +91,8 @@ export default function FeedbackPage() {
             </p>
 
             <motion.div
-              {...(reduceMotion ? {} : { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 } })}
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.18, duration: 0.6 }}
               className="relative mt-10 max-w-md overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5 backdrop-blur-xl"
             >
@@ -124,7 +123,8 @@ export default function FeedbackPage() {
           </motion.section>
 
           <motion.section
-            {...(reduceMotion ? {} : { initial: { opacity: 0, y: 24, scale: 0.99 }, animate: { opacity: 1, y: 0, scale: 1 } })}
+            initial={{ opacity: 0, y: 24, scale: 0.99 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ delay: 0.08, duration: 0.75, ease: "easeOut" }}
             className="relative"
           >
@@ -132,7 +132,8 @@ export default function FeedbackPage() {
             <div className="relative rounded-[25px] border border-white/[0.09] bg-[#1b1c2b]/90 p-6 shadow-[0_24px_90px_rgba(0,0,0,0.3)] backdrop-blur-2xl sm:p-9">
               {state === "sent" ? (
                 <motion.div
-                  {...(reduceMotion ? {} : { initial: { opacity: 0, scale: 0.96 }, animate: { opacity: 1, scale: 1 } })}
+                  initial={{ opacity: 0, scale: 0.96 }}
+                  animate={{ opacity: 1, scale: 1 }}
                   className="flex min-h-[500px] flex-col items-center justify-center text-center"
                 >
                   <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#F2C1A3]/10 text-[#F2C1A3] shadow-[0_0_50px_rgba(242,193,163,0.12)]">
@@ -219,5 +220,6 @@ export default function FeedbackPage() {
         </footer>
       </div>
     </main>
+    </MotionConfig>
   );
 }
