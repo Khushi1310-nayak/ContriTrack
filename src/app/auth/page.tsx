@@ -359,6 +359,7 @@ export default function AuthPage() {
 
   // Trigger Google Authentication popups
   const handleGoogleAuth = async () => {
+    setFormLoading(true);
     setAuthError(null);
     try {
       await loginWithGoogle();
@@ -369,11 +370,14 @@ export default function AuthPage() {
       if (err.code !== "auth/popup-closed-by-user") {
         setAuthError(err.message || "Google Authentication failed. Please try again.");
       }
+    } finally {
+      setFormLoading(false);
     }
   };
 
   // Trigger GitHub Authentication popups
   const handleGitHubAuth = async () => {
+    setFormLoading(true);
     setAuthError(null);
     try {
       await loginWithGitHub();
@@ -384,6 +388,8 @@ export default function AuthPage() {
       if (err.code !== "auth/popup-closed-by-user") {
         setAuthError(err.message || "GitHub Authentication failed. Please verify your token.");
       }
+    } finally {
+      setFormLoading(false);
     }
   };
 
@@ -890,20 +896,22 @@ export default function AuthPage() {
                     <button
                       type="button"
                       onClick={handleGoogleAuth}
-                      className="flex items-center justify-center gap-3 py-3 rounded-xl border border-[#525871]/30 bg-[#525871]/5 hover:bg-[#525871]/15 text-xs text-[#F8CCAA] tracking-wide transition-all focus:outline-none"
+                      disabled={formLoading}
+                      className="flex items-center justify-center gap-3 py-3 rounded-xl border border-[#525871]/30 bg-[#525871]/5 hover:bg-[#525871]/15 text-xs text-[#F8CCAA] tracking-wide transition-all focus:outline-none disabled:opacity-50"
                     >
                       <svg className="w-4 h-4" viewBox="0 0 24 24">
                         <path fill="#EA4335" d="M12.24 10.285V14.4h6.887c-.648 2.41-2.519 4.2-5.136 4.2a6.375 6.375 0 0 1-6.375-6.375c0-3.52 2.855-6.375 6.375-6.375 1.536 0 2.943.548 4.043 1.458l2.973-2.973C18.23 2.186 15.385 1.25 12.24 1.25 6.136 1.25 1.25 6.136 1.25 12.24s4.886 10.99 10.99 10.99c6.438 0 11.238-4.52 11.238-11.24 0-.61-.06-1.2-.17-1.705H12.24Z" />
                       </svg>
-                      <span>Continue with Google</span>
+                      <span>{formLoading ? "Connecting..." : "Continue with Google"}</span>
                     </button>
                     <button
                       type="button"
                       onClick={handleGitHubAuth}
-                      className="flex items-center justify-center gap-3 py-3 rounded-xl border border-[#525871]/30 bg-[#525871]/5 hover:bg-[#525871]/15 text-xs text-[#F8CCAA] tracking-wide transition-all focus:outline-none"
+                      disabled={formLoading}
+                      className="flex items-center justify-center gap-3 py-3 rounded-xl border border-[#525871]/30 bg-[#525871]/5 hover:bg-[#525871]/15 text-xs text-[#F8CCAA] tracking-wide transition-all focus:outline-none disabled:opacity-50"
                     >
                       <Github className="w-4 h-4 text-white" />
-                      <span>Continue with GitHub</span>
+                      <span>{formLoading ? "Connecting..." : "Continue with GitHub"}</span>
                     </button>
                   </div>
 
@@ -1174,20 +1182,22 @@ export default function AuthPage() {
                     <button
                       type="button"
                       onClick={handleGoogleAuth}
-                      className="flex items-center justify-center gap-3 py-3 rounded-xl border border-[#525871]/30 bg-[#525871]/5 hover:bg-[#525871]/15 text-xs text-[#F8CCAA] tracking-wide transition-all focus:outline-none"
+                      disabled={formLoading}
+                      className="flex items-center justify-center gap-3 py-3 rounded-xl border border-[#525871]/30 bg-[#525871]/5 hover:bg-[#525871]/15 text-xs text-[#F8CCAA] tracking-wide transition-all focus:outline-none disabled:opacity-50"
                     >
                       <svg className="w-4 h-4" viewBox="0 0 24 24">
                         <path fill="#EA4335" d="M12.24 10.285V14.4h6.887c-.648 2.41-2.519 4.2-5.136 4.2a6.375 6.375 0 0 1-6.375-6.375c0-3.52 2.855-6.375 6.375-6.375 1.536 0 2.943.548 4.043 1.458l2.973-2.973C18.23 2.186 15.385 1.25 12.24 1.25 6.136 1.25 1.25 6.136 1.25 1.25 6.136 1.25 1.25 6.136 1.25 12.24s4.886 10.99 10.99 10.99c6.438 0 11.238-4.52 11.238-11.24 0-.61-.06-1.2-.17-1.705H12.24Z" />
                       </svg>
-                      <span>Continue with Google</span>
+                      <span>{formLoading ? "Connecting..." : "Continue with Google"}</span>
                     </button>
                     <button
                       type="button"
                       onClick={handleGitHubAuth}
-                      className="flex items-center justify-center gap-3 py-3 rounded-xl border border-[#525871]/30 bg-[#525871]/5 hover:bg-[#525871]/15 text-xs text-[#F8CCAA] tracking-wide transition-all focus:outline-none"
+                      disabled={formLoading}
+                      className="flex items-center justify-center gap-3 py-3 rounded-xl border border-[#525871]/30 bg-[#525871]/5 hover:bg-[#525871]/15 text-xs text-[#F8CCAA] tracking-wide transition-all focus:outline-none disabled:opacity-50"
                     >
                       <Github className="w-4 h-4 text-white" />
-                      <span>Continue with GitHub</span>
+                      <span>{formLoading ? "Connecting..." : "Continue with GitHub"}</span>
                     </button>
                   </div>
 

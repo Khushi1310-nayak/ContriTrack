@@ -67,6 +67,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const profileRef = React.useRef<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Recovery Interstitial States
@@ -89,16 +90,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   ) => {
     // Optimistic Client-Side State Update
-    if (extraData && profile) {
+    const currentProfile = profileRef.current;
+    if (extraData && currentProfile) {
       const updatedProfile: UserProfile = {
-        ...profile,
-        fullName: extraData.fullName !== undefined ? extraData.fullName : profile.fullName,
-        displayName: extraData.displayName !== undefined ? extraData.displayName : profile.displayName,
-        university: extraData.university !== undefined ? extraData.university : profile.university,
-        githubUsername: extraData.githubUsername !== undefined ? extraData.githubUsername : profile.githubUsername,
-        avatarUrl: extraData.avatarUrl !== undefined ? extraData.avatarUrl : profile.avatarUrl,
-        avatar: extraData.avatarUrl !== undefined ? extraData.avatarUrl : profile.avatar,
+        ...currentProfile,
+        fullName: extraData.fullName !== undefined ? extraData.fullName : currentProfile.fullName,
+        displayName: extraData.displayName !== undefined ? extraData.displayName : currentProfile.displayName,
+        university: extraData.university !== undefined ? extraData.university : currentProfile.university,
+        githubUsername: extraData.githubUsername !== undefined ? extraData.githubUsername : currentProfile.githubUsername,
+        avatarUrl: extraData.avatarUrl !== undefined ? extraData.avatarUrl : currentProfile.avatarUrl,
+        avatar: extraData.avatarUrl !== undefined ? extraData.avatarUrl : currentProfile.avatar,
       };
+      profileRef.current = updatedProfile;
       setProfile(updatedProfile);
 
       // Perform backend operations in the background
@@ -213,6 +216,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setArchiveUserId(firebaseUser.uid);
           setArchiveDeletedAt(res.deletedAt ? new Date(res.deletedAt).toISOString() : null);
           setArchiveRecoverableUntil(res.recoverableUntil ? new Date(res.recoverableUntil).toISOString() : null);
+          profileRef.current = null;
           setProfile(null);
           return;
         }
@@ -229,8 +233,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    profileRef.current = profileData;
     setProfile(profileData);
-  }, [profile]);
+  }, []);
 
   const signingUpRef = React.useRef(false);
 
@@ -242,9 +247,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ idToken }),
+          signal: AbortSignal.timeout(10000),
         });
       } else {
-        await fetch("/api/auth/session", { method: "DELETE" });
+        await fetch("/api/auth/session", {
+          method: "DELETE",
+          signal: AbortSignal.timeout(10000),
+        });
       }
     } catch (err) {
       console.warn("Session cookie synchronization deferred:", err);
@@ -265,6 +274,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           });
         }
       } else {
+        profileRef.current = null;
         setProfile(null);
       }
     });
@@ -293,7 +303,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const cred = await signInWithEmailAndPassword(auth, email, password);
       await syncSessionCookie(cred.user);
-      await syncProfile(cred.user);
+      void syncProfile(cred.user).catch((err) => {
+        console.warn("Background profile sync notice:", err);
+      });
     } finally {
       setLoading(false);
     }
@@ -311,10 +323,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await syncSessionCookie(cred.user);
 
       // Sync PostgreSQL + Firestore profile
-      await syncProfile(cred.user, {
+      void syncProfile(cred.user, {
         fullName: data.fullName,
         university: data.university,
         githubUsername: data.githubUsername
+      }).catch((err) => {
+        console.warn("Background profile sync notice:", err);
       });
 
       // Send Verification Link (strictly live)
@@ -335,7 +349,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const cred = await signInWithPopup(auth, googleProvider);
       await syncSessionCookie(cred.user);
-      await syncProfile(cred.user);
+      void syncProfile(cred.user).catch((err) => {
+        console.warn("Background profile sync notice:", err);
+      });
     } finally {
       setLoading(false);
     }
@@ -353,7 +369,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         ? cred.user.photoURL.split("/u/")[1]?.split("?")[0] || ""
         : "";
 
-      await syncProfile(cred.user, { githubUsername });
+      void syncProfile(cred.user, { githubUsername }).catch((err) => {
+        console.warn("Background profile sync notice:", err);
+      });
     } finally {
       setLoading(false);
     }
@@ -366,6 +384,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await signOut(auth);
       await syncSessionCookie(null);
       setUser(null);
+      profileRef.current = null;
       setProfile(null);
       setIsArchived(false);
       setArchiveEmail("");
