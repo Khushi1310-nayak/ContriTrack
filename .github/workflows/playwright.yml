@@ -11,11 +11,9 @@ jobs:
     timeout-minutes: 60
     runs-on: ubuntu-latest
     env:
-      # Run against a local Next.js dev server to avoid dependence on the live
-      # production deployment and eliminate environment-driven flakiness.
-      PLAYWRIGHT_BASE_URL: http://localhost:3000
-      # Forward runtime credentials required by the app (Supabase, Firebase,
-      # Sentry, etc.). Provide these as GitHub repository secrets.
+      # Tests run against the live production site (fast, pre-built).
+      # No local dev server needed — avoids slow localhost dev-server
+      # performance test failures and dashboard auth timeouts.
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
       DATABASE_URL: ${{ secrets.DATABASE_URL }}

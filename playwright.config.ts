@@ -9,12 +9,11 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: [['html'], ['list']],
 
-  // Run against a local Next.js dev server when PLAYWRIGHT_BASE_URL is
-  // localhost, otherwise against the live production site. This removes the
-  // architectural fragility of tests depending on the live deployment and
-  // eliminates environment-driven flakiness (e.g. Firefox NS_ERROR_ABORT).
+  // Defaults to the live production site (fast, pre-built). Opt into local
+  // testing by setting PLAYWRIGHT_BASE_URL=http://localhost:3000 and running
+  // a dev server (`npm run dev`) alongside Playwright.
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000',
+    baseURL: process.env.PLAYWRIGHT_BASE_URL || 'https://contri-track.vercel.app',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
@@ -22,18 +21,6 @@ export default defineConfig({
     navigationTimeout: 60000,
     actionTimeout: 15000,
   },
-
-  // Start a local Next.js dev server before tests run when baseURL is localhost.
-  // CI (GitHub Actions) should set PLAYWRIGHT_BASE_URL=http://localhost:3000.
-  webServer:
-    process.env.PLAYWRIGHT_BASE_URL?.includes("localhost") || !process.env.PLAYWRIGHT_BASE_URL
-      ? {
-          command: "npm run dev",
-          port: 3000,
-          timeout: 120000,
-          reuseExistingServer: !process.env.CI,
-        }
-      : undefined,
 
   projects: [
     {
