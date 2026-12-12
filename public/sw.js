@@ -18,7 +18,19 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(STATIC_CACHE).then((cache) => {
-      return cache.addAll(STATIC_ASSETS);
+      // Cache each asset independently so a single missing/failed asset
+      // cannot break the entire ServiceWorker installation.
+      return Promise.all(
+        STATIC_ASSETS.map((url) =>
+          fetch(url).then((response) => {
+            if (response.ok) {
+              return cache.put(url, response);
+            }
+          }).catch(() => {
+            // Non-fatal: one asset unavailable won't abort SW activation.
+          })
+        )
+      );
     })
   );
 });
