@@ -26,7 +26,7 @@ const Testimonials = dynamic(() => import("@/components/Testimonials"));
 const Pricing = dynamic(() => import("@/components/Pricing"));
 const About = dynamic(() => import("@/components/About"));
 const Blog = dynamic(() => import("@/components/Blog"));
-const DemoModal = dynamic(() => import("@/components/DemoModal"), { ssr: false });
+const DemoModal = dynamic(() => import("@/components/demo/DemoModal"), { ssr: false });
 
 export default function Home() {
   const [activeModal, setActiveModal] = React.useState<string | null>(null);
