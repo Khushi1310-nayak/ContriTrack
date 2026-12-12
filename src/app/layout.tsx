@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Playfair_Display, Inter } from "next/font/google";
 import { AuthProvider } from "@/context/AuthContext";
 import { PwaRegistry } from "@/components/PwaRegistry";
+import { ErrorListener } from "@/components/ErrorListener";
 import OfflineBanner from "@/components/OfflineBanner";
 import NextTopLoader from "nextjs-toploader";
 import "./globals.css";
@@ -57,6 +58,7 @@ export default function RootLayout({
         <AuthProvider>
           <NextTopLoader color="#F2C1A3" showSpinner={false} height={3} />
           <PwaRegistry />
+          <ErrorListener />
           <OfflineBanner />
           {children}
         </AuthProvider>

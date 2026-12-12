@@ -1,6 +1,8 @@
 // lib/offline-sync.ts
 // Handles local queuing of mutations when offline.
 
+import * as Sentry from "@sentry/nextjs";
+
 export interface SyncTask {
   id: string;
   url: string;
@@ -17,7 +19,14 @@ export class OfflineSyncEngine {
     try {
       const q = localStorage.getItem(SYNC_QUEUE_KEY);
       return q ? JSON.parse(q) : [];
-    } catch {
+    } catch (err) {
+      // Surface a corrupted offline queue instead of silently resetting it,
+      // which could otherwise mask data loss.
+      const captured = err instanceof Error ? err : new Error(String(err));
+      console.warn("[OfflineSync] Corrupted offline queue detected, resetting.", captured);
+      Sentry.captureException(captured, {
+        tags: { source: "offline-sync-corrupted-queue" },
+      });
       return [];
     }
   }
@@ -53,7 +62,7 @@ export class OfflineSyncEngine {
           },
           body: JSON.stringify(task.body)
         });
-        
+
         if (!res.ok) {
           console.warn(`[OfflineSync] Action failed, keeping in queue: ${task.id}`);
           remainingQueue.push(task);

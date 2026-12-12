@@ -41,6 +41,7 @@ import { auth } from "@/lib/firebase";
 import { useAuth } from "@/context/AuthContext";
 import SearchableDropdown from "@/components/SearchableDropdown";
 import AvatarCropModal from "@/components/AvatarCropModal";
+import * as Sentry from "@sentry/nextjs";
 
 interface SettingsPanelProps {
   user: {
@@ -579,6 +580,9 @@ export default function SettingsPanel({ user, onProfileUpdate }: SettingsPanelPr
     } catch (err: unknown) {
       const errorObj = err as { code?: string; message?: string };
       console.error("Firebase Verification error:", err);
+      Sentry.captureException(err as Error, {
+        tags: { source: "settings-password-change" },
+      });
       if (errorObj.code === "auth/requires-recent-login") {
         setErrorMessage("Please sign out and sign in again before changing password.");
       } else {
@@ -739,6 +743,9 @@ export default function SettingsPanel({ user, onProfileUpdate }: SettingsPanelPr
       const err = e as Error;
       setErrorMessage(err.message || "Failed to fully delete your account.");
       setIsDeletingAccount(false);
+      Sentry.captureException(err, {
+        tags: { source: "settings-account-deletion" },
+      });
     }
   };
 
