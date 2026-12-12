@@ -17,9 +17,6 @@ import Footer from "@/components/Footer";
 import PwaInstallButton from "@/components/PwaInstallButton";
 
 // Dynamic Code-Splitting for Below-the-Fold components to cut initial JS bundle size by >220KiB
-const DashboardMockup = dynamic(() => import("@/components/DashboardMockup"), {
-  loading: () => <div className="w-full h-80 rounded-2xl bg-white/[0.02] border border-white/5 animate-pulse" />
-});
 const Timeline = dynamic(() => import("@/components/Timeline"));
 const BentoGrid = dynamic(() => import("@/components/BentoGrid"));
 const Testimonials = dynamic(() => import("@/components/Testimonials"));
@@ -27,6 +24,12 @@ const Pricing = dynamic(() => import("@/components/Pricing"));
 const About = dynamic(() => import("@/components/About"));
 const Blog = dynamic(() => import("@/components/Blog"));
 const DemoModal = dynamic(() => import("@/components/DemoModal"), { ssr: false });
+const HeroVideo = dynamic(
+  () => import("@/components/HeroVideo").then((mod) => mod.HeroVideo),
+  {
+    loading: () => <div className="w-full h-[70vh] rounded-3xl bg-[#0b0c10]/30 animate-pulse" />
+  }
+);
 
 export default function Home() {
   const [activeModal, setActiveModal] = React.useState<string | null>(null);
@@ -154,9 +157,9 @@ export default function Home() {
               </motion.div>
             </div>
 
-            {/* Right Side Visual - Dashboard Mockup */}
+            {/* Right Side Visual - Premium Interactive Video */}
             <div className="lg:col-span-6 w-full">
-              <DashboardMockup />
+              <HeroVideo />
             </div>
 
           </div>
