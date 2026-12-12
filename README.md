@@ -149,6 +149,51 @@ Server-side Firebase ID token verification (`__session` HttpOnly cookie + Admin 
 
 ---
 
+# 🧪 Testing
+
+ContriTrack uses **Playwright** for end-to-end testing across Chromium and Firefox. Tests run against the live production site (`https://contri-track.vercel.app`) and are executed on every push/PR via GitHub Actions.
+
+## Running Tests Locally
+
+```bash
+# Install Playwright browsers (one-time)
+npx playwright install chromium firefox
+
+# Run all tests
+npx playwright test
+
+# Run against localhost (requires `npm run dev` running on :3000)
+PLAYWRIGHT_BASE_URL=http://localhost:3000 npx playwright test
+
+# Run with UI mode
+npx playwright test --ui
+```
+
+## CI
+
+GitHub Actions (`.github/workflows/playwright.yml`):
+1. Checks out the repo
+2. Installs dependencies (`npm ci`)
+3. Installs Playwright browsers (`npx playwright install chromium firefox`)
+4. Generates Prisma client (`npx prisma generate`)
+5. Runs `npx playwright test`
+6. Uploads traces, screenshots, and videos on failure
+
+## What's Tested
+
+| Area | Spec |
+|------|------|
+| Authentication | `/auth` page renders, no crashes, signup mode accessible |
+| Console errors | Zero page errors on `/` and `/auth` (benign ServiceWorker update noise is filtered) |
+| API health | Homepage, auth, manifest, favicon return 200; no 404s on main routes |
+| Homepage | Hero content, CTA buttons, trust badges, footer, no page errors |
+| Dashboard | Route responds without server error, body renders without crashing |
+| Performance | Homepage, auth, dashboard load within 5 seconds |
+| Responsive | Mobile (375×812), Tablet (768×1024), Desktop (1440×900) |
+| SEO | Meta description, OG tags, exactly one `<h1>`, manifest link |
+
+---
+
 # 🔌 Developer REST API Reference
 
 All REST endpoints require the `Authorization: Bearer ct_live_...` header.
