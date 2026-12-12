@@ -9,7 +9,7 @@ on:
 jobs:
   test:
     timeout-minutes: 60
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       # Tests run against the live production site (fast, pre-built).
       # No local dev server needed — avoids slow localhost dev-server
@@ -37,7 +37,7 @@ jobs:
         run: npm ci
 
       - name: Install Playwright browsers
-        run: npx playwright install --force chromium firefox
+        run: npx playwright install --with-deps chromium firefox
 
       - name: Generate Prisma client
         run: npx prisma generate
