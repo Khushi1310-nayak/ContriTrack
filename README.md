@@ -414,7 +414,3 @@ Passionately building scalable full-stack applications, intelligent telemetry sy
 ⭐ If you found ContriTrack interesting or useful, please consider giving it a **Star** on GitHub!
 
 </div>
-
----
-
-\n
