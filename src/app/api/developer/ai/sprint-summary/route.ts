@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
     const ip = request.headers.get("x-forwarded-for") || "127.0.0.1";
     
     const authCheck = await validateApiKey(token, "read", ip);
-    if (!authCheck.valid || !authCheck.workspaceId) {
+    if (!authCheck.valid) {
       return NextResponse.json(
         { success: false, error: "Unauthorized", message: authCheck.error || "Invalid token" },
         { status: 401 }
@@ -29,22 +29,21 @@ export async function POST(request: NextRequest) {
 
     const workspaceId = authCheck.workspaceId;
 
-    // Fetch workspace metadata, deliverables, and metrics
+    // Fetch workspace metadata, deliverables, and metrics (conditional on workspace)
     const [workspace, tasks, members] = await Promise.all([
-      prisma.workspace.findUnique({
+      workspaceId ? prisma.workspace.findUnique({
         where: { id: workspaceId },
         select: { id: true, name: true, createdAt: true }
-      }),
+      }) : null,
       prisma.task.findMany({
-        where: { workspaceId },
-        include: { assignee: true }
+        where: workspaceId ? { workspaceId } : {}
       }),
       prisma.workspaceMember.findMany({
-        where: { workspaceId }
+        where: workspaceId ? { workspaceId } : {}
       })
     ]);
 
-    if (!workspace) {
+    if (workspaceId && !workspace) {
       return NextResponse.json({ success: false, error: "Workspace not found" }, { status: 404 });
     }
 
@@ -67,7 +66,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      workspaceName: workspace.name,
+      workspaceName: workspace?.name || "No Workspace",
       generatedAt: new Date().toISOString(),
       sprintMetrics: {
         totalBacklogItems: tasks.length,

@@ -104,7 +104,7 @@ export async function GET(request: NextRequest) {
     const ip = request.headers.get("x-forwarded-for") || "127.0.0.1";
 
     const authCheck = await validateApiKey(token, "read", ip);
-    if (!authCheck.valid || !authCheck.workspaceId) {
+    if (!authCheck.valid) {
       return NextResponse.json(
         { success: false, error: "Unauthorized", message: authCheck.error || "Invalid token" },
         { status: 401 }
@@ -153,7 +153,7 @@ export async function POST(request: NextRequest) {
     const ip = request.headers.get("x-forwarded-for") || "127.0.0.1";
 
     const authCheck = await validateApiKey(token, "write", ip);
-    if (!authCheck.valid || !authCheck.workspaceId) {
+    if (!authCheck.valid) {
       return NextResponse.json(
         { success: false, error: "Unauthorized", message: authCheck.error || "Invalid token" },
         { status: 401 }

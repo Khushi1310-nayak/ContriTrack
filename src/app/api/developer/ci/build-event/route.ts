@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
     const ip = request.headers.get("x-forwarded-for") || "127.0.0.1";
     
     const authCheck = await validateApiKey(token, "write", ip);
-    if (!authCheck.valid || !authCheck.workspaceId) {
+    if (!authCheck.valid) {
       return NextResponse.json(
         { success: false, error: "Unauthorized", message: authCheck.error || "Key requires write permission" },
         { status: 401 }
@@ -48,10 +48,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Target or find first task to anchor telemetry log
-    const task = await prisma.task.findFirst({
+    // Target or find first task to anchor telemetry log (conditional on workspace)
+    const task = workspaceId ? await prisma.task.findFirst({
       where: { workspaceId }
-    });
+    }) : null;
 
     const buildLog = `[CI/CD - ${pipelineName}]: ${status.toUpperCase()} on branch '${branch || 'main'}' (${(commitSha || 'latest').substring(0, 7)}) | Tests: ${testsPassed || 0} passed, ${testsFailed || 0} failed | Coverage: ${codeCoveragePct || 'N/A'}%`;
 

@@ -28,6 +28,14 @@ export async function GET(request: NextRequest) {
     const limitResponse = rateLimiter(token);
     if (limitResponse) return limitResponse;
 
+    // Require workspace for tasks
+    if (!authCheck.workspaceId) {
+      return NextResponse.json(
+        { success: false, error: "Workspace required", message: "This endpoint requires an active workspace." },
+        { status: 403 }
+      );
+    }
+
     const tasks = await prisma.task.findMany({
       where: {
         workspaceId: authCheck.workspaceId
@@ -103,6 +111,14 @@ export async function POST(request: NextRequest) {
     const limitResponse = rateLimiter(token);
     if (limitResponse) return limitResponse;
 
+    // Require workspace for tasks
+    if (!authCheck.workspaceId) {
+      return NextResponse.json(
+        { success: false, error: "Workspace required", message: "This endpoint requires an active workspace." },
+        { status: 403 }
+      );
+    }
+
     const payload = await request.json();
     const { title, description, priority = "medium", status = "todo", assigneeId } = payload;
 
@@ -119,7 +135,7 @@ export async function POST(request: NextRequest) {
         description,
         priority,
         status,
-        workspaceId: authCheck.workspaceId!,
+        workspaceId: authCheck.workspaceId,
         creatorId: authCheck.userId!,
         assigneeId: assigneeId || null
       }

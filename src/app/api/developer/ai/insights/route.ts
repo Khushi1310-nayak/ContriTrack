@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
     const ip = request.headers.get("x-forwarded-for") || "127.0.0.1";
     
     const authCheck = await validateApiKey(token, "read", ip);
-    if (!authCheck.valid || !authCheck.workspaceId) {
+    if (!authCheck.valid) {
       return NextResponse.json(
         { success: false, error: "Unauthorized", message: authCheck.error || "Invalid token" },
         { status: 401 }
@@ -29,9 +29,9 @@ export async function GET(request: NextRequest) {
 
     const workspaceId = authCheck.workspaceId;
 
-    // Fetch active workspace members
+    // Fetch active workspace members (conditional on workspace)
     const members = await prisma.workspaceMember.findMany({
-      where: { workspaceId },
+      where: workspaceId ? { workspaceId } : {},
       select: {
         userId: true,
         role: true,
@@ -58,7 +58,7 @@ export async function GET(request: NextRequest) {
         take: 10
       }),
       prisma.task.findMany({
-        where: { workspaceId }
+        where: workspaceId ? { workspaceId } : {}
       })
     ]);
 
