@@ -120,7 +120,7 @@ const calculateSkillMatch = (app: JobApplicationData, rolesList: JobRoleMetadata
 };
 
 export default function AdminCareersPage() {
-  const { profile, loading: authLoading } = useAuth();
+  const { profile, user, loading: authLoading } = useAuth();
 
   const [applications, setApplications] = useState<JobApplicationData[]>([]);
   const [dbRoles, setDbRoles] = useState<JobRoleMetadata[]>([]);
@@ -152,16 +152,17 @@ export default function AdminCareersPage() {
 
   // Auth Guard Gate parameters
   const isAuthorized = useMemo(() => {
-    if (!profile) return false;
-    const adminEmails = [
-      "khushinayak127@gmail.com",
-      "manisanayak456@gmail.com",
-      process.env.NEXT_PUBLIC_ADMIN_EMAIL
-    ]
-      .filter(Boolean)
-      .map((e) => String(e).toLowerCase());
-    return adminEmails.includes((profile.email || "").toLowerCase()) || profile.roleInContriTrack === "Administrator" || profile.userType === "Administrator";
-  }, [profile]);
+    if (!profile || !user) return false;
+    // Strictly only khushinayak127@gmail.com can access admin pages
+    if ((profile.email || "").toLowerCase() !== "khushinayak127@gmail.com") {
+      return false;
+    }
+    // Must be email verified (Firebase sends verification code/link)
+    if (!user.emailVerified) {
+      return false;
+    }
+    return true;
+  }, [profile, user]);
 
   // Manual refresh handler
   const loadApplications = async () => {

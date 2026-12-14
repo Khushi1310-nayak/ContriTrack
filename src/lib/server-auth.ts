@@ -30,7 +30,7 @@ function getConfiguredAdminEmails(): Set<string> {
     .filter(Boolean);
 
   if (configured.length === 0) {
-    return new Set(["khushinayak127@gmail.com", "manisanayak456@gmail.com"]);
+    return new Set(["khushinayak127@gmail.com"]);
   }
 
   return new Set(configured);

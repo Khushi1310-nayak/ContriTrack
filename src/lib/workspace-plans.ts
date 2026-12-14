@@ -1,7 +1,7 @@
 export const WORKSPACE_PLANS = {
   FREE: {
     label: "Free",
-    priceInrPerSemester: 0,
+    priceUsdPerSemester: 0,
     minimumMemberCount: 1,
     memberLimit: 3,
     aiGenerationsPerSemester: 5,
@@ -17,7 +17,7 @@ export const WORKSPACE_PLANS = {
   },
   TEAM: {
     label: "Team",
-    priceInrPerSemester: 80,
+    priceUsdPerSemester: 5,
     minimumMemberCount: 4,
     memberLimit: 6,
     aiGenerationsPerSemester: 30,
@@ -33,7 +33,7 @@ export const WORKSPACE_PLANS = {
   },
   INSTITUTION: {
     label: "Institution",
-    priceInrPerSemester: 200,
+    priceUsdPerSemester: 15,
     minimumMemberCount: 1,
     memberLimit: 100,
     aiGenerationsPerSemester: 100,

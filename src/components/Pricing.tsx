@@ -144,7 +144,7 @@ export default function Pricing() {
                 <div className="flex flex-col gap-1 mt-2">
                   <div className="flex items-baseline gap-2.5">
                     <span className="text-4xl md:text-5xl font-serif text-white tracking-tight font-normal">
-                      ₹{WORKSPACE_PLANS[plan.key].priceInrPerSemester}
+                      ${WORKSPACE_PLANS[plan.key].priceUsdPerSemester}
                     </span>
                     <span className="text-[#857C91] text-xs font-light">
                       per workspace / semester

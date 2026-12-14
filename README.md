@@ -223,9 +223,9 @@ All REST endpoints require the `Authorization: Bearer ct_live_...` header.
 
 | Plan | Members per workspace | AI generations / semester | Analytics history | Beta price |
 | --- | ---: | ---: | ---: | ---: |
-| Free | 1–3 | 5 | 30 days | Free |
-| Team | 4–6 | 30 | 180 days | INR 80 / workspace / semester |
-| Institution | Up to 100 | 100 | 365 days | INR 200 / workspace / semester |
+| Free | 1–3 | 5 | 30 days | $0 |
+| Team | 4–6 | 30 | 180 days | $5 / workspace / semester |
+| Institution | Up to 100 | 100 | 365 days | $15 / workspace / semester |
 
 - **Free:** Tasks, collaboration, basic GitHub sync and contribution metrics. Privacy, export, and account deletion stay available on every plan.
 - **Team:** Longer analytics history, reports, developer API keys, and webhooks.

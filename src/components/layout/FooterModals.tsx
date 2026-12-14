@@ -326,7 +326,7 @@ export default function FooterModals({ activeModal, onClose }: FooterModalsProps
                     <h3 className="text-white text-base font-medium mb-1">{tier.title}</h3>
                     <div className="flex flex-col gap-0.5 mb-5">
                       <div className="flex items-baseline gap-1">
-                        <span className="text-2xl md:text-3xl font-serif text-white">₹{WORKSPACE_PLANS[tier.key].priceInrPerSemester}</span>
+                        <span className="text-2xl md:text-3xl font-serif text-white">${WORKSPACE_PLANS[tier.key].priceUsdPerSemester}</span>
                         <span className="text-[#857C91] text-xs font-light">/ workspace / semester</span>
                       </div>
                     </div>
