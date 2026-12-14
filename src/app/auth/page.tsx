@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { auth } from "@/lib/firebase";
+import { isTestEmail } from "@/lib/test-email";
 
 import { 
   LoginSchema, 
@@ -254,9 +255,9 @@ export default function AuthPage() {
     return () => clearInterval(pollInterval);
   }, [mode, checkEmailVerifiedStatus]);
 
-  // Navigate to Dashboard if already verified upon landing
+  // Navigate to Dashboard if already verified upon landing (test emails bypass)
   useEffect(() => {
-    if (user && user.emailVerified && mode !== "success") {
+    if (user && (user.emailVerified || isTestEmail(user.email ?? "")) && mode !== "success") {
       window.location.assign("/dashboard");
     }
   }, [user, mode]);
@@ -268,9 +269,9 @@ export default function AuthPage() {
     try {
       await login(data.email, data.password);
       
-      // Check if email verification is completed
+      // Check if email verification is completed (test emails bypass)
       const currentUser = auth.currentUser;
-      if (currentUser && !currentUser.emailVerified) {
+      if (currentUser && !currentUser.emailVerified && !isTestEmail(currentUser.email ?? "")) {
         setMode("verify");
       } else {
         setMode("success");

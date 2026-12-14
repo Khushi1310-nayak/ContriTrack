@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
-import Navbar from "@/components/Navbar";
+import Navbar from "@/components/layout/Navbar";
 import * as Sentry from "@sentry/nextjs";
 
 export default function SentryExamplePage() {

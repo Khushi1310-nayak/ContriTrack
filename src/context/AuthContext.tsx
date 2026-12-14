@@ -14,6 +14,7 @@ import {
 } from "firebase/auth";
 import { doc, setDoc } from "firebase/firestore";
 import { auth, db, googleProvider, githubProvider } from "@/lib/firebase";
+import { isTestEmail } from "@/lib/test-email";
 import { 
   syncUserProfileWithPostgres,
   restoreArchivedAccountAction,
@@ -316,11 +317,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         console.warn("Background profile sync notice:", err);
       });
 
-      // Send Verification Link (strictly live)
-      try {
-        await sendEmailVerification(cred.user);
-      } catch (emailErr) {
-        console.warn("Email verification link dispatch deferred:", emailErr);
+      // Send Verification Link (strictly live) — skipped for test emails
+      if (!isTestEmail(data.email)) {
+        try {
+          await sendEmailVerification(cred.user);
+        } catch (emailErr) {
+          console.warn("Email verification link dispatch deferred:", emailErr);
+        }
       }
     } finally {
       signingUpRef.current = false;

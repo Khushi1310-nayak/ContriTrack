@@ -11,9 +11,9 @@ import {
   FileText 
 } from "lucide-react";
 import dynamic from "next/dynamic";
-import SnowEffect from "@/components/SnowEffect";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import SnowEffect from "@/components/layout/SnowEffect";
+import Navbar from "@/components/layout/Navbar";
+import Footer from "@/components/layout/Footer";
 import PwaInstallButton from "@/components/PwaInstallButton";
 
 // Dynamic Code-Splitting for Below-the-Fold components to cut initial JS bundle size by >220KiB

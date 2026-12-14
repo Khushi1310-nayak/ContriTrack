@@ -3,6 +3,7 @@
 import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { isTestEmail } from "@/lib/test-email";
 
 export default function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -11,7 +12,12 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
   const isPasswordUser = Boolean(
     user?.providerData?.some((provider) => provider.providerId === "password")
   );
-  const needsEmailVerification = Boolean(user && isPasswordUser && !user.emailVerified);
+  const needsEmailVerification = Boolean(
+    user &&
+    isPasswordUser &&
+    !user.emailVerified &&
+    !isTestEmail(user?.email ?? "")
+  );
 
   useEffect(() => {
     if (!loading && !user) {

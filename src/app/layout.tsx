@@ -3,7 +3,7 @@ import { Playfair_Display, Inter } from "next/font/google";
 import { AuthProvider } from "@/context/AuthContext";
 import { PwaRegistry } from "@/components/PwaRegistry";
 import { ErrorListener } from "@/components/ErrorListener";
-import OfflineBanner from "@/components/OfflineBanner";
+import OfflineBanner from "@/components/layout/OfflineBanner";
 import NextTopLoader from "nextjs-toploader";
 import "./globals.css";
 
