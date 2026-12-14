@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
     // Fetch workspace contribution summaries
     const summaries = await prisma.contributionSummary.findMany({
       where: {
-        workspaceId: authCheck.workspaceId
+        ...(authCheck.workspaceId ? { workspaceId: authCheck.workspaceId } : {}),
       },
       orderBy: {
         contributionScore: "desc"

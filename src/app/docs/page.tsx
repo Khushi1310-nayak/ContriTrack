@@ -16,10 +16,6 @@ import {
   Plus,
   Trash2,
   Play,
-  Phone,
-  MessageCircle,
-  Mail,
-  FileText,
   Activity,
   AlertTriangle,
   X,
@@ -206,11 +202,6 @@ export default function DocsPage() {
     };
   }, [playgroundEndpoint]);
   
-  // Support and env details
-  const supportPhone = process.env.NEXT_PUBLIC_SUPPORT_PHONE || "+91 7077780027";
-  const supportWhatsapp = process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || "+91 7077780027";
-  const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "khushinayak127@gmail.com";
-
   // System Diagnostics status
   const [diagnosticProgress, setDiagnosticProgress] = useState<number>(0);
   const [isDiagnosticRunning, setIsDiagnosticRunning] = useState<boolean>(false);
@@ -222,7 +213,6 @@ export default function DocsPage() {
     { name: "API Rate Limiter Cluster", status: "loading", detail: "Checking memory allocation counters." }
   ]);
 
-  // Code Playground code snippets tabs
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   // Keyboard shortcut listener (Cmd+K)
@@ -267,18 +257,22 @@ export default function DocsPage() {
 
   const handleCopy = (id: string, text: string) => {
     navigator.clipboard.writeText(text);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
+    if (id === "new-key") {
+      setNewlyCreatedKey(null);
+    } else {
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 2000);
+    }
   };
 
   // Generate a new secure database API Key
   const handleGenerateKey = async () => {
-    if (!user || !selectedWorkspaceId || !apiKeyName) return;
+    if (!user || !apiKeyName) return;
     setIsCreatingKey(true);
     try {
       const res = await createApiKeyAction(
         user.uid,
-        selectedWorkspaceId,
+        selectedWorkspaceId || null,
         apiKeyName,
         selectedPermissions,
         expirationDays
@@ -489,14 +483,6 @@ export default function DocsPage() {
             >
               Diagnostics
             </button>
-            <button
-              onClick={() => setActiveTab("support")}
-              className={`px-4 py-1.5 rounded-full transition duration-300 cursor-pointer ${
-                activeTab === "support" ? "bg-white/10 text-white font-medium" : "text-[#8e94a0] hover:text-white"
-              }`}
-            >
-              Support Center
-            </button>
           </nav>
         </div>
 
@@ -525,7 +511,6 @@ export default function DocsPage() {
         <button onClick={() => setActiveTab("docs")} className={activeTab === "docs" ? "text-[#F8CCAA]" : ""}>Docs</button>
         <button onClick={() => setActiveTab("console")} className={activeTab === "console" ? "text-[#F8CCAA]" : ""}>Console</button>
         <button onClick={() => setActiveTab("diagnostics")} className={activeTab === "diagnostics" ? "text-[#F8CCAA]" : ""}>Diagnostics</button>
-        <button onClick={() => setActiveTab("support")} className={activeTab === "support" ? "text-[#F8CCAA]" : ""}>Support</button>
       </div>
 
       {/* TAB 1: MAIN WRITTEN DOCUMENTATION AND PLAYGROUND EXPLORER */}
@@ -1145,7 +1130,7 @@ export default function DocsPage() {
 
                 <button
                   onClick={handleGenerateKey}
-                  disabled={isCreatingKey || !apiKeyName || !selectedWorkspaceId}
+                  disabled={isCreatingKey || !apiKeyName}
                   className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#F2C1A3] to-[#F8CCAA] text-[#12131e] font-bold text-[10.5px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition hover:opacity-90 disabled:opacity-40 cursor-pointer"
                 >
                   {isCreatingKey ? (
@@ -1174,13 +1159,6 @@ export default function DocsPage() {
                       exit={{ scale: 0.9, opacity: 0 }}
                       className="p-5 rounded-3xl border border-[#F8CCAA]/40 bg-[#121010] shadow-2xl flex flex-col gap-3.5 text-left relative"
                     >
-                      <button 
-                        onClick={() => setNewlyCreatedKey(null)}
-                        className="absolute right-4 top-4 p-1 rounded hover:bg-white/5 text-[#8e94a0]"
-                        title="Dismiss Warning"
-                      >
-                        <X size={14} />
-                      </button>
                       <div className="flex items-center gap-2">
                         <AlertTriangle className="text-amber-400" size={16} />
                         <h4 className="text-white text-xs font-mono font-bold uppercase tracking-wider">Secret Key Generated - One Time Display!</h4>
@@ -1332,101 +1310,6 @@ export default function DocsPage() {
               </div>
             </div>
 
-          </div>
-
-        </div>
-      )}
-
-      {/* TAB 4: SUPPORT CENTER & DIALER COORDINATOR */}
-      {activeTab === "support" && (
-        <div className="flex-1 w-full max-w-4xl mx-auto px-6 py-10 flex flex-col gap-8 text-left">
-          
-          <div className="flex flex-col gap-1.5">
-            <span className="text-[10px] font-mono uppercase tracking-widest text-[#F2C1A3] font-semibold">Technical Assistance Desk</span>
-            <h1 className="text-2xl md:text-4xl font-serif text-white font-light">Developer Support</h1>
-            <p className="text-xs text-[#8e94a0]">
-              Get direct coordinator assistance for OAuth mappings, Git hooks, database synchronization bottlenecks, or custom enterprise configurations.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
-            
-            {/* CALL DIALER CARD */}
-            <div className="p-5 rounded-3xl border border-white/10 bg-[#0e1017] flex flex-col gap-4 text-center hover:border-white/15 transition-all">
-              <div className="mx-auto w-10 h-10 rounded-full bg-[#F2C1A3]/10 border border-[#F2C1A3]/20 flex items-center justify-center">
-                <Phone className="text-[#F2C1A3]" size={18} />
-              </div>
-              <h3 className="text-white font-serif font-light text-sm">Dial Coordinator Support</h3>
-              <p className="text-[10.5px] text-[#8e94a0] leading-normal">
-                Direct phone pipeline for critical deployment checks and integration questions.
-              </p>
-              <a
-                href={`tel:${supportPhone}`}
-                className="w-full py-2.5 rounded-xl border border-white/10 hover:border-white/20 text-white font-mono text-[10px] uppercase tracking-wider block"
-              >
-                Call Support Phone
-              </a>
-            </div>
-
-            {/* WHATSAPP CARD */}
-            <div className="p-5 rounded-3xl border border-white/10 bg-[#0e1017] flex flex-col gap-4 text-center hover:border-white/15 transition-all">
-              <div className="mx-auto w-10 h-10 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
-                <MessageCircle className="text-emerald-400" size={18} />
-              </div>
-              <h3 className="text-white font-serif font-light text-sm">WhatsApp Developer Sync</h3>
-              <p className="text-[10.5px] text-[#8e94a0] leading-normal">
-                Text your workspace diagnostics output directly to coordination handlers.
-              </p>
-              <a
-                href={`https://wa.me/${supportWhatsapp.replace(/[^0-9]/g, "")}?text=Hello%20TeamTrace%20Coordinator,%20I%20have%20an%20integration%20query.`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full py-2.5 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.02] hover:bg-emerald-500/[0.05] text-emerald-400 font-mono text-[10px] uppercase tracking-wider block"
-              >
-                Open WhatsApp Chat
-              </a>
-            </div>
-
-            {/* EMAIL HELP CARD */}
-            <div className="p-5 rounded-3xl border border-white/10 bg-[#0e1017] flex flex-col gap-4 text-center hover:border-white/15 transition-all">
-              <div className="mx-auto w-10 h-10 rounded-full bg-[#CD9FA0]/10 border border-[#CD9FA0]/20 flex items-center justify-center">
-                <Mail className="text-[#CD9FA0]" size={18} />
-              </div>
-              <h3 className="text-white font-serif font-light text-sm">Email Academic Support</h3>
-              <p className="text-[10.5px] text-[#8e94a0] leading-normal">
-                Submit formal audit reviews, evaluation certification requests, or custom database templates.
-              </p>
-              <a
-                href={`mailto:${supportEmail}?subject=ContriTrack%20Integration%20Assistance`}
-                className="w-full py-2.5 rounded-xl border border-white/10 hover:border-white/20 text-white font-mono text-[10px] uppercase tracking-wider block"
-              >
-                Send Support Email
-              </a>
-            </div>
-
-          </div>
-
-          {/* Quick FAQ / Technical reference logs */}
-          <div className="p-6 rounded-3xl border border-white/5 bg-white/[0.01] flex flex-col gap-3">
-            <h4 className="text-white font-serif font-light text-sm mb-1">Direct diagnostics log extract</h4>
-            <p className="text-xs text-[#8e94a0]">
-              To assist support coordinators, download or export your localized browser session telemetry data directly to provide accurate trace contexts.
-            </p>
-            <button
-              onClick={() => {
-                const logs = `Browser session telemetry logs:\nUserUID: ${user?.uid || "Anonymous"}\nWorkspaceID: ${selectedWorkspaceId || "None"}\nTimestamp: ${new Date().toISOString()}`;
-                const blob = new Blob([logs], { type: "text/plain" });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement("a");
-                a.href = url;
-                a.download = `contritrack-diagnostics-${new Date().getTime()}.txt`;
-                a.click();
-              }}
-              className="text-xs text-[#F8CCAA] font-mono flex items-center gap-1 hover:underline cursor-pointer"
-            >
-              <FileText size={12} />
-              <span>Download Debug Diagnostics Log File</span>
-            </button>
           </div>
 
         </div>

@@ -12,7 +12,7 @@ async function ensureApiKeyTableExists() {
       CREATE TABLE IF NOT EXISTS "ApiKey" (
         "id" TEXT PRIMARY KEY,
         "userId" TEXT NOT NULL,
-        "workspaceId" TEXT NOT NULL,
+        "workspaceId" TEXT,
         "name" TEXT NOT NULL,
         "hashedKey" TEXT UNIQUE NOT NULL,
         "previewKey" TEXT NOT NULL,
@@ -31,7 +31,7 @@ async function ensureApiKeyTableExists() {
 export interface ApiKeyMetadata {
   id: string;
   userId: string;
-  workspaceId: string;
+  workspaceId: string | null;
   name: string;
   previewKey: string;
   permissions: string[];
@@ -46,26 +46,31 @@ export interface ApiKeyMetadata {
  */
 export async function createApiKeyAction(
   _userId: string,
-  workspaceId: string,
+  workspaceId: string | null,
   name: string,
   permissions: string[],
   expiresInDays: number | null
 ): Promise<{ success: boolean; rawKey?: string; key?: ApiKeyMetadata; error?: string }> {
   try {
-    const { authUser } = await requireWorkspaceMember(workspaceId);
-    const userId = authUser.uid;
+    let userId = _userId;
 
-    const workspace = await prisma.workspace.findUnique({
-      where: { id: workspaceId },
-      select: { plan: true, planPeriodEndsAt: true },
-    });
-    if (!workspace || !WORKSPACE_PLANS[getEffectiveWorkspacePlan(workspace.plan, workspace.planPeriodEndsAt)].developerApiAccess) {
-      return { success: false, error: "Developer API keys are available on Team and Institution plans." };
+    // If a workspace is bound, verify membership and plan access
+    if (workspaceId) {
+      const { authUser } = await requireWorkspaceMember(workspaceId);
+      userId = authUser.uid;
+
+      const workspace = await prisma.workspace.findUnique({
+        where: { id: workspaceId },
+        select: { plan: true, planPeriodEndsAt: true },
+      });
+      if (!workspace || !WORKSPACE_PLANS[getEffectiveWorkspacePlan(workspace.plan, workspace.planPeriodEndsAt)].developerApiAccess) {
+        return { success: false, error: "Developer API keys are available on Team and Institution plans." };
+      }
     }
 
     await ensureApiKeyTableExists();
 
-    if (!userId || !workspaceId || !name) {
+    if (!userId || !name) {
       return { success: false, error: "Missing required parameters" };
     }
 
@@ -124,7 +129,7 @@ export async function createApiKeyAction(
 interface ApiKeyRawRow {
   id: string;
   userId: string;
-  workspaceId: string;
+  workspaceId: string | null;
   name?: string;
   previewKey?: string;
   permissions?: string[];
@@ -137,16 +142,22 @@ interface ApiKeyRawRow {
 /**
  * Get all API keys for a user's workspace
  */
-export async function getApiKeysAction(_userId: string, workspaceId: string): Promise<ApiKeyMetadata[]> {
+export async function getApiKeysAction(_userId: string, workspaceId: string | null): Promise<ApiKeyMetadata[]> {
   try {
-    const { authUser } = await requireWorkspaceMember(workspaceId);
-    const userId = authUser.uid;
+    let userId = _userId;
+
+    // If a workspace is bound, verify membership
+    if (workspaceId) {
+      const { authUser } = await requireWorkspaceMember(workspaceId);
+      userId = authUser.uid;
+    }
+
     await ensureApiKeyTableExists();
 
     const keys = await prisma.$queryRawUnsafe<ApiKeyRawRow[]>(`
       SELECT "id", "userId", "workspaceId", "name", "previewKey", "permissions", "lastUsedAt", "createdAt", "expiresAt", "revoked"
       FROM "ApiKey"
-      WHERE "userId" = $1 AND "workspaceId" = $2 AND "revoked" = FALSE
+      WHERE "userId" = $1 AND ("workspaceId" = $2 OR "workspaceId" IS NULL) AND "revoked" = FALSE
       ORDER BY "createdAt" DESC
     `, userId, workspaceId);
 
@@ -209,7 +220,7 @@ export async function validateApiKey(
   rawKey: string, 
   requiredPermission: string,
   ipAddress: string = "127.0.0.1"
-): Promise<{ valid: boolean; workspaceId?: string; userId?: string; error?: string; planRequired?: boolean }> {
+): Promise<{ valid: boolean; workspaceId?: string | null; userId?: string; error?: string; planRequired?: boolean }> {
   try {
     await ensureApiKeyTableExists();
     if (process.env.NODE_ENV === "development" && ipAddress) {
@@ -256,16 +267,19 @@ export async function validateApiKey(
       return { valid: false, error: `Unauthorized. Key requires permission: ${requiredPermission}` };
     }
 
-    const workspace = await prisma.workspace.findUnique({
-      where: { id: key.workspaceId },
-      select: { plan: true, planPeriodEndsAt: true },
-    });
-    if (!workspace || !WORKSPACE_PLANS[getEffectiveWorkspacePlan(workspace.plan, workspace.planPeriodEndsAt)].developerApiAccess) {
-      return {
-        valid: false,
-        planRequired: true,
-        error: "Developer API and webhooks require an active Team or Institution plan.",
-      };
+    // Check workspace plan (only if key has a workspace)
+    if (key.workspaceId) {
+      const workspace = await prisma.workspace.findUnique({
+        where: { id: key.workspaceId },
+        select: { plan: true, planPeriodEndsAt: true },
+      });
+      if (!workspace || !WORKSPACE_PLANS[getEffectiveWorkspacePlan(workspace.plan, workspace.planPeriodEndsAt)].developerApiAccess) {
+        return {
+          valid: false,
+          planRequired: true,
+          error: "Developer API and webhooks require an active Team or Institution plan.",
+        };
+      }
     }
 
     // Update lastUsedAt in the background

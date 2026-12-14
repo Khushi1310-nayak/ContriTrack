@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
 
     const meetings = await prisma.meeting.findMany({
       where: {
-        workspaceId: authCheck.workspaceId
+        ...(authCheck.workspaceId ? { workspaceId: authCheck.workspaceId } : {}),
       },
       orderBy: {
         createdAt: "desc"
@@ -45,14 +45,6 @@ export async function GET(request: NextRequest) {
         endTime: true,
         status: true,
         meetingLink: true,
-        participants: {
-          select: {
-            userEmail: true,
-            userFullName: true,
-            role: true,
-            attendanceStatus: true
-          }
-        }
       }
     });
 
@@ -70,7 +62,6 @@ export async function GET(request: NextRequest) {
         endTime: m.endTime,
         status: m.status,
         meetingLink: m.meetingLink,
-        participants: m.participants
       }))
     });
   } catch (error: unknown) {

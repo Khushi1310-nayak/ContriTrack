@@ -32,21 +32,13 @@ export async function GET(request: NextRequest) {
     // 3. Fetch real database workspaces for this authorized tenant
     const workspaces = await prisma.workspace.findMany({
       where: {
-        id: authCheck.workspaceId
+        ...(authCheck.workspaceId ? { id: authCheck.workspaceId } : {}),
       },
       select: {
         id: true,
         name: true,
         inviteCode: true,
         createdAt: true,
-        members: {
-          select: {
-            userId: true,
-            role: true,
-            githubUsername: true,
-            contributionScore: true
-          }
-        }
       }
     });
 
@@ -61,8 +53,6 @@ export async function GET(request: NextRequest) {
           name: w.name,
           inviteCode: w.inviteCode,
           createdAt: w.createdAt,
-          memberCount: w.members.length,
-          members: w.members
         }))
       },
       {
