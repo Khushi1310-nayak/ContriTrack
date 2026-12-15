@@ -26,11 +26,8 @@ const Testimonials = dynamic(() => import("@/components/Testimonials"));
 const Pricing = dynamic(() => import("@/components/Pricing"));
 const About = dynamic(() => import("@/components/About"));
 const Blog = dynamic(() => import("@/components/Blog"));
-const DemoModal = dynamic(() => import("@/components/demo/DemoModal"), { ssr: false });
 
 export default function Home() {
-  const [activeModal, setActiveModal] = React.useState<string | null>(null);
-
   return (
     <div className="relative min-h-screen w-full bg-[#12131e] overflow-hidden flex flex-col justify-between">
       
@@ -44,7 +41,7 @@ export default function Home() {
       <div className="absolute bottom-[10%] right-[10%] w-[600px] h-[600px] rounded-full bg-[#F8CCAA] opacity-[0.06] blur-[160px] animate-pulse-gentle delay-4s pointer-events-none" />
 
       {/* 3. Transparent Blurred Sticky Navbar */}
-      <Navbar hide={activeModal !== null} />
+      <Navbar />
 
       <main className="flex-grow z-20">
         
@@ -120,15 +117,15 @@ export default function Home() {
                   <ArrowRight size={14} />
                 </a>
 
-                <button
-                  onClick={() => setActiveModal("demo")}
+                <a
+                  href="#how-it-works"
                   className="px-7 py-3.5 rounded-full text-xs font-medium text-[#f3f4f6] bg-white/[0.02] hover:bg-white/[0.05] border border-white/10 hover:border-white/20 transition flex items-center gap-2 backdrop-blur-md cursor-pointer"
                 >
                   <span className="w-5 h-5 rounded-full bg-[#CD9FA0]/20 flex items-center justify-center text-[#CD9FA0]">
                     <Play size={10} fill="currentColor" className="ml-0.5" />
                   </span>
                   See How It Works
-                </button>
+                </a>
                 <PwaInstallButton />
               </motion.div>
 
@@ -163,13 +160,19 @@ export default function Home() {
         </section>
 
         {/* ================= BENTO GRID FEATURES ================= */}
-        <BentoGrid />
+        <section id="features" className="relative">
+          <BentoGrid />
+        </section>
 
         {/* ================= CONNECTED TIMELINE WORKFLOW ================= */}
-        <Timeline />
+        <section id="how-it-works" className="relative">
+          <Timeline />
+        </section>
 
         {/* ================= PREMIUM STUDENT PRICING ================= */}
-        <Pricing />
+        <section id="pricing" className="relative">
+          <Pricing />
+        </section>
 
         {/* ================= ABOUT & MISSION GRID ================= */}
         <About />
@@ -243,10 +246,7 @@ export default function Home() {
       </main>
 
       {/* 4. Minimal Luxury Footer */}
-      <Footer activeModal={activeModal} setActiveModal={setActiveModal} />
-
-      {/* 5. Interactive Cinematic Walkthrough Demo Modal */}
-      <DemoModal isOpen={activeModal === "demo"} onClose={() => setActiveModal(null)} />
+      <Footer />
 
     </div>
   );
