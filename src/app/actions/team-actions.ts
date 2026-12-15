@@ -44,15 +44,18 @@ export async function rotateInviteCodeIfExpired(workspace: Workspace): Promise<W
 
 /**
  * Fetch all workspaces where the user is an active member.
- * If none exist, auto-creates a default Main Studio Workspace to ensure instant system operations.
  */
 export async function fetchUserWorkspaces(_userId?: string) {
   try {
     const authUser = await requireAuthenticatedUser();
-    const candidateIds = await resolveCandidateUserIds(authUser);
 
+    // Workspace memberships are always created with the Firebase UID.
+    // Do NOT fall back to email-resolved ids here: a brand-new account that
+    // reuses an email (e.g. password signup while an older Google sign-in
+    // account exists) must start with an empty workspace list and create
+    // its own workspace instead of inheriting another account's workspaces.
     const memberships = await prisma.workspaceMember.findMany({
-      where: { userId: { in: candidateIds } },
+      where: { userId: authUser.uid },
       include: { workspace: true }
     });
 
