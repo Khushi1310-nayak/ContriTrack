@@ -16,14 +16,9 @@ import {
   CheckCircle2,
   Zap,
   Award,
+  Activity as ActivityIcon,
+  PieChart,
 } from "lucide-react";
-
-const statCards = [
-  { label: "Workspaces Created", value: "10K+", icon: Users, color: "text-[#F2C1A3]" },
-  { label: "Contribution Insights", value: "500K+", icon: TrendingUp, color: "text-[#F8CCAA]" },
-  { label: "GitHub Repos Synced", value: "50K+", icon: Github, color: "text-[#CD9FA0]" },
-  { label: "Reports Generated", value: "25K+", icon: FileText, color: "text-[#857C91]" },
-];
 
 const timelineSteps = [
   {
@@ -50,7 +45,7 @@ const timelineSteps = [
   {
     step: "04",
     title: "Professor & Admin Tools",
-    desc: "Adding faculty oversight dashboards, academic hubs, and certified contribution reports.",
+    desc: "Faculty oversight dashboards, academic hubs, and certified contribution reports.",
     icon: Shield,
     color: "border-[#857C91]/30 text-[#857C91]",
   },
@@ -97,6 +92,15 @@ const techStackRows = [
   ["Deploy", "Vercel", "Edge-optimized global distribution"],
 ];
 
+// How ContriTrack works - visual flow diagram steps
+const flowSteps = [
+  { num: "1", title: "Create Workspace", desc: "Invite teammates and set up your project space.", icon: Users, color: "text-[#F2C1A3]" },
+  { num: "2", title: "Connect GitHub", desc: "Sync commits, PRs, and activity automatically via OAuth.", icon: Github, color: "text-[#F8CCAA]" },
+  { num: "3", title: "Track Tasks", desc: "Kanban board with backlog, todo, in-progress, done states.", icon: ActivityIcon, color: "text-[#CD9FA0]" },
+  { num: "4", title: "Measure Contributions", desc: "Jain's Fairness Index calculates who contributed and how much.", icon: PieChart, color: "text-[#F2C1A3]" },
+  { num: "5", title: "Export Reports", desc: "Generate certified PDF reports with contribution proof for professors.", icon: FileText, color: "text-[#F8CCAA]" },
+];
+
 export default function AboutPage() {
   return (
     <main className="min-h-screen bg-[#11121b] text-white relative overflow-hidden">
@@ -108,10 +112,10 @@ export default function AboutPage() {
       <div className="relative z-10 max-w-7xl mx-auto px-6 py-20 md:py-32">
         {/* Hero Header */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-20"
+          transition={{ duration: 0.7 }}
+          className="text-center mb-24"
         >
           <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F2C1A3]/10 border border-[#F2C1A3]/20 text-[10px] font-medium text-[#F2C1A3] uppercase tracking-wider">
             <Sparkles size={14} className="mr-1" /> About ContriTrack
@@ -120,93 +124,85 @@ export default function AboutPage() {
             Built for <span className="text-[#F2C1A3] italic">Fair</span> Collaboration
           </h1>
           <p className="mt-6 max-w-2xl mx-auto text-[#857C91] text-lg leading-relaxed">
-            ContriTrack was created to fix one of the most frustrating parts of college life: group projects without accountability. We trace real effort so every teammate gets the credit they actually earned.
+            ContriTrack was created to fix group projects without accountability. We trace real effort so every teammate gets the credit they actually earned.
           </p>
         </motion.div>
 
-        {/* Stats Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.2 }}
-          className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-20"
-        >
-          {statCards.map((stat, i) => (
-            <motion.div
-              key={i}
-              whileHover={{ y: -5 }}
-              className="p-6 rounded-3xl border border-white/10 bg-[#0e1017]/90 backdrop-blur-xl flex flex-col gap-3"
-            >
-              <div className={`p-3 rounded-xl ${stat.color} bg-white/[0.02] flex items-center justify-center`}>
-                <stat.icon size={20} />
-              </div>
-              <div className="flex flex-col gap-1">
-                <span className="text-2xl font-light font-serif text-white">{stat.value}</span>
-                <span className="text-[10px] font-mono text-[#857C91] uppercase tracking-wider">{stat.label}</span>
-              </div>
-            </motion.div>
-          ))}
-        </motion.div>
-
-        {/* Mission Section */}
+        {/* How It Works - Visual Flow */}
         <section className="mb-24 relative">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-            className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center"
-          >
-            <div className="relative h-80 w-full">
-              <div className="absolute inset-0 rounded-3xl bg-white/[0.02] border border-white/5 blur-md" />
-              <div className="relative z-10 h-full flex flex-col justify-between p-6">
-                <div>
-                  <span className="text-[10px] font-mono uppercase tracking-widest text-[#F2C1A3]">Our Mission</span>
-                  <h3 className="mt-2 text-2xl font-light font-serif text-white leading-tight">
-                    Making group work <span className="text-[#F2C1A3] italic">fair again</span>
-                  </h3>
-                  <p className="mt-4 text-[#857C91] text-sm leading-relaxed">
-                    We believe academic collaboration should be transparent, evidence-based, and free from silent free-riding.
-                  </p>
+          <div className="text-center mb-16">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-[#F2C1A3]">How It Works</span>
+            <h2 className="text-3xl md:text-5xl font-light font-serif text-white tracking-tight">
+              From Idea to Verified Contribution
+            </h2>
+          </div>
+          <div className="relative w-full max-w-4xl mx-auto">
+            <div className="absolute inset-0 h-[2px] bg-gradient-to-r from-[#F2C1A3]/20 via-[#CD9FA0]/30 to-[#857C91]/10 rounded-full" />
+            {flowSteps.map((step, i) => (
+              <motion.div
+                key={step.num}
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.15, duration: 0.5 }}
+                className="relative z-10 mb-16 flex items-center gap-6 last:mb-0"
+              >
+                {/* Step Circle */}
+                <div className="relative w-14 h-14 rounded-full border-2 border-[#F2C1A3]/30 bg-[#11121b]/80 flex items-center justify-center text-[#F2C1A3] font-bold font-mono text-sm shadow-[0_0_20px_rgba(242,193,163,0.15)]">
+                  {step.num}
                 </div>
-                <div className="mt-6 flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-[#F2C1A3]/20 flex items-center justify-center text-[#F2C1A3]">
-                    <Zap size={16} />
-                  </div>
-                  <span className="text-white font-light text-sm">ContriTrack, est. 2026</span>
+                {/* Icon */}
+                <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5 flex items-center justify-center text-[16px] ${step.color} shadow-sm">
+                  <step.icon size={18} />
                 </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              {missionCards.map((card, i) => (
-                <motion.div
-                  key={i}
-                  whileHover={{ y: -5 }}
-                  className="p-5 rounded-2xl border border-white/10 bg-white/[0.02] flex flex-col gap-3"
-                >
-                  <div className={`p-2.5 rounded-xl ${card.glow} flex items-center justify-center`}>
-                    <card.icon size={16} className={card.color} />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <span className="text-white font-light text-sm">{card.title}</span>
-                    <span className="text-[#857C91] text-xs font-light leading-relaxed">{card.desc}</span>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          </motion.div>
+                {/* Content */}
+                <div className="flex flex-col gap-1">
+                  <span className="text-white font-light text-sm">{step.title}</span>
+                  <span className="text-[#857C91] text-xs font-light leading-relaxed">{step.desc}</span>
+                </div>
+              </motion.div>
+            ))}
+          </div>
         </section>
 
-        {/* Timeline Section */}
+        {/* Mission Grid */}
         <section className="mb-24 relative">
           <div className="text-center mb-12">
-            <span className="text-[10px] font-mono uppercase tracking-widest text-[#CD9FA0]">Our Journey</span>
+            <span className="text-[10px] font-mono uppercase tracking-widest text-[#CD9FA0]">Our Mission</span>
             <h2 className="text-3xl md:text-4xl font-light font-serif text-white tracking-tight">
-              From Idea to Platform
+              Principles We Build On
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {missionCards.map((card, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.1, duration: 0.4 }}
+                whileHover={{ y: -8 }}
+                className="p-6 rounded-3xl border border-white/10 bg-[#0e1017]/80 backdrop-blur-xl flex flex-col gap-3"
+              >
+                <div className={`p-2.5 rounded-xl ${card.glow} flex items-center justify-center`}>
+                  <card.icon size={16} className={card.color} />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-white font-light text-sm">{card.title}</span>
+                  <span className="text-[#857C91] text-xs font-light leading-relaxed">{card.desc}</span>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </section>
+
+        {/* Timeline */}
+        <section className="mb-24 relative">
+          <div className="text-center mb-12">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-[#857C91]">Our Journey</span>
+            <h2 className="text-3xl md:text-4xl font-light font-serif text-white tracking-tight">
+              Timeline
             </h2>
           </div>
           <div className="relative max-w-3xl mx-auto">
-            {/* Vertical line */}
             <div className="absolute left-[48px] top-0 bottom-[60px] w-[1.5px] bg-gradient-to-b from-[#F2C1A3]/30 via-[#CD9FA0]/30 to-transparent" />
             {timelineSteps.map((step, i) => (
               <motion.div
@@ -254,7 +250,7 @@ export default function AboutPage() {
                 {techStackRows.map((row, i) => (
                   <tr
                     key={i}
-                    className="border-b border-white/5 transition group"
+                    className="border-b border-white/5 hover:bg-white/[0.01] transition"
                   >
                     <td className="p-4 text-xs font-light text-[#857C91] font-mono">{row[0]}</td>
                     <td className="p-4 text-xs font-medium text-white">{row[1]}</td>
@@ -268,7 +264,7 @@ export default function AboutPage() {
 
         {/* CTA Section */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.4 }}
           className="relative rounded-3xl p-10 md:p-16 border border-[#F2C1A3]/20 bg-gradient-to-b from-[#F2C1A3]/5 to-[#11121b] shadow-[0_0_40px_rgba(242,193,163,0.06)]"
