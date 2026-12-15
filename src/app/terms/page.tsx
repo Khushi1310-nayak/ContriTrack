@@ -51,7 +51,7 @@ const termsItems = [
     badge: "99.9% Target Uptime",
     title: "6. Platform Infrastructure SLA & High Availability",
     content:
-      "ContriTrack targets 99.9% service availability across Next.js 15 App Router, Supabase PostgreSQL, and Firebase Auth infrastructure. Scheduled maintenance windows will be communicated via in-app notification banners during low-traffic university periods.",
+      "ContriTrack targets 99.9% service availability across Next.js 16 App Router, Supabase PostgreSQL, and Firebase Auth infrastructure. Scheduled maintenance windows will be communicated via in-app notification banners during low-traffic university periods.",
   },
 ];
 

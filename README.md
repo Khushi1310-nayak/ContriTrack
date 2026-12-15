@@ -1,10 +1,10 @@
 <div align="center">
 
-# 📊 ContriTrack
+# ContriTrack
 
 ### AI-Powered Academic Collaboration & Telemetry Platform
 
-*A modern, end-to-end platform engineered for students, developers, engineering teams, and university capstones to manage workspaces, track deliverables, analyze contribution fairness, and harness AI-powered collaboration insights.*
+*A full-stack platform for students, developers, engineering teams, and university capstones to manage workspaces, track deliverables, analyze contribution fairness, and harness AI-powered collaboration insights.*
 
 <br/>
 
@@ -20,33 +20,33 @@
 
 ---
 
-# 📖 Overview
+## Overview
 
-Collaboration in student project teams and engineering communities frequently faces uneven workload distribution, lack of visibility into individual contributions, and subjective grading. Traditional task managers track what is planned, but rarely quantify who actually built it.
+Collaboration in student project teams frequently faces uneven workload distribution, lack of visibility into individual contributions, and subjective grading. Traditional task managers track what is *planned* — ContriTrack quantifies who actually *built it*.
 
-**ContriTrack** is a full-stack **Academic Collaboration and Telemetry Platform** that solves these challenges.
-
-It combines dynamic multi-tenant workspace management, live GitHub commit telemetry, automated task sprints, real-time presence, and **OpenRouter-powered AI insights** with mathematical collaboration scoring (**Jain's Fairness Index**). ContriTrack transforms project coordination into an accountable, transparent, and intelligent productivity ecosystem.
+ContriTrack combines multi-tenant workspace management, live GitHub commit telemetry, task sprints, real-time presence, OpenRouter-powered AI insights, and mathematical fairness scoring (**Jain's Fairness Index**) into one accountable productivity ecosystem.
 
 ---
 
-# ✨ Core Features
+## Core Features
 
-- 🏢 **Multi-Tenant Workspaces:** Dynamic workspace creation, teammate role assignments, and 5-minute rolling cryptographic invite codes.
-- 📊 **Telemetry & Jain's Fairness Index:** Real-time analytics calculating commit shares, lines changed, deliverable velocity, and mathematical workload fairness.
-- 🤖 **AI Collaboration Intelligence:** OpenRouter-powered sprint analysis, burnout signals, team stress level monitoring, and automated sprint wrap-up summaries.
-- 🎓 **Academic Hubs Observatory (`/hubs`):** Dedicated university hubs (*Senior Capstone, Open-Source Innovation, AI Research Labs, Hackathon Sprints, and Faculty Oversight*) with milestone progress and cross-project leaderboards.
-- 🔑 **Developer REST API & Interactive Sandbox (`/docs`):** Complete REST API with `ct_live_...` Bearer token authentication (SHA-256 hashed), scoped permissions, rate limiting, and an in-browser live testing playground.
-- 📋 **Kanban Sprint Board:** Full deliverable lifecycle tracking (`backlog`, `todo`, `in_progress`, `completed`), assignee management, activity timelines, and `@mentions`.
-- 📬 **Live Notification Center, Web Push & SMTP Alerts:** In-app inbox with 10-second silent polling, unread badges, audio chimes, threaded replies, Service Worker `push` notifications (`public/sw.js`), and automated Nodemailer email notifications.
-- 📅 **Meetings Tracker:** Video meeting scheduling, attendance auditing, and action-item coordination.
-- 🎯 **Recruitment & Applicant Tracking (ATS):** Public career application portal (`/careers`), private resume storage gated behind `/api/recruitment/resume`, and admin-authenticated candidate management (`/admin/careers`).
-- 🛡️ **Admin Governance & Forensic Data Erasure:** Server-authenticated administrator portal (`/admin/users`) with 20-table forensic cascade deletion and Firebase Auth synchronization.
-- 💾 **Settings Vault & GDPR Backups:** AES-256-CBC encrypted full-workspace JSON snapshot archives with one-click decrypted download, `/verify/:id` report certificate verification, and account recovery grace periods.
+| Feature | What it does |
+| --- | --- |
+| **Multi-tenant workspaces** | Workspace creation, role assignments (Owner, Maintainer, Contributor, Guest), 5-minute rolling invite codes |
+| **Telemetry & fairness index** | Commit shares, lines changed, deliverable velocity, and Jain's Fairness Index scoring |
+| **AI collaboration intelligence** | OpenRouter-powered sprint analysis, burnout signals, stress monitoring, sprint wrap-ups |
+| **Academic Hubs Observatory** (`/hubs`) | Five university hub categories with milestone progress and cross-project leaderboards |
+| **Developer REST API & Sandbox** (`/docs`) | `ct_live_...` Bearer tokens (SHA-256 hashed), scoped permissions, rate limiting, in-browser playground |
+| **Kanban sprint board** | Deliverable lifecycle (`backlog`, `todo`, `in_progress`, `completed`), assignees, activity timelines, `@mentions` |
+| **Notifications, push & email** | In-app inbox with polling, unread badges, threaded replies, Service Worker push, Nodemailer SMTP alerts |
+| **Meetings tracker** | Meeting scheduling, attendance auditing, action-item coordination |
+| **Recruitment portal & ATS** | Owner-private careers portal (`/careers`), resume storage, admin candidate pipeline (`/admin/careers`) |
+| **Admin governance** | Server-authenticated admin console (`/admin/users`) with forensic cascade deletion and Firebase sync |
+| **Settings vault & GDPR backups** | AES-256-CBC encrypted workspace snapshots, one-click download, `/verify/:id` certificates, recovery grace periods |
 
 ---
 
-# 🏗 System Architecture
+## System Architecture
 
 ```mermaid
 graph TD
@@ -62,7 +62,7 @@ graph TD
         Prisma["Prisma ORM Layer"]
         Postgres["PostgreSQL Database (Supabase)"]
     end
-    
+
     subgraph ExternalServices ["Integrated Cloud Ecosystem"]
         OpenRouter["OpenRouter AI Engine"]
         GitHub["GitHub REST API (Octokit)"]
@@ -74,10 +74,10 @@ graph TD
     Client -- "React Server Components / __session JWT" --> AppServer
     Client -- "Bearer Auth (ct_live_...)" --> RestAPI
     Client -- "Auth State & ID Token" --> FirebaseAuth
-    
+
     AppServer -- "Data Mutations & Queries" --> Prisma
     Prisma <-->|"Connection Pool"| Postgres
-    
+
     ServerActions -- "AI Prompts & Telemetry" --> OpenRouter
     CronWorkers -- "Commit Sync" --> GitHub
     ServerActions -- "Alerts & Invites" --> SMTP
@@ -86,53 +86,7 @@ graph TD
 
 ---
 
-# 💻 System Modules
-
-## 🏢 Workspace Management
-
-Create and orchestrate multi-user workspaces with dynamic permission tiers (Owner, Lead Maintainer, Contributor, Guest) and 5-minute rolling invite codes.
-
-## 📊 Telemetry & Fairness Dashboard
-
-Monitor team performance through real-time commit distribution, lines of code added/deleted, deliverable resolution rates, and mathematical fairness scoring via **Jain's Fairness Index**.
-
-## 🤖 AI Insights & Burnout Telemetry
-
-Powered by the **OpenRouter API** to detect collaboration imbalances, late-night overtime patterns, missed milestone risks, and deliver actionable recommendations to maintain high team morale.
-
-## 🎓 Academic Hubs Observatory (`/hubs`)
-
-Connect student workspaces to university faculty hubs:
-
-- **Senior Capstone & Thesis Observatory** (`/hubs/capstone`)
-- **Open-Source University Innovation Hub** (`/hubs/open-source`)
-- **AI & Data Science Research Lab Hub** (`/hubs/ai-research`)
-- **Competitive Hackathon & Build Sprint Hub** (`/hubs/hackathon`)
-- **Departmental Faculty & Grading Oversight Hub** (`/hubs/faculty-oversight`)
-
-## 🔑 Developer REST API & Sandbox (`/docs`)
-
-Expose ContriTrack workspaces to scripts, CI/CD pipelines, Discord bots, and external LMS integrations via secure `ct_live_...` Bearer tokens. Includes an in-browser interactive API playground to execute live queries.
-
-## 📋 Kanban Sprint Deliverables
-
-Organize sprint deliverables across Backlog, Todo, In-Progress, and Completed states. Features assignee workload balancing, due-date flags, and activity audit trails.
-
-## 📬 Notification Center & Interactive Threaded Replies
-
-Real-time 10-second polling notification panel with unread counters, audio chimes, priority filtering, and direct threaded replies saved into the database.
-
-## 🎯 Recruitment Center & ATS (`/careers` & `/admin/careers`)
-
-Public applicant submission portal with resume uploads, skills evaluation, and an admin ATS dashboard for candidate lifecycle tracking.
-
-## 🔒 Application Security & GDPR Data Vault
-
-Server-side Firebase ID token verification (`__session` HttpOnly cookie + Admin SDK `verifyIdToken`), workspace-scoped Prisma access checks, HMAC-signed GitHub OAuth state and `X-Hub-Signature-256` webhook verification, private resume storage (`/api/recruitment/resume`), fail-closed `ENCRYPTION_KEY` / `CRON_SECRET` enforcement, one-click encrypted JSON backup export, `/verify/:id` report verification, and 20-table cascade deletion.
-
----
-
-# 🛠 Tech Stack
+## Tech Stack
 
 | Category | Technology |
 | --- | --- |
@@ -143,160 +97,125 @@ Server-side Firebase ID token verification (`__session` HttpOnly cookie + Admin 
 | **Authentication** | Firebase Authentication & Firebase Admin SDK |
 | **AI Systems** | OpenRouter API |
 | **Email & Alerts** | Nodemailer (SMTP) |
-| **Developer API** | Next.js REST Route Handlers, SHA-256 Key Hashing, In-Memory Rate Limiting |
+| **Developer API** | Next.js REST Route Handlers, SHA-256 key hashing, in-memory rate limiting |
 | **Monitoring & Telemetry** | Sentry, Playwright |
 | **Deployment** | Vercel |
 
 ---
 
-# 🧪 Testing
+## Developer REST API
 
-ContriTrack uses **Playwright** for end-to-end testing across Chromium and Firefox. Tests run against the live production site (`https://contri-track.vercel.app`) and are executed on every push/PR via GitHub Actions.
+All endpoints require `Authorization: Bearer ct_live_...`. Keys can be created with or without a workspace; endpoints marked *workspace* require an active workspace binding.
 
-## Running Tests Locally
+| Endpoint | Method | Workspace | Description |
+| :--- | :---: | :---: | :--- |
+| `/api/developer/workspaces` | `GET` | Required | Workspace details, member roles, fairness index |
+| `/api/developer/tasks` | `GET` / `POST` | Required | Query active Kanban tasks or create deliverables |
+| `/api/developer/analytics` | `GET` | Required | Commit velocity, lines changed, collaboration scores |
+| `/api/developer/meetings` | `GET` / `POST` | Required | Fetch scheduled syncs or register meetings |
+| `/api/developer/reports/export-csv` | `GET` | Required | CSV grading export for Canvas / Blackboard / Excel |
+| `/api/developer/members/presence` | `GET` | Required | Active tasks and member presence |
+| `/api/developer/standups` | `GET` / `POST` | Required | Standup feed or submit updates from Slack/Discord |
+| `/api/developer/hubs` | `GET` | Optional | List all academic hubs and cross-project stats |
+| `/api/developer/hubs/:slug` | `GET` | Optional | Specific hub details and linked projects |
+| `/api/developer/ai/insights` | `GET` | Optional | AI workload analysis and burnout signals |
+| `/api/developer/ai/sprint-summary` | `POST` | Optional | On-demand AI sprint wrap-up |
+| `/api/developer/reports/generate-pdf` | `POST` | Optional | Certified contribution PDF certificate |
+| `/api/developer/ci/build-event` | `POST` | Optional | Ingest builds from GitLab CI / Jenkins / CircleCI |
+| `/api/developer/webhooks` | `GET` / `POST` | Optional | List event streams or register subscriptions |
 
-```bash
-# Install Playwright browsers (one-time)
-npx playwright install chromium firefox
-
-# Run all tests
-npx playwright test
-
-# Run against localhost (requires `npm run dev` running on :3000)
-PLAYWRIGHT_BASE_URL=http://localhost:3000 npx playwright test
-
-# Run with UI mode
-npx playwright test --ui
-```
-
-## CI
-
-GitHub Actions (`.github/workflows/playwright.yml`):
-1. Checks out the repo
-2. Installs dependencies (`npm ci`)
-3. Installs Playwright browsers (`npx playwright install chromium firefox`)
-4. Generates Prisma client (`npx prisma generate`)
-5. Runs `npx playwright test`
-6. Uploads traces, screenshots, and videos on failure
-
-## What's Tested
-
-| Area | Spec |
-|------|------|
-| Authentication | `/auth` page renders, no crashes, signup mode accessible |
-| Console errors | Zero page errors on `/` and `/auth` (benign ServiceWorker update noise is filtered) |
-| API health | Homepage, auth, manifest, favicon return 200; no 404s on main routes |
-| Homepage | Hero content, CTA buttons, trust badges, footer, no page errors |
-| Dashboard | Route responds without server error, body renders without crashing |
-| Performance | Homepage, auth, dashboard load within 5 seconds |
-| Responsive | Mobile (375×812), Tablet (768×1024), Desktop (1440×900) |
-| SEO | Meta description, OG tags, exactly one `<h1>`, manifest link |
+Rate limit: **60 requests per minute per key**. Tokens are hashed with SHA-256 before storage.
 
 ---
 
-# 🔌 Developer REST API Reference
-
-All REST endpoints require the `Authorization: Bearer ct_live_...` header.
-
-| Endpoint | Method | Description |
-| :--- | :---: | :--- |
-| `/api/developer/workspaces` | `GET` | Retrieve workspace details, member roles, and fairness index. |
-| `/api/developer/tasks` | `GET` / `POST` | Query active Kanban tasks or create new deliverables. |
-| `/api/developer/analytics` | `GET` | Fetch raw commit velocity, lines changed, and collaboration scores. |
-| `/api/developer/meetings` | `GET` / `POST` | Fetch scheduled syncs or register retro meetings. |
-| `/api/developer/ai/insights` | `GET` | Retrieve AI workload analysis and burnout signals. |
-| `/api/developer/ai/sprint-summary` | `POST` | Generate on-demand AI sprint wrap-up reports. |
-| `/api/developer/reports/export-csv` | `GET` | Download formatted CSV grading export for Canvas LMS / Blackboard / Excel. |
-| `/api/developer/reports/generate-pdf` | `POST` | Generate a certified contribution PDF certificate. |
-| `/api/developer/hubs` | `GET` | List all 5 academic hubs and cross-project statistics. |
-| `/api/developer/hubs/:slug` | `GET` | Retrieve specific academic hub details and linked projects. |
-| `/api/developer/members/presence` | `GET` | Fetch real-time active tasks and member presence. |
-| `/api/developer/standups` | `GET` / `POST` | Query standup activity feeds or submit daily updates from Slack/Discord bots. |
-| `/api/developer/ci/build-event` | `POST` | Ingest build statuses and test coverage from GitLab CI / Jenkins / CircleCI. |
-| `/api/developer/webhooks` | `GET` / `POST` | List supported event streams or register webhook subscriptions. |
-
----
-
-## Workspace Plans & Institution Beta
+## Plans & Institution Beta
 
 > **Beta pricing only:** Team and Institution plans require administrator approval. No payment is collected yet.
 
-| Plan | Members per workspace | AI generations / semester | Analytics history | Beta price |
+| Plan | Members / workspace | AI generations / semester | Analytics history | Beta price |
 | --- | ---: | ---: | ---: | ---: |
 | Free | 1–3 | 5 | 30 days | $0 |
 | Team | 4–6 | 30 | 180 days | $5 / workspace / semester |
 | Institution | Up to 100 | 100 | 365 days | $15 / workspace / semester |
 
-- **Free:** Tasks, collaboration, basic GitHub sync and contribution metrics. Privacy, export, and account deletion stay available on every plan.
-- **Team:** Longer analytics history, reports, developer API keys, and webhooks.
-- **Institution:** Verified academic hubs, faculty roles, scoped reports, linked-workspace roster sync, and hub audit events.
+| Plan | Includes |
+| --- | --- |
+| Free | Tasks, collaboration, basic GitHub sync, contribution metrics. Privacy, export, and account deletion on every plan. |
+| Team | Longer analytics history, reports, developer API keys, webhooks |
+| Institution | Verified academic hubs, faculty roles, scoped reports, roster sync, hub audit events |
 
-### Access and safeguards
+**Safeguards**
 
-- Owners request Team or Institution access; an administrator approves a six-month entitlement. No checkout or subscription billing is configured.
-- `src/lib/workspace-plans.ts` defines limits; Prisma stores entitlements and per-semester `WorkspaceAIUsage`. The server enforces member, API/webhook, AI, and analytics-history limits.
-- Successful AI generations count toward the workspace allowance; provider failures do not. The UI distinguishes quota, provider, and platform-budget errors and labels rule-based fallback results.
-- **Generate AI insight** sends collaborator names and workload, task, meeting, and repository signals to OpenRouter. The free model reserves no dollar spend. The monthly platform cap defaults to USD 5 (`OPENROUTER_MONTHLY_BUDGET_USD`); non-free model reservations use `OPENROUTER_ESTIMATED_COST_PER_GENERATION_USD`.
+- Owners request access; an administrator approves a six-month entitlement. No checkout is configured.
+- `src/lib/workspace-plans.ts` defines limits; the server enforces member, API/webhook, AI, and analytics-history limits.
+- AI generations count toward the allowance only on success; provider failures do not. Free models reserve no dollar spend.
+- Monthly platform cap defaults to USD 5 (`OPENROUTER_MONTHLY_BUDGET_USD`).
 
-### Institution hubs
+**Institution hubs**
 
-Approved Institution workspaces provision real category hubs. Linked workspace, task, repository, and contribution data power the views and scoped faculty reports. Hub administrators manage student, faculty, mentor, and administrator roles; roster sync reads linked workspace memberships, and changes are audited. Student access stays within linked workspace data. SSO and bulk CSV/SCIM imports are not available.
+Approved Institution workspaces provision real category hubs: capstone, open source, AI research, hackathon, and faculty oversight. Hub administrators manage student, faculty, mentor, and administrator roles; roster sync reads linked workspace memberships and changes are audited. SSO and bulk CSV/SCIM imports are not available.
 
-### Schema and versions
+**Schema & versions**
 
-`prisma/schema.prisma` is the schema source of truth; use `npx prisma db push` to synchronize it. Plan, usage, hub-verification, and audit tables are present in the connected Supabase database with RLS enabled. Lockfile versions: Next.js 16.2.6, React 19.2.4, and Prisma 6.19.3.
-
----
-# 📸 Screenshots
-
-## 🏠 Overview Dashboard Screenshot
-
-![Overview Dashboard](https://github.com/user-attachments/assets/a379be3d-13cf-4934-8983-5eceb066a2ea)
-
-## 📊 Analytics Dashboard Screenshot
-
-![Analytics Dashboard](https://github.com/user-attachments/assets/36eb3b2d-91a9-423b-b688-fa74ef92ef95)
-
-## 🤖 AI Insights Screenshot
-
-![AI Insights](https://github.com/user-attachments/assets/1d1b8eba-49e1-4297-a3a7-40e9457ddbfe)
-
-## 👥 Teams Management Screenshot
-
-![Teams Management](https://github.com/user-attachments/assets/bd76693a-a9e7-438b-8caa-fc77a839a205)
-
-## 📅 Meetings Workspace Screenshot
-
-![Meetings Workspace](https://github.com/user-attachments/assets/15a7e3ae-e8bf-4cbb-99b9-66c8c1827ba1)
-
-## ⚙️ Settings & Security Screenshot
-
-![Settings and Security](https://github.com/user-attachments/assets/128c1408-f397-42d8-9068-2809f5bfc30f)
-
-## 🧠 GitHub Purging & Telemetry Screenshot
-
-![GitHub Telemetry](https://github.com/user-attachments/assets/058d5b50-2da8-43da-8439-cc888471568e)
+`prisma/schema.prisma` is the source of truth; use `npx prisma db push` to synchronize. Lockfile versions: Next.js 16.2.6, React 19.2.4, Prisma 6.19.3.
 
 ---
 
-# 🚀 Getting Started
+## Testing
 
-## 1. Clone the Repository
+Playwright end-to-end tests run on Chromium and Firefox via GitHub Actions (`.github/workflows/playwright.yml`).
+
+```bash
+npx playwright install chromium firefox   # one-time browser install
+npx playwright test                       # run all tests
+PLAYWRIGHT_BASE_URL=http://localhost:3000 npx playwright test   # against local dev server
+```
+
+| Area | Coverage |
+| --- | --- |
+| Authentication | `/auth` renders, no crashes, signup mode accessible |
+| Console errors | Zero page errors on `/` and `/auth` (benign ServiceWorker noise filtered) |
+| API health | Homepage, auth, manifest, favicon return 200; no 404s on main routes |
+| Homepage | Hero content, CTA buttons, trust badges, footer |
+| Dashboard | Route responds without server error, body renders |
+| Performance | Homepage, auth, dashboard load within 5 seconds |
+| Responsive | Mobile (375×812), Tablet (768×1024), Desktop (1440×900) |
+| SEO | Meta description, OG tags, single `<h1>`, manifest link |
+
+---
+
+## Screenshots
+
+| View | Preview |
+| --- | --- |
+| Overview dashboard | ![Overview Dashboard](https://github.com/user-attachments/assets/a379be3d-13cf-4934-8983-5eceb066a2ea) |
+| Analytics dashboard | ![Analytics Dashboard](https://github.com/user-attachments/assets/36eb3b2d-91a9-423b-b688-fa74ef92ef95) |
+| AI insights | ![AI Insights](https://github.com/user-attachments/assets/1d1b8eba-49e1-4297-a3a7-40e9457ddbfe) |
+| Teams management | ![Teams Management](https://github.com/user-attachments/assets/bd76693a-a9e7-438b-8caa-fc77a839a205) |
+| Meetings workspace | ![Meetings Workspace](https://github.com/user-attachments/assets/15a7e3ae-e8bf-4cbb-99b9-66c8c1827ba1) |
+| Settings & security | ![Settings and Security](https://github.com/user-attachments/assets/128c1408-f397-42d8-9068-2809f5bfc30f) |
+| GitHub telemetry | ![GitHub Telemetry](https://github.com/user-attachments/assets/058d5b50-2da8-43da-8439-cc888471568e) |
+
+---
+
+## Getting Started
+
+### 1. Clone
 
 ```bash
 git clone https://github.com/Khushi1310-nayak/ContriTrack.git
 cd ContriTrack
 ```
 
-## 2. Install Dependencies
+### 2. Install
 
 ```bash
 npm install
 ```
 
-## 3. Configure Environment Variables
+### 3. Environment
 
-Create a `.env.local` or `.env` file in the root directory:
+Create `.env.local` (or `.env`) in the project root. See `.env.example` for the full list.
 
 ```env
 # DATABASE (SUPABASE POSTGRESQL & PRISMA)
@@ -332,13 +251,13 @@ OPENROUTER_API_KEY=
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
 
-# SMTP / EMAIL SYSTEM (NODEMAILER)
+# SMTP / EMAIL (NODEMAILER)
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
-SMTP_USER=your-email@gmail.com
-SMTP_PASS=your-16-char-app-password
-SMTP_FROM=ContriTrack <your-email@gmail.com>
-FEEDBACK_INBOX=your-email@gmail.com
+SMTP_USER=
+SMTP_PASS=
+SMTP_FROM=
+FEEDBACK_INBOX=
 
 # SENTRY MONITORING
 NEXT_PUBLIC_SENTRY_DSN=
@@ -356,61 +275,58 @@ ENCRYPTION_KEY=
 CRON_SECRET=
 ```
 
-### 💡 Key Generation Helpers
+**Key generation**
 
-- **VAPID Keys:** Run `npx web-push generate-vapid-keys` in the terminal.
-- **Encryption Key (`ENCRYPTION_KEY`):** Run `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
-- **Prisma Schema Sync:** Run `npx prisma db push` to synchronize all tables to your PostgreSQL instance.
+| Secret | Command |
+| --- | --- |
+| VAPID keys | `npx web-push generate-vapid-keys` |
+| `ENCRYPTION_KEY` | `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+| Prisma schema sync | `npx prisma db push` |
 
-## 4. Run Development Server
+### 4. Run
 
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Open [http://localhost:3000](http://localhost:3000).
 
 ---
 
-# 🔮 Future Roadmap
+## Roadmap
 
-- 📱 **Mobile Application Companion:** Native iOS and Android apps with offline task syncing.
-- 🎓 **Canvas & Blackboard LMS LTI 1.3:** Direct gradebook synchronization for university capstone courses.
-- 📹 **Integrated WebRTC Video Channels:** In-app real-time screen sharing and video breakout rooms.
-- 🌐 **Multi-Language Internationalization (i18n):** Global localization for developer teams worldwide.
-
----
-
-# 🤝 Contributing
-
-Contributions are welcome! Fork the repository, create a feature branch, and submit a pull request.
+- Mobile companion app (iOS/Android) with offline task syncing
+- Canvas & Blackboard LMS LTI 1.3 gradebook sync
+- Integrated WebRTC video channels
+- Multi-language internationalization (i18n)
 
 ---
 
-# 📄 License
+## Contributing
 
-This project is licensed under the MIT License.
+Contributions are welcome. Fork the repository, create a feature branch, and submit a pull request.
 
 ---
 
-# 👩💻 Author
+## License
 
-## **Manisa Nayak**
+MIT License.
 
-🎓 Student | Full-Stack Developer | AI Product Builder
+---
 
-Passionately building scalable full-stack applications, intelligent telemetry systems, and delightful developer experiences.
+## Author
 
-### Connect with Me
+**Manisa Nayak** — Student · Full-Stack Developer · AI Product Builder
 
-- **GitHub:** [@Khushi1310-nayak](https://github.com/Khushi1310-nayak)
-- **LinkedIn:** [Manisa Nayak](https://www.linkedin.com/in/manisa-nayak-185bb5378/)
+| Platform | Link |
+| --- | --- |
+| GitHub | [@Khushi1310-nayak](https://github.com/Khushi1310-nayak) |
+| LinkedIn | [Manisa Nayak](https://www.linkedin.com/in/manisa-nayak-185bb5378/) |
 
 ---
 
 <div align="center">
-<br/>
 
-⭐ If you found ContriTrack interesting or useful, please consider giving it a **Star** on GitHub!
+If you found ContriTrack interesting or useful, please consider giving it a **Star** on GitHub.
 
 </div>

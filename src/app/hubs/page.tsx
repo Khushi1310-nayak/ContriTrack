@@ -84,7 +84,6 @@ export default function HubsDirectoryPage() {
           <nav className="hidden md:flex items-center gap-6 text-[11px] font-mono uppercase tracking-widest text-white/50">
             <Link href="/dashboard" className="hover:text-white transition">Dashboard</Link>
             <Link href="/docs" className="hover:text-white transition">Developer Docs</Link>
-            <Link href="/careers" className="hover:text-white transition">Careers</Link>
             <span className="text-[#F2C1A3]">Academic Hubs</span>
           </nav>
         </div>
