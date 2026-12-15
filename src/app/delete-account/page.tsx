@@ -1,13 +1,9 @@
-import type { Metadata } from "next";
+"use client";
+
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowLeft, ArrowUpRight, Mail } from "lucide-react";
 import { LegalEntrance, LegalReveal } from "@/components/LegalMotion";
-
-export const metadata: Metadata = {
-  title: "Request Account Deletion | ContriTrack",
-  description: "Request deletion of your ContriTrack account and associated data.",
-};
 
 const deletionEmail = "khushinayak127@gmail.com";
 const deletionSubject = encodeURIComponent("ContriTrack account deletion request");

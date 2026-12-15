@@ -1,6 +1,5 @@
 "use client";
 
-import type { Metadata } from "next";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -18,11 +17,6 @@ import {
   Zap,
   Award,
 } from "lucide-react";
-
-export const metadata: Metadata = {
-  title: "About Us | ContriTrack",
-  description: "The story behind ContriTrack — academic collaboration, contribution telemetry, and fairness for student teams.",
-};
 
 const statCards = [
   { label: "Workspaces Created", value: "10K+", icon: Users, color: "text-[#F2C1A3]" },

@@ -1,13 +1,9 @@
-import type { Metadata } from "next";
+"use client";
+
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { LegalEntrance, LegalReveal } from "@/components/LegalMotion";
-
-export const metadata: Metadata = {
-  title: "Privacy Policy | ContriTrack",
-  description: "How ContriTrack handles account, workspace, and integration data.",
-};
 
 const sections = [
   {

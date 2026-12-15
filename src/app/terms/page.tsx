@@ -1,12 +1,8 @@
-import type { Metadata } from "next";
+"use client";
+
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowUpRight, ChevronDown, ShieldCheck, Sparkles, CheckCircle2 } from "lucide-react";
-
-export const metadata: Metadata = {
-  title: "Terms of Service | ContriTrack",
-  description: "Platform governance, usage terms, and rules for ContriTrack.",
-};
 
 const termsItems = [
   {
