@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   ArrowRight,
   Sparkles,
@@ -13,41 +13,167 @@ import {
   Layers,
   FileText,
   Github,
-  CheckCircle2,
   Zap,
   Award,
-  Activity as ActivityIcon,
-  PieChart,
+  Activity,
+  Calendar,
+  Key,
+  Database,
+  Cloud,
+  Cpu,
+  Lock,
+  GraduationCap,
+  BrainCircuit,
+  CheckCircle2,
+  Building2,
+  Bell,
+  Trophy,
 } from "lucide-react";
 
-const timelineSteps = [
+const reveal = {
+  initial: { opacity: 0, y: 24 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, margin: "-80px" },
+};
+
+/* ---------------------------------------------------------------- */
+/*  README-sourced content: real capabilities, no invented numbers  */
+/* ---------------------------------------------------------------- */
+
+const coreFeatures = [
   {
-    step: "01",
-    title: "Problem Identified",
-    desc: "Group projects suffer from unequal work distribution and zero visibility into real contributions.",
-    icon: Clock,
-    color: "border-[#F2C1A3]/30 text-[#F2C1A3]",
+    icon: Building2,
+    title: "Multi-Tenant Workspaces",
+    desc: "Dynamic workspace creation, teammate role assignments (Owner, Maintainer, Contributor, Guest), and 5-minute rolling cryptographic invite codes.",
   },
   {
-    step: "02",
-    title: "Telemetry Engine Built",
-    desc: "Real GitHub sync, Kanban tracking, and Jain's Fairness Index to measure effort objectively.",
+    icon: TrendingUp,
+    title: "Telemetry & Jain's Fairness Index",
+    desc: "Real-time analytics calculating commit shares, lines changed, deliverable velocity, and mathematical workload fairness.",
+  },
+  {
+    icon: BrainCircuit,
+    title: "AI Collaboration Intelligence",
+    desc: "OpenRouter-powered sprint analysis, burnout signals, team stress monitoring, and automated sprint wrap-up summaries.",
+  },
+  {
+    icon: GraduationCap,
+    title: "Academic Hubs Observatory",
+    desc: "University hubs for Senior Capstone, Open-Source Innovation, AI Research Labs, Hackathon Sprints, and Faculty Oversight with cross-project leaderboards.",
+  },
+  {
+    icon: Key,
+    title: "Developer REST API & Sandbox",
+    desc: "Complete REST API with ct_live_ Bearer tokens (SHA-256 hashed), scoped permissions, rate limiting, and an in-browser live testing playground.",
+  },
+  {
+    icon: Layers,
+    title: "Kanban Sprint Board",
+    desc: "Full deliverable lifecycle tracking across backlog, todo, in-progress and completed states, with assignee management, activity timelines, and @mentions.",
+  },
+  {
+    icon: Bell,
+    title: "Notifications, Web Push & SMTP",
+    desc: "In-app inbox with silent polling, unread badges, threaded replies, Service Worker push notifications, and automated Nodemailer email alerts.",
+  },
+  {
+    icon: Calendar,
+    title: "Meetings Tracker",
+    desc: "Video meeting scheduling, attendance auditing, and action-item coordination across your team.",
+  },
+  {
+    icon: Trophy,
+    title: "Recruitment & ATS",
+    desc: "Public career portal, private resume storage, and admin-authenticated candidate management pipeline.",
+  },
+  {
+    icon: Lock,
+    title: "Settings Vault & GDPR Backups",
+    desc: "AES-256-CBC encrypted workspace snapshot archives with one-click decrypted download, report certificate verification, and account recovery windows.",
+  },
+];
+
+const fairnessPoints = [
+  { label: "Commit shares", detail: "Who pushed how much code" },
+  { label: "Lines changed", detail: "Additions and deletions per member" },
+  { label: "Deliverable velocity", detail: "Tasks resolved over time" },
+  { label: "Fairness score", detail: "Jain's Index: 1 = perfectly balanced" },
+];
+
+const architectureLayers = [
+  {
+    title: "Client",
+    subtitle: "Next.js 16 App Router",
+    items: ["React Server Components", "__session JWT cookie", "Bearer ct_live_ tokens"],
+    color: "border-[#F2C1A3]/30",
+    dot: "bg-[#F2C1A3]",
+  },
+  {
+    title: "Application",
+    subtitle: "Next.js Full-Stack",
+    items: ["Server Actions", "Developer REST API", "Background crons"],
+    color: "border-[#F8CCAA]/30",
+    dot: "bg-[#F8CCAA]",
+  },
+  {
+    title: "Data Layer",
+    subtitle: "Prisma + PostgreSQL",
+    items: ["Prisma ORM", "Supabase Postgres", "Row-Level Security"],
+    color: "border-[#CD9FA0]/30",
+    dot: "bg-[#CD9FA0]",
+  },
+  {
+    title: "Integrations",
+    subtitle: "Cloud Ecosystem",
+    items: ["OpenRouter AI", "GitHub (Octokit)", "Firebase Auth", "Sentry"],
+    color: "border-[#857C91]/30",
+    dot: "bg-[#857C91]",
+  },
+];
+
+const hubs = [
+  "Senior Capstone & Thesis Observatory",
+  "Open-Source University Innovation Hub",
+  "AI & Data Science Research Lab Hub",
+  "Competitive Hackathon & Build Sprint Hub",
+  "Departmental Faculty & Grading Oversight Hub",
+];
+
+const flowSteps = [
+  {
+    num: 1,
+    title: "Create Workspace",
+    desc: "Invite teammates, assign roles, and share a rolling invite code.",
+    icon: Users,
+    accent: "text-[#F2C1A3]",
+  },
+  {
+    num: 2,
+    title: "Connect GitHub",
+    desc: "Authorize repositories via OAuth and pull real commit telemetry.",
     icon: Github,
-    color: "border-[#F8CCAA]/30 text-[#F8CCAA]",
+    accent: "text-[#F8CCAA]",
   },
   {
-    step: "03",
-    title: "Launched for Students",
-    desc: "ContriTrack goes live — helping college teams bring transparency and fairness to collaboration.",
-    icon: Sparkles,
-    color: "border-[#CD9FA0]/30 text-[#CD9FA0]",
+    num: 3,
+    title: "Plan & Assign Tasks",
+    desc: "Move deliverables across Kanban columns with owners and deadlines.",
+    icon: Layers,
+    accent: "text-[#CD9FA0]",
   },
   {
-    step: "04",
-    title: "Professor & Admin Tools",
-    desc: "Faculty oversight dashboards, academic hubs, and certified contribution reports.",
-    icon: Shield,
-    color: "border-[#857C91]/30 text-[#857C91]",
+    num: 4,
+    title: "Measure Fairness",
+    desc: "Jain's Fairness Index turns raw activity into a balanced workload score.",
+    icon: Activity,
+    accent: "text-[#F2C1A3]",
+  },
+  {
+    num: 5,
+    title: "Export Proof",
+    desc: "Generate professor-ready PDF and CSV reports backed by evidence.",
+    icon: FileText,
+    accent: "text-[#F8CCAA]",
   },
 ];
 
@@ -55,62 +181,55 @@ const missionCards = [
   {
     icon: Eye,
     title: "Transparency",
-    desc: "Complete visibility for everyone. Every sync, task transition, and checkmark is logged and open to review.",
+    desc: "Every sync, task transition, and meeting is logged and open to team review.",
     color: "text-[#F2C1A3]",
-    glow: "bg-[#F2C1A3]/20",
+    glow: "bg-[#F2C1A3]/10",
   },
   {
     icon: Shield,
     title: "Accountability",
-    desc: "Define roles, own tasks. Deep GitHub sync tracks real pacing so credits mirror real contributions.",
+    desc: "Roles and tasks are owned. GitHub sync keeps credits honest.",
     color: "text-[#F8CCAA]",
-    glow: "bg-[#F8CCAA]/20",
+    glow: "bg-[#F8CCAA]/10",
   },
   {
     icon: Users,
     title: "Collaboration",
-    desc: "Break unequal work silos. Responsive Kanban columns and shared workspaces simplify teamwork.",
+    desc: "Shared workspaces and Kanban columns break unequal work silos.",
     color: "text-[#CD9FA0]",
-    glow: "bg-[#CD9FA0]/20",
+    glow: "bg-[#CD9FA0]/10",
   },
   {
     icon: Award,
     title: "Academic Integrity",
-    desc: "Evidence-backed contribution reports professors can trust — no guessing who did what.",
+    desc: "Evidence-backed reports professors can actually trust.",
     color: "text-[#F2C1A3]",
-    glow: "bg-[#F2C1A3]/20",
+    glow: "bg-[#F2C1A3]/10",
   },
 ];
 
-const techStackRows = [
-  ["Framework", "Next.js 15 App Router", "Server Components & Server Actions"],
+const techStackRows: Array<[string, string, string]> = [
+  ["Framework", "Next.js 16 (App Router)", "Server Components & Server Actions"],
   ["Language", "TypeScript (Strict Mode)", "Type-safe full-stack development"],
-  ["Database", "PostgreSQL (Supabase)", "Prisma ORM with Row-Level Security"],
-  ["Auth", "Firebase Auth", "Secure session management with JWT"],
-  ["Styling", "Tailwind CSS v4", "Utility-first design system"],
-  ["Animation", "Framer Motion", "Cinematic transitions and micro-interactions"],
-  ["Deploy", "Vercel", "Edge-optimized global distribution"],
-];
-
-// How ContriTrack works - visual flow diagram steps
-const flowSteps = [
-  { num: "1", title: "Create Workspace", desc: "Invite teammates and set up your project space.", icon: Users, color: "text-[#F2C1A3]" },
-  { num: "2", title: "Connect GitHub", desc: "Sync commits, PRs, and activity automatically via OAuth.", icon: Github, color: "text-[#F8CCAA]" },
-  { num: "3", title: "Track Tasks", desc: "Kanban board with backlog, todo, in-progress, done states.", icon: ActivityIcon, color: "text-[#CD9FA0]" },
-  { num: "4", title: "Measure Contributions", desc: "Jain's Fairness Index calculates who contributed and how much.", icon: PieChart, color: "text-[#F2C1A3]" },
-  { num: "5", title: "Export Reports", desc: "Generate certified PDF reports with contribution proof for professors.", icon: FileText, color: "text-[#F8CCAA]" },
+  ["Database & ORM", "PostgreSQL (Supabase) · Prisma", "Relational data with Row-Level Security"],
+  ["Authentication", "Firebase Auth & Admin SDK", "Secure sessions with JWT cookies"],
+  ["AI Systems", "OpenRouter API", "Sprint analysis and burnout signals"],
+  ["Email & Alerts", "Nodemailer (SMTP)", "Transactional notifications"],
+  ["Developer API", "REST Route Handlers", "SHA-256 key hashing, rate limiting"],
+  ["Monitoring", "Sentry · Playwright", "Error telemetry and E2E coverage"],
+  ["Deployment", "Vercel", "Edge-optimized global distribution"],
 ];
 
 export default function AboutPage() {
   return (
     <main className="min-h-screen bg-[#11121b] text-white relative overflow-hidden">
-      {/* Ambient background glows */}
+      {/* Ambient glows */}
       <div className="absolute top-[-10%] left-[-10%] w-[700px] h-[700px] rounded-full bg-[#F2C1A3]/10 blur-[200px] pointer-events-none" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[600px] h-[600px] rounded-full bg-[#CD9FA0]/10 blur-[180px] pointer-events-none" />
       <div className="absolute top-[40%] left-[20%] w-[500px] h-[500px] rounded-full bg-[#525871]/8 blur-[160px] pointer-events-none" />
 
       <div className="relative z-10 max-w-7xl mx-auto px-6 py-20 md:py-32">
-        {/* Hero Header */}
+        {/* Hero */}
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
@@ -118,75 +237,239 @@ export default function AboutPage() {
           className="text-center mb-24"
         >
           <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F2C1A3]/10 border border-[#F2C1A3]/20 text-[10px] font-medium text-[#F2C1A3] uppercase tracking-wider">
-            <Sparkles size={14} className="mr-1" /> About ContriTrack
+            <Sparkles size={12} /> About ContriTrack
           </span>
           <h1 className="mt-6 text-5xl md:text-7xl font-light font-serif text-white tracking-tight leading-[1.05]">
             Built for <span className="text-[#F2C1A3] italic">Fair</span> Collaboration
           </h1>
-          <p className="mt-6 max-w-2xl mx-auto text-[#857C91] text-lg leading-relaxed">
-            ContriTrack was created to fix group projects without accountability. We trace real effort so every teammate gets the credit they actually earned.
+          <p className="mt-6 max-w-3xl mx-auto text-[#857C91] text-base md:text-lg leading-relaxed">
+            ContriTrack is a full-stack <span className="text-white">Academic Collaboration and Telemetry Platform</span> that
+            combines multi-tenant workspace management, live GitHub commit telemetry, task sprints, real-time presence,
+            OpenRouter-powered AI insights, and mathematical fairness scoring with <span className="text-white">Jain&apos;s Fairness Index</span>.
           </p>
         </motion.div>
 
-        {/* How It Works - Visual Flow */}
-        <section className="mb-24 relative">
-          <div className="text-center mb-16">
-            <span className="text-[10px] font-mono uppercase tracking-widest text-[#F2C1A3]">How It Works</span>
-            <h2 className="text-3xl md:text-5xl font-light font-serif text-white tracking-tight">
-              From Idea to Verified Contribution
-            </h2>
+        {/* Overview quote */}
+        <motion.section {...reveal} className="mb-24">
+          <div className="relative rounded-3xl border border-white/10 bg-[#0e1017]/80 backdrop-blur-xl p-8 md:p-12 overflow-hidden">
+            <div className="absolute top-0 left-0 w-1.5 h-full bg-gradient-to-b from-[#F2C1A3] via-[#CD9FA0] to-transparent" />
+            <span className="text-[10px] font-mono uppercase tracking-widest text-[#F2C1A3]">The Problem</span>
+            <p className="mt-4 text-xl md:text-2xl font-light leading-relaxed text-[#c5c2ce] max-w-5xl">
+              Student project teams face uneven workload distribution, no visibility into individual contributions,
+              and subjective grading. Traditional task managers track what is <em className="text-white">planned</em> —
+              ContriTrack quantifies who actually <em className="text-[#F2C1A3]">built it</em>.
+            </p>
           </div>
-          <div className="relative w-full max-w-4xl mx-auto">
-            <div className="absolute inset-0 h-[2px] bg-gradient-to-r from-[#F2C1A3]/20 via-[#CD9FA0]/30 to-[#857C91]/10 rounded-full" />
-            {flowSteps.map((step, i) => (
+        </motion.section>
+
+        {/* Core Features */}
+        <section className="mb-24">
+          <motion.div {...reveal} className="text-center mb-14">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-[#F2C1A3]">Core Capabilities</span>
+            <h2 className="mt-3 text-3xl md:text-5xl font-light font-serif text-white tracking-tight">
+              What ContriTrack <span className="text-[#F2C1A3] italic">Does</span>
+            </h2>
+            <p className="mt-4 max-w-2xl mx-auto text-sm text-[#857C91] leading-relaxed">
+              Every module below ships in the product today.
+            </p>
+          </motion.div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {coreFeatures.map((feature, i) => (
               <motion.div
-                key={step.num}
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.15, duration: 0.5 }}
-                className="relative z-10 mb-16 flex items-center gap-6 last:mb-0"
+                key={feature.title}
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-60px" }}
+                transition={{ delay: (i % 3) * 0.08, duration: 0.45 }}
+                whileHover={{ y: -6 }}
+                className="group p-6 rounded-2xl border border-white/10 bg-white/[0.02] hover:border-[#F2C1A3]/30 hover:bg-[#F2C1A3]/[0.03] transition-colors duration-300 flex flex-col gap-4"
               >
-                {/* Step Circle */}
-                <div className="relative w-14 h-14 rounded-full border-2 border-[#F2C1A3]/30 bg-[#11121b]/80 flex items-center justify-center text-[#F2C1A3] font-bold font-mono text-sm shadow-[0_0_20px_rgba(242,193,163,0.15)]">
-                  {step.num}
+                <div className="w-10 h-10 rounded-xl bg-[#F2C1A3]/10 border border-[#F2C1A3]/20 flex items-center justify-center text-[#F2C1A3] group-hover:scale-110 transition-transform duration-300">
+                  <feature.icon size={18} />
                 </div>
-                {/* Icon */}
-                <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5 flex items-center justify-center text-[16px] ${step.color} shadow-sm">
-                  <step.icon size={18} />
-                </div>
-                {/* Content */}
-                <div className="flex flex-col gap-1">
-                  <span className="text-white font-light text-sm">{step.title}</span>
-                  <span className="text-[#857C91] text-xs font-light leading-relaxed">{step.desc}</span>
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-white text-sm font-medium group-hover:text-[#F2C1A3] transition">{feature.title}</span>
+                  <span className="text-[#857C91] text-xs font-light leading-relaxed">{feature.desc}</span>
                 </div>
               </motion.div>
             ))}
           </div>
         </section>
 
-        {/* Mission Grid */}
-        <section className="mb-24 relative">
-          <div className="text-center mb-12">
-            <span className="text-[10px] font-mono uppercase tracking-widest text-[#CD9FA0]">Our Mission</span>
-            <h2 className="text-3xl md:text-4xl font-light font-serif text-white tracking-tight">
-              Principles We Build On
+        {/* How It Works - vertical flow with clean circles */}
+        <section className="mb-24">
+          <motion.div {...reveal} className="text-center mb-14">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-[#F8CCAA]">The Workflow</span>
+            <h2 className="mt-3 text-3xl md:text-5xl font-light font-serif text-white tracking-tight">
+              How It <span className="text-[#F8CCAA] italic">Works</span>
             </h2>
+          </motion.div>
+
+          <div className="relative max-w-3xl mx-auto">
+            {/* Vertical connector line centered on the circles (circle is 56px wide → center = 28px) */}
+            <div
+              aria-hidden
+              className="absolute left-[27px] top-8 bottom-8 w-[2px] bg-gradient-to-b from-[#F2C1A3]/40 via-[#CD9FA0]/30 to-transparent"
+            />
+
+            {flowSteps.map((step, i) => (
+              <motion.div
+                key={step.num}
+                initial={{ opacity: 0, x: -24 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, margin: "-60px" }}
+                transition={{ delay: i * 0.08, duration: 0.45 }}
+                className="relative flex items-start gap-8 pb-14 last:pb-0"
+              >
+                {/* Number circle - solid background so the line never shows through */}
+                <div className="relative z-10 w-14 h-14 shrink-0 rounded-full border border-[#F2C1A3]/40 bg-[#11121b] flex items-center justify-center shadow-[0_0_24px_rgba(242,193,163,0.12)]">
+                  <span className="font-serif text-lg text-[#F2C1A3]">{step.num}</span>
+                </div>
+
+                {/* Content card */}
+                <div className="flex-1 mt-1 p-5 rounded-2xl border border-white/10 bg-white/[0.02] hover:border-white/20 transition-colors duration-300">
+                  <div className="flex items-center gap-3 mb-1.5">
+                    <step.icon size={15} className={step.accent} />
+                    <span className="text-white text-sm font-medium">{step.title}</span>
+                  </div>
+                  <p className="text-[#857C91] text-xs font-light leading-relaxed">{step.desc}</p>
+                </div>
+              </motion.div>
+            ))}
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        </section>
+
+        {/* Fairness Index explainer */}
+        <motion.section {...reveal} className="mb-24">
+          <div className="rounded-3xl border border-white/10 bg-[#0e1017]/80 backdrop-blur-xl p-8 md:p-12 grid gap-10 md:grid-cols-2 items-center">
+            <div>
+              <span className="text-[10px] font-mono uppercase tracking-widest text-[#CD9FA0]">The Math</span>
+              <h2 className="mt-3 text-3xl md:text-4xl font-light font-serif text-white tracking-tight">
+                Jain&apos;s Fairness <span className="text-[#CD9FA0] italic">Index</span>
+              </h2>
+              <p className="mt-4 text-sm text-[#857C91] leading-relaxed">
+                A standard network-theory metric adapted for teamwork: it returns a score between 0 and 1,
+                where <span className="text-white">1 means perfectly balanced</span> contribution and lower values
+                flag overloaded or idle members.
+              </p>
+              <div className="mt-6 p-4 rounded-2xl bg-black/40 border border-white/5 font-mono text-xs text-[#F8CCAA] overflow-x-auto">
+                F = (Σ xᵢ)² / (n · Σ xᵢ²)
+                <span className="block mt-2 text-[#525871] text-[10px]">xᵢ = contribution score of member i · n = member count</span>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              {fairnessPoints.map((point, i) => (
+                <motion.div
+                  key={point.label}
+                  initial={{ opacity: 0, x: 20 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.1, duration: 0.4 }}
+                  className="flex items-center justify-between gap-4 p-4 rounded-xl border border-white/5 bg-white/[0.02]"
+                >
+                  <span className="text-white text-xs font-medium">{point.label}</span>
+                  <span className="text-[#857C91] text-[11px] font-light text-right">{point.detail}</span>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </motion.section>
+
+        {/* Architecture diagram */}
+        <section className="mb-24">
+          <motion.div {...reveal} className="text-center mb-14">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-[#F2C1A3]">System Design</span>
+            <h2 className="mt-3 text-3xl md:text-5xl font-light font-serif text-white tracking-tight">
+              Architecture at a <span className="text-[#F2C1A3] italic">Glance</span>
+            </h2>
+          </motion.div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 max-w-6xl mx-auto">
+            {architectureLayers.map((layer, i) => (
+              <motion.div
+                key={layer.title}
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.1, duration: 0.45 }}
+                className={`relative p-6 rounded-2xl border ${layer.color} bg-[#0e1017]/90 backdrop-blur-sm flex flex-col gap-4`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <span className={`w-2.5 h-2.5 rounded-full ${layer.dot} animate-pulse`} />
+                  <span className="text-white text-sm font-medium">{layer.title}</span>
+                </div>
+                <span className="text-[10px] font-mono uppercase tracking-wider text-[#857C91]">{layer.subtitle}</span>
+                <ul className="flex flex-col gap-2 border-t border-white/5 pt-4">
+                  {layer.items.map((item) => (
+                    <li key={item} className="flex items-center gap-2 text-[11px] text-[#a6a4b1] font-light">
+                      <span className={`w-1 h-1 rounded-full ${layer.dot} opacity-60`} />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </motion.div>
+            ))}
+          </div>
+        </section>
+
+        {/* Academic hubs */}
+        <motion.section {...reveal} className="mb-24">
+          <div className="rounded-3xl border border-white/10 bg-white/[0.02] p-8 md:p-12">
+            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
+              <div>
+                <span className="text-[10px] font-mono uppercase tracking-widest text-[#F8CCAA]">For Universities</span>
+                <h2 className="mt-3 text-3xl md:text-4xl font-light font-serif text-white tracking-tight">
+                  Academic Hubs <span className="text-[#F8CCAA] italic">Observatory</span>
+                </h2>
+              </div>
+              <Link href="/hubs" className="text-xs text-[#F8CCAA] hover:text-white transition flex items-center gap-1">
+                Explore hubs <ArrowRight size={12} />
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {hubs.map((hub, i) => (
+                <motion.div
+                  key={hub}
+                  initial={{ opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.06, duration: 0.35 }}
+                  className="flex items-center gap-3 p-4 rounded-xl border border-white/5 bg-[#0e1017]/60 hover:border-[#F8CCAA]/30 transition-colors"
+                >
+                  <GraduationCap size={15} className="text-[#F8CCAA] shrink-0" />
+                  <span className="text-[#c5c2ce] text-xs font-light">{hub}</span>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </motion.section>
+
+        {/* Mission principles */}
+        <section className="mb-24">
+          <motion.div {...reveal} className="text-center mb-14">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-[#CD9FA0]">Our Mission</span>
+            <h2 className="mt-3 text-3xl md:text-5xl font-light font-serif text-white tracking-tight">
+              Principles We Build <span className="text-[#CD9FA0] italic">On</span>
+            </h2>
+          </motion.div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
             {missionCards.map((card, i) => (
               <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.1, duration: 0.4 }}
-                whileHover={{ y: -8 }}
-                className="p-6 rounded-3xl border border-white/10 bg-[#0e1017]/80 backdrop-blur-xl flex flex-col gap-3"
+                key={card.title}
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.08, duration: 0.4 }}
+                whileHover={{ y: -6 }}
+                className="p-6 rounded-2xl border border-white/10 bg-white/[0.02] flex flex-col gap-4"
               >
-                <div className={`p-2.5 rounded-xl ${card.glow} flex items-center justify-center`}>
+                <div className={`w-10 h-10 rounded-xl ${card.glow} border border-white/5 flex items-center justify-center`}>
                   <card.icon size={16} className={card.color} />
                 </div>
-                <div className="flex flex-col gap-1">
-                  <span className="text-white font-light text-sm">{card.title}</span>
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-white text-sm font-medium">{card.title}</span>
                   <span className="text-[#857C91] text-xs font-light leading-relaxed">{card.desc}</span>
                 </div>
               </motion.div>
@@ -194,86 +477,51 @@ export default function AboutPage() {
           </div>
         </section>
 
-        {/* Timeline */}
-        <section className="mb-24 relative">
-          <div className="text-center mb-12">
-            <span className="text-[10px] font-mono uppercase tracking-widest text-[#857C91]">Our Journey</span>
-            <h2 className="text-3xl md:text-4xl font-light font-serif text-white tracking-tight">
-              Timeline
-            </h2>
-          </div>
-          <div className="relative max-w-3xl mx-auto">
-            <div className="absolute left-[48px] top-0 bottom-[60px] w-[1.5px] bg-gradient-to-b from-[#F2C1A3]/30 via-[#CD9FA0]/30 to-transparent" />
-            {timelineSteps.map((step, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.2, duration: 0.5 }}
-                className="relative pl-16 mb-16 last:mb-0"
-              >
-                <div className="absolute left-[42px] top-2 z-10 w-[16px] h-[16px] rounded-full bg-[#11121b] border-2 border-[#F2C1A3] flex items-center justify-center text-[9px] font-bold text-[#F2C1A3]">
-                  {step.step}
-                </div>
-                <div className="flex items-start gap-4">
-                  <div className={`p-2 rounded-xl ${step.color} flex items-center justify-center shrink-0`}>
-                    <step.icon size={14} />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <span className="text-white font-light text-sm">{step.title}</span>
-                    <span className="text-[#857C91] text-xs font-light">{step.desc}</span>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </section>
-
-        {/* Tech Stack Table */}
-        <section className="mb-24 relative">
-          <div className="text-center mb-12">
+        {/* Tech stack table - full width, aligned */}
+        <section className="mb-24">
+          <motion.div {...reveal} className="text-center mb-14">
             <span className="text-[10px] font-mono uppercase tracking-widest text-[#857C91]">Engineering</span>
-            <h2 className="text-3xl md:text-4xl font-light font-serif text-white tracking-tight">
-              Built with Modern Tools
+            <h2 className="mt-3 text-3xl md:text-5xl font-light font-serif text-white tracking-tight">
+              Tech Stack
             </h2>
-          </div>
-          <div className="relative overflow-x-auto">
-            <table className="w-full text-left border-collapse border border-white/10 rounded-3xl overflow-hidden bg-[#0e1017]/40 backdrop-blur-sm">
+          </motion.div>
+
+          <motion.div {...reveal} className="w-full rounded-3xl border border-white/10 overflow-hidden bg-[#0e1017]/60 backdrop-blur-sm">
+            <table className="w-full table-fixed text-left border-collapse">
               <thead>
-                <tr className="bg-white/[0.02] border-b border-white/5">
-                  <th className="p-4 text-[10px] font-mono uppercase tracking-widest text-[#857C91]">Layer</th>
-                  <th className="p-4 text-[10px] font-mono uppercase tracking-widest text-[#857C91]">Technology</th>
-                  <th className="p-4 text-[10px] font-mono uppercase tracking-widest text-[#857C91]">Purpose</th>
+                <tr className="bg-white/[0.03] border-b border-white/10">
+                  <th className="w-[22%] px-6 py-4 text-[10px] font-mono uppercase tracking-widest text-[#F2C1A3]">Layer</th>
+                  <th className="w-[33%] px-6 py-4 text-[10px] font-mono uppercase tracking-widest text-[#F2C1A3]">Technology</th>
+                  <th className="w-[45%] px-6 py-4 text-[10px] font-mono uppercase tracking-widest text-[#F2C1A3]">Purpose</th>
                 </tr>
               </thead>
               <tbody>
                 {techStackRows.map((row, i) => (
                   <tr
-                    key={i}
-                    className="border-b border-white/5 hover:bg-white/[0.01] transition"
+                    key={row[0]}
+                    className="border-b border-white/[0.06] last:border-b-0 odd:bg-white/[0.015] hover:bg-[#F2C1A3]/[0.04] transition-colors duration-200"
                   >
-                    <td className="p-4 text-xs font-light text-[#857C91] font-mono">{row[0]}</td>
-                    <td className="p-4 text-xs font-medium text-white">{row[1]}</td>
-                    <td className="p-4 text-xs font-light text-[#857C91]">{row[2]}</td>
+                    <td className="px-6 py-4 text-xs font-mono text-[#857C91] align-top">{row[0]}</td>
+                    <td className="px-6 py-4 text-xs font-medium text-white align-top">{row[1]}</td>
+                    <td className="px-6 py-4 text-xs font-light text-[#a6a4b1] align-top">{row[2]}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </motion.div>
         </section>
 
-        {/* CTA Section */}
+        {/* CTA */}
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.4 }}
+          {...reveal}
+          transition={{ duration: 0.6 }}
           className="relative rounded-3xl p-10 md:p-16 border border-[#F2C1A3]/20 bg-gradient-to-b from-[#F2C1A3]/5 to-[#11121b] shadow-[0_0_40px_rgba(242,193,163,0.06)]"
         >
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
             <div className="max-w-2xl">
               <span className="text-[10px] font-mono uppercase tracking-widest text-[#F2C1A3]">Ready to start?</span>
-              <h3 className="mt-2 text-2xl font-light font-serif text-white leading-tight">
-                Build transparent teams today
+              <h3 className="mt-2 text-2xl md:text-3xl font-light font-serif text-white leading-tight">
+                Bring transparency to your team
               </h3>
             </div>
             <div className="flex flex-col sm:flex-row gap-4">
