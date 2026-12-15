@@ -288,13 +288,15 @@ export async function fetchUserProfileAndSecurity(_userId?: string) {
   try {
     const authUser = await requireAuthenticatedUser();
     const userId = authUser.uid;
-    let profile = await prisma.userProfile.findUnique({
-      where: { userId }
-    });
-
-    let security = await prisma.userSecurity.findUnique({
-      where: { userId }
-    });
+    // Profile and security rows are independent - fetch them in parallel.
+    let [profile, security] = await Promise.all([
+      prisma.userProfile.findUnique({
+        where: { userId }
+      }),
+      prisma.userSecurity.findUnique({
+        where: { userId }
+      }),
+    ]);
 
     // If profile is missing by userId, attempt auto-healing lookup by base user model or email
     if (!profile && userId) {

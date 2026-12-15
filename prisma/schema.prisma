@@ -208,6 +208,8 @@ model TaskActivity {
   actionType  String   // "create" | "status_change" | "assignee_change" | "comment" | "github_link"
   metadata    String?  // Brief action info
   createdAt   DateTime @default(now())
+
+  @@index([taskId, createdAt])
 }
 
 model TaskComment {
@@ -333,6 +335,8 @@ model Meeting {
 
   participants   MeetingParticipant[]
   agenda         MeetingAgenda[]
+
+  @@index([workspaceId, scheduledDate])
   notes          MeetingNote[]
   reminders      MeetingReminder[]
 }
@@ -461,6 +465,7 @@ model WorkspaceMember {
   activityStatus    String    @default("offline")    // "online" | "offline" | "idle"
 
   @@unique([workspaceId, userId])
+  @@index([userId])
 }
 
 model TeamActivity {
@@ -472,6 +477,8 @@ model TeamActivity {
   activityType String    // "commit" | "pr" | "task_completed" | "meeting_attended" | "join" | "role_change"
   metadata     String?   // Detailed activity summary text
   createdAt    DateTime  @default(now())
+
+  @@index([workspaceId, createdAt])
 }
 
 model MemberPresence {
@@ -521,6 +528,8 @@ model Notification {
   createdAt    DateTime           @default(now())
 
   replies      NotificationReply[]
+
+  @@index([receiverId, isRead, createdAt])
 }
 
 model NotificationReply {
@@ -532,6 +541,8 @@ model NotificationReply {
   receiverId     String
   message        String
   createdAt      DateTime     @default(now())
+
+  @@index([notificationId])
 }
 
 model NotificationPreference {

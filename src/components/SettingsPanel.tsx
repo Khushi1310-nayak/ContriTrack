@@ -164,14 +164,24 @@ export default function SettingsPanel({ user, onProfileUpdate }: SettingsPanelPr
     if (!userId) return;
     setLoading(true);
     try {
-      let res = await fetchUserProfileAndSecurity(userId);
-      if ((!res.success || !res.profile) && user?.email) {
-        await syncUserProfileWithPostgres(userId, {
-          fullName: user.displayName || "User",
-          email: user.email
-        });
-        res = await fetchUserProfileAndSecurity(userId);
-      }
+      // All four fetches are independent - run them in parallel instead of
+      // sequentially to cut settings load time from ~4 roundtrips to ~1.
+      const [res, logsRes, backupsRes, prefRes] = await Promise.all([
+        (async () => {
+          let profileRes = await fetchUserProfileAndSecurity(userId);
+          if ((!profileRes.success || !profileRes.profile) && user?.email) {
+            await syncUserProfileWithPostgres(userId, {
+              fullName: user.displayName || "User",
+              email: user.email
+            });
+            profileRes = await fetchUserProfileAndSecurity(userId);
+          }
+          return profileRes;
+        })(),
+        fetchUserActivityLogs(userId),
+        fetchUserBackupSnapshots(userId),
+        fetchNotificationPreferences(userId),
+      ]);
 
       if (res.success && res.profile) {
         setFullName(res.profile.fullName || user?.displayName || "");
@@ -198,20 +208,17 @@ export default function SettingsPanel({ user, onProfileUpdate }: SettingsPanelPr
         }
       }
 
-      // Fetch auditing logs
-      const logsRes = await fetchUserActivityLogs(userId);
+      // Auditing logs
       if (logsRes.success && logsRes.logs) {
         setActivityLogs(logsRes.logs as ActivityLog[]);
       }
 
-      // Fetch backup history
-      const backupsRes = await fetchUserBackupSnapshots(userId);
+      // Backup history
       if (backupsRes.success && backupsRes.backups) {
         setBackupsList(backupsRes.backups as BackupSnapshot[]);
       }
 
-      // Fetch notification settings
-      const prefRes = await fetchNotificationPreferences(userId);
+      // Notification settings
       if (prefRes.success && prefRes.preferences) {
         setPrefBrowser(prefRes.preferences.browserEnabled);
         setPrefEmail(prefRes.preferences.emailEnabled);

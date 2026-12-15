@@ -391,10 +391,8 @@ function DashboardContent() {
     const res = await fetchUserProfileAndSecurity(user.uid);
     if (res.success && res.profile) {
       setDbProfile(res.profile);
-      // Trigger reloading workspace data so collaborators list updates with the new name!
-      void loadWorkspaceData();
     }
-  }, [user, loadWorkspaceData]);
+  }, [user]);
 
   React.useEffect(() => {
     startTransition(() => { void loadDbProfile(); });

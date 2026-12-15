@@ -23,6 +23,9 @@ async function ensureApiKeyTableExists() {
         "revoked" BOOLEAN NOT NULL DEFAULT FALSE
       );
     `);
+    await prisma.$executeRawUnsafe(
+      `CREATE INDEX IF NOT EXISTS "ApiKey_userId_workspaceId_idx" ON "ApiKey" ("userId", "workspaceId");`
+    );
   } catch (error) {
     console.error("Error checking or creating ApiKey table:", error);
   }
