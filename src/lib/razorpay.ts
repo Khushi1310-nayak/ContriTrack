@@ -102,6 +102,40 @@ export function verifyWebhookSignature(rawBody: string, signature: string): bool
   return timingSafeEqualHex(expected, signature);
 }
 
+/**
+ * Issues a (partial or full) refund for a captured payment.
+ */
+export async function refundRazorpayPayment(
+  razorpayPaymentId: string,
+  amount?: number
+): Promise<{ success: true } | { success: false; error: string }> {
+  const { keyId, keySecret, configured } = getRazorpayKeys();
+  if (!configured) return { success: false, error: "Payments are not configured." };
+
+  try {
+    const auth = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
+    const res = await fetch(`${RAZORPAY_API_BASE}/payments/${encodeURIComponent(razorpayPaymentId)}/refund`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Basic ${auth}`,
+      },
+      body: JSON.stringify(amount ? { amount } : {}),
+      signal: AbortSignal.timeout(15000),
+    });
+
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => "");
+      console.error("Razorpay refund failed:", res.status, errBody);
+      return { success: false, error: `Razorpay rejected the refund (HTTP ${res.status}).` };
+    }
+    return { success: true };
+  } catch (error) {
+    console.error("Razorpay refund request error:", error);
+    return { success: false, error: "Could not reach the payment gateway." };
+  }
+}
+
 function timingSafeEqualHex(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   try {

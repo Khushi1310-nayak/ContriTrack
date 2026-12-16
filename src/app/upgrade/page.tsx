@@ -7,6 +7,7 @@ import { ArrowLeft, CheckCircle2, Loader2, CreditCard } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { fetchUserWorkspaces } from "@/app/actions/team-actions";
 import { getWorkspacePlanSummary, requestWorkspacePlanUpgrade } from "@/app/actions/plan-actions";
+import { getWorkspacePaymentsAction, type PaymentRecord } from "@/app/actions/payment-actions";
 import { WORKSPACE_PLANS, type WorkspacePlanName } from "@/lib/workspace-plans";
 
 declare global {
@@ -25,6 +26,44 @@ function loadRazorpayScript(): Promise<boolean> {
     script.onerror = () => resolve(false);
     document.body.appendChild(script);
   });
+}
+
+/** Generates a printable HTML invoice from a payment record and downloads it. */
+function downloadInvoice(payment: PaymentRecord) {
+  const amount = (payment.amount / 100).toFixed(2);
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>ContriTrack Invoice ${payment.razorpayOrderId}</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#f4f4f7;padding:40px;color:#1b1c2b}
+  .card{max-width:640px;margin:auto;background:#fff;border-radius:16px;padding:40px;box-shadow:0 4px 24px rgba(0,0,0,.08)}
+  h1{font-size:24px;margin:0;color:#b5836a} .muted{color:#6b7280;font-size:13px}
+  table{width:100%;border-collapse:collapse;margin-top:24px}
+  td,th{padding:12px 0;border-bottom:1px solid #eee;font-size:14px;text-align:left}
+  th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#6b7280}
+  .right{text-align:right} .total{font-weight:700;font-size:16px;border-bottom:none}
+</style></head><body><div class="card">
+  <h1>ContriTrack</h1>
+  <p class="muted">Academic Collaboration &amp; Contribution Analytics</p>
+  <h2 style="margin:28px 0 4px">Invoice</h2>
+  <p class="muted">${payment.workspaceName} &middot; ${new Date(payment.createdAt).toLocaleDateString()}</p>
+  <table>
+    <tr><th>Description</th><th class="right">Amount</th></tr>
+    <tr>
+      <td>${payment.planType} plan &mdash; 6 month semester${payment.isTestPurchase ? " (test purchase)" : ""}<br/>
+      <span class="muted">Order: ${payment.razorpayOrderId}${payment.razorpayPaymentId ? ` &middot; Payment: ${payment.razorpayPaymentId}` : ""}</span></td>
+      <td class="right">${payment.currency} ${amount}</td>
+    </tr>
+    <tr><td class="total">Total</td><td class="total right">${payment.currency} ${amount}</td></tr>
+  </table>
+  <p class="muted" style="margin-top:24px">Status: ${payment.status}. Generated from ContriTrack payment records. This is a payment receipt, not a GST tax invoice.</p>
+</div></body></html>`;
+
+  const blob = new Blob([html], { type: "text/html" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `contritrack-invoice-${payment.razorpayOrderId}.html`;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 interface WorkspaceChoice {
@@ -62,6 +101,8 @@ function UpgradeForm() {
   const [paying, setPaying] = useState(false);
   const [paymentMessage, setPaymentMessage] = useState("");
   const [paymentError, setPaymentError] = useState("");
+  const [payments, setPayments] = useState<PaymentRecord[]>([]);
+  const [paymentsLoading, setPaymentsLoading] = useState(false);
 
   useEffect(() => {
     if (authLoading) return;
@@ -94,6 +135,24 @@ function UpgradeForm() {
       if (active && !result.success) setError(result.error || "Could not load plan details.");
     });
     return () => { active = false; };
+  }, [workspaceId]);
+
+  useEffect(() => {
+    if (!workspaceId) return;
+    let active = true;
+    setPaymentsLoading(true);
+    void getWorkspacePaymentsAction(workspaceId)
+      .then((result) => {
+        if (!active) return;
+        if (result.success && result.payments) setPayments(result.payments);
+        setPaymentsLoading(false);
+      })
+      .catch(() => {
+        if (active) setPaymentsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [workspaceId]);
 
   async function handleRequest(event: React.FormEvent<HTMLFormElement>) {
@@ -170,6 +229,8 @@ function UpgradeForm() {
               );
               const refreshed = await getWorkspacePlanSummary(workspaceId);
               if (refreshed.success) setSummary(refreshed as WorkspacePlanSummary);
+              const refreshedPayments = await getWorkspacePaymentsAction(workspaceId);
+              if (refreshedPayments.success && refreshedPayments.payments) setPayments(refreshedPayments.payments);
             } else {
               setPaymentError(verifyData.error || "Payment verification failed. Contact support if money was deducted.");
             }
@@ -294,6 +355,68 @@ function UpgradeForm() {
             {message && <p role="status" className="text-sm text-emerald-300">{message}</p>}
             {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
           </form>
+        )}
+
+        {/* Payment history & invoices */}
+        {user && workspaceId && (
+          <section className="mt-14 border-t border-white/10 pt-8">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-serif">Payment history &amp; invoices</h2>
+              {paymentsLoading && <Loader2 className="animate-spin text-[#F2C1A3]" size={15} />}
+            </div>
+            <p className="mt-1 text-xs text-[#a6a4b1]">Every Razorpay transaction recorded for this workspace.</p>
+
+            {payments.length === 0 ? (
+              <p className="mt-6 text-sm text-[#a6a4b1]">No payments yet for this workspace.</p>
+            ) : (
+              <div className="mt-5 overflow-x-auto rounded-xl border border-white/10">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-white/10 bg-white/[0.03] font-mono text-[10px] uppercase tracking-wider text-[#a6a4b1]">
+                    <tr>
+                      <th className="px-4 py-3">Order</th>
+                      <th className="px-4 py-3">Plan</th>
+                      <th className="px-4 py-3 text-right">Amount</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3">Date</th>
+                      <th className="px-4 py-3 text-right">Invoice</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/5">
+                    {payments.map((payment) => (
+                      <tr key={payment.id} className="hover:bg-white/[0.02] transition">
+                        <td className="px-4 py-3 font-mono text-[10px] text-[#c5c2ce]">{payment.razorpayOrderId}</td>
+                        <td className="px-4 py-3 text-white">
+                          {WORKSPACE_PLANS[payment.planType as "TEAM" | "INSTITUTION"]?.label || payment.planType}
+                          {payment.isTestPurchase && <span className="ml-2 rounded bg-amber-400/10 px-1.5 py-0.5 text-[9px] text-amber-300">TEST</span>}
+                        </td>
+                        <td className="px-4 py-3 text-right font-mono text-white">{payment.currency} {(payment.amount / 100).toFixed(2)}</td>
+                        <td className="px-4 py-3">
+                          <span className={`rounded px-2 py-0.5 text-[9px] font-mono uppercase ${payment.status === "PAID" ? "bg-emerald-400/10 text-emerald-300" :
+                              payment.status === "REFUNDED" ? "bg-purple-400/10 text-purple-300" :
+                                payment.status === "FAILED" ? "bg-rose-400/10 text-rose-300" : "bg-white/5 text-[#a6a4b1]"
+                            }`}>{payment.status}</span>
+                        </td>
+                        <td className="px-4 py-3 text-[#a6a4b1]">{new Date(payment.createdAt).toLocaleDateString()}</td>
+                        <td className="px-4 py-3 text-right">
+                          {payment.status === "PAID" || payment.status === "REFUNDED" ? (
+                            <button
+                              type="button"
+                              onClick={() => downloadInvoice(payment)}
+                              className="rounded-full border border-white/15 px-3 py-1 text-[10px] text-white hover:border-[#F2C1A3]/50 hover:text-[#F2C1A3]"
+                            >
+                              Download
+                            </button>
+                          ) : (
+                            <span className="text-[10px] text-[#525871]">–</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
         )}
       </div>
     </main>

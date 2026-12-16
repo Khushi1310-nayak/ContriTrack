@@ -1066,7 +1066,12 @@ function DashboardContent() {
                 Workspace Plan
               </span>
               <p className="text-white text-xs font-serif font-light mb-1">{WORKSPACE_PLANS[activeWorkspacePlan].label}</p>
-              <p className="text-[9px] leading-4 text-[#857C91] mb-3">{activePlanDetails.memberLimit} members · {activePlanDetails.aiGenerationsPerSemester} AI generations / semester</p>
+              <p className="text-[9px] leading-4 text-[#857C91] mb-1">{activePlanDetails.memberLimit} members · {activePlanDetails.aiGenerationsPerSemester} AI generations / semester</p>
+              {activeWorkspaceRecord?.planPeriodEndsAt && activeWorkspacePlan !== "FREE" && (
+                <p className="text-[9px] leading-4 text-[#F2C1A3]/70 mb-2">
+                  Valid until {new Date(activeWorkspaceRecord.planPeriodEndsAt).toLocaleDateString()}
+                </p>
+              )}
               <button
                 onClick={() => router.push(`/upgrade?workspaceId=${encodeURIComponent(currentWorkspaceId)}`)}
                 disabled={!currentWorkspaceId}
