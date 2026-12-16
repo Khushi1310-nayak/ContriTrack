@@ -6,6 +6,7 @@ import { getOctokit } from "@/lib/github-service";
 import { decrypt } from "@/lib/crypto";
 import { requireWorkspaceMember, resolveCandidateUserIds } from "@/lib/server-auth";
 import { createNotification, parseAndNotifyMentions } from "@/app/actions/notification-actions";
+import { dispatchWebhookEvent } from "@/lib/webhook-dispatcher";
 
 export interface CreateTaskInput {
   title: string;
@@ -153,6 +154,16 @@ export async function createWorkspaceTask(input: CreateTaskInput) {
       },
     });
 
+    // Deliver webhook event to subscriptions (fire-and-forget)
+    void dispatchWebhookEvent(workspaceId, "task.created", {
+      taskId: task.id,
+      title: task.title,
+      priority: task.priority,
+      status: task.status,
+      creatorName: task.creator?.fullName || "Teammate",
+      assigneeId: task.assigneeId,
+    });
+
     // Notify assignee if assigned to someone else
     if (task.assigneeId && task.assigneeId !== task.creatorId) {
       await createNotification({
@@ -224,6 +235,15 @@ export async function updateTaskStatus(taskId: string, newStatus: string, _userI
     // Notify creator or assignee of status update if modified by another user
     const statusModifier = await prisma.user.findUnique({ where: { id: userId } });
     const modifierName = statusModifier?.fullName || "Teammate";
+
+    // Deliver webhook event when a task transitions to completed (fire-and-forget)
+    if (newStatus === "completed" && existing.status !== "completed") {
+      void dispatchWebhookEvent(updated.workspaceId, "task.completed", {
+        taskId,
+        title: updated.title,
+        completedBy: modifierName,
+      });
+    }
 
     if (updated.assigneeId && userId !== updated.assigneeId) {
       await createNotification({

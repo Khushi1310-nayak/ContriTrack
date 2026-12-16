@@ -15,6 +15,7 @@ import {
   resolveCandidateUserIds,
 } from "@/lib/server-auth";
 import { getEffectiveWorkspacePlan, WORKSPACE_PLANS } from "@/lib/workspace-plans";
+import { dispatchWebhookEvent } from "@/lib/webhook-dispatcher";
 
 /**
  * Helper to dynamically rotate a workspace's invite code if it was updated more than 5 minutes ago.
@@ -563,6 +564,7 @@ export async function calculateWorkspaceContributions(workspaceId: string) {
     ) as string[];
 
     // 3. For each teammate, compile authentic contribution numbers
+    const memberScores: number[] = [];
     for (const member of members) {
       const user = users.find(u => u.id === member.userId);
       if (!user) continue;
@@ -642,6 +644,23 @@ export async function calculateWorkspaceContributions(workspaceId: string) {
           contributionScore: score
         }
       });
+
+      memberScores.push(score);
+    }
+
+    // 4. Fairness threshold webhook alert (Jain's Fairness Index below 70%)
+    if (memberScores.length > 1) {
+      const sum = memberScores.reduce((a, b) => a + b, 0);
+      const sumSq = memberScores.reduce((a, b) => a + b * b, 0);
+      const fairness = sumSq > 0
+        ? Math.round(((sum * sum) / (memberScores.length * sumSq)) * 100)
+        : 100;
+      if (fairness < 70) {
+        void dispatchWebhookEvent(workspaceId, "fairness.threshold_alert", {
+          currentFairnessScore: fairness,
+          status: "action_recommended",
+        });
+      }
     }
 
     return { success: true };

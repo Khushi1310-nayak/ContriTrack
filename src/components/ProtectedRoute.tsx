@@ -6,7 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { isTestEmail } from "@/lib/test-email";
 
 export default function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
+  const { user, loading, twoFactorRequired } = useAuth();
   const router = useRouter();
 
   const isPasswordUser = Boolean(
@@ -22,10 +22,13 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
   useEffect(() => {
     if (!loading && !user) {
       router.push("/auth");
+    } else if (!loading && twoFactorRequired) {
+      // Second factor not yet proven - send to the OTP challenge.
+      router.push("/auth?mode=twofactor");
     } else if (!loading && needsEmailVerification) {
       router.push("/auth?mode=verify");
     }
-  }, [user, loading, needsEmailVerification, router]);
+  }, [user, loading, needsEmailVerification, twoFactorRequired, router]);
 
   if (loading) {
     return (
@@ -53,7 +56,7 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
     );
   }
 
-  if (!user || needsEmailVerification) return null;
+  if (!user || needsEmailVerification || twoFactorRequired) return null;
 
   return <>{children}</>;
 }

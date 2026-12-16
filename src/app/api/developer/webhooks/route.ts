@@ -163,6 +163,18 @@ export async function POST(request: NextRequest) {
     const limitResponse = rateLimiter(token);
     if (limitResponse) return limitResponse;
 
+    // Webhook subscriptions are workspace-scoped - an unbound key cannot register one.
+    if (!authCheck.workspaceId) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Workspace required",
+          message: "Registering webhooks requires an API key bound to a workspace. Create one from the Developer Console with a workspace selected.",
+        },
+        { status: 403 }
+      );
+    }
+
     const body = await request.json();
     const { targetUrl, eventType } = body as { targetUrl?: string; eventType?: string };
 

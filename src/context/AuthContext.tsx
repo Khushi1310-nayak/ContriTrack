@@ -45,6 +45,8 @@ interface AuthContextType {
   user: User | null;
   profile: UserProfile | null;
   loading: boolean;
+  /** True when the signed-in account has 2FA enabled but has not completed the OTP challenge yet. */
+  twoFactorRequired: boolean;
   isArchived: boolean;
   archiveEmail: string;
   archiveUserId: string;
@@ -70,6 +72,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const profileRef = React.useRef<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [twoFactorRequired, setTwoFactorRequired] = useState(false);
 
   // Recovery Interstitial States
   const [isArchived, setIsArchived] = useState(false);
@@ -244,13 +247,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       if (firebaseUser) {
         const idToken = await firebaseUser.getIdToken();
-        await fetch("/api/auth/session", {
+        const res = await fetch("/api/auth/session", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ idToken }),
           signal: AbortSignal.timeout(10000),
         });
+        const data = (await res.json().catch(() => null)) as { requiresTwoFactor?: boolean } | null;
+        // The server withholds the session cookie until the OTP challenge passes.
+        setTwoFactorRequired(Boolean(data?.requiresTwoFactor));
       } else {
+        setTwoFactorRequired(false);
         await fetch("/api/auth/session", {
           method: "DELETE",
           signal: AbortSignal.timeout(10000),
@@ -458,6 +465,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         profile,
         loading,
+        twoFactorRequired,
         isArchived,
         archiveEmail,
         archiveUserId,

@@ -794,10 +794,10 @@ export default function DocsPage() {
             <section id="RLS" className="scroll-mt-28 flex flex-col gap-4">
               <h2 className="text-xl md:text-2xl font-serif text-white font-light">12. Postgres RLS & JWT</h2>
               <p className="text-xs font-light leading-relaxed text-[#8e94a0]">
-                To maintain cryptographic tenant isolation across university student workspaces, ContriTrack deploys PostgreSQL <strong>Row Level Security (RLS)</strong> policies.
+                To maintain cryptographic tenant isolation across university student workspaces, ContriTrack deploys PostgreSQL <strong>Row Level Security (RLS)</strong> policies. RLS is enabled on every public table in the database.
               </p>
               <p className="text-xs font-light leading-relaxed text-[#8e94a0]">
-                Every connection executes transactions signed using standard JWT bearer claim variables. Database gateways dynamically enforce isolation boundaries:
+                In addition, the application server enforces workspace-scoped authorization on every request (<code className="text-[#F8CCAA]">requireWorkspaceMember</code>), verifying the caller&apos;s membership and role before any query runs. RLS policies act as a second isolation layer for direct database connections:
               </p>
               <div className="p-4 rounded-xl border border-white/5 bg-black/60 text-[9px] font-mono text-white/80 leading-relaxed overflow-x-auto">
                 <span className="text-[#857C91]">{"-- Configure active isolation scopes"}</span><br />

@@ -48,10 +48,10 @@ const termsItems = [
   {
     id: "sla-policy",
     category: "governance",
-    badge: "99.9% Target Uptime",
-    title: "6. Platform Infrastructure SLA & High Availability",
+    badge: "Availability Target",
+    title: "6. Platform Infrastructure & Availability",
     content:
-      "ContriTrack targets 99.9% service availability across Next.js 16 App Router, Supabase PostgreSQL, and Firebase Auth infrastructure. Scheduled maintenance windows will be communicated via in-app notification banners during low-traffic university periods.",
+      "ContriTrack aims for high availability across Next.js 16 App Router, Supabase PostgreSQL, and Firebase Auth infrastructure. This is an aspirational availability target for a student-built platform, not a contractual SLA or financial guarantee, and scheduled maintenance or third-party provider incidents may briefly interrupt service. Maintenance windows will be communicated via in-app notification banners during low-traffic university periods.",
   },
 ];
 

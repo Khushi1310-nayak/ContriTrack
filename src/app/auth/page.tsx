@@ -38,7 +38,7 @@ import {
   ForgotPasswordInput 
 } from "@/lib/validations";
 
-type AuthMode = "login" | "signup" | "forgot" | "verify" | "success" | "backup" | "forgot_sent";
+type AuthMode = "login" | "signup" | "forgot" | "verify" | "success" | "backup" | "forgot_sent" | "twofactor";
 
 export default function AuthPage() {
   const { 
@@ -80,7 +80,8 @@ export default function AuthPage() {
         queryMode === "signup" ||
         queryMode === "forgot" ||
         queryMode === "verify" ||
-        queryMode === "success"
+        queryMode === "success" ||
+        queryMode === "twofactor"
       ) {
         // Defer state update to avoid synchronous cascading render warning
         setTimeout(() => {
@@ -255,9 +256,10 @@ export default function AuthPage() {
     return () => clearInterval(pollInterval);
   }, [mode, checkEmailVerifiedStatus]);
 
-  // Navigate to Dashboard if already verified upon landing (test emails bypass)
+  // Navigate to Dashboard if already verified upon landing (test emails bypass;
+  // never bypass the two-factor challenge)
   useEffect(() => {
-    if (user && (user.emailVerified || isTestEmail(user.email ?? "")) && mode !== "success") {
+    if (user && (user.emailVerified || isTestEmail(user.email ?? "")) && mode !== "success" && mode !== "twofactor") {
       window.location.assign("/dashboard");
     }
   }, [user, mode]);
@@ -391,6 +393,89 @@ export default function AuthPage() {
       }
     } finally {
       setFormLoading(false);
+    }
+  };
+
+  // ==============================
+  // TWO-FACTOR AUTHENTICATION
+  // ==============================
+  const [twoFactorCode, setTwoFactorCode] = useState("");
+  const [twoFactorEmailHint, setTwoFactorEmailHint] = useState("");
+  const [twoFactorError, setTwoFactorError] = useState<string | null>(null);
+  const [twoFactorBusy, setTwoFactorBusy] = useState(false);
+  const [twoFactorCountdown, setTwoFactorCountdown] = useState(60);
+
+  const requestTwoFactorCode = async () => {
+    if (!user) return;
+    setTwoFactorBusy(true);
+    setTwoFactorError(null);
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch("/api/auth/2fa/challenge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken }),
+      });
+      const data = await res.json();
+      if (data.success && data.twoFactorRequired) {
+        setTwoFactorEmailHint(data.email || "");
+        setTwoFactorCountdown(60);
+      } else if (data.success && !data.twoFactorRequired) {
+        // 2FA not enabled for this account - proceed normally.
+        window.location.assign("/dashboard");
+      } else {
+        setTwoFactorError(data.error || "Failed to send verification code.");
+      }
+    } catch {
+      setTwoFactorError("Network error - could not send verification code.");
+    } finally {
+      setTwoFactorBusy(false);
+    }
+  };
+
+  // Start the challenge when the 2FA panel opens
+  useEffect(() => {
+    if (mode !== "twofactor") return;
+    if (!user) {
+      setTimeout(() => setMode("login"), 0);
+      return;
+    }
+    void requestTwoFactorCode();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, user]);
+
+  // Resend countdown
+  useEffect(() => {
+    if (mode !== "twofactor") return;
+    const timer = setInterval(
+      () => setTwoFactorCountdown((c) => (c > 0 ? c - 1 : 0)),
+      1000
+    );
+    return () => clearInterval(timer);
+  }, [mode]);
+
+  const handleTwoFactorVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setTwoFactorBusy(true);
+    setTwoFactorError(null);
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch("/api/auth/2fa/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken, code: twoFactorCode.trim() }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        window.location.assign("/dashboard");
+      } else {
+        setTwoFactorError(data.error || "Invalid verification code.");
+      }
+    } catch {
+      setTwoFactorError("Network error - could not verify code.");
+    } finally {
+      setTwoFactorBusy(false);
     }
   };
 
@@ -1409,6 +1494,96 @@ export default function AuthPage() {
                       </button>
                     </div>
                   </div>
+                </motion.div>
+              )}
+
+              {/* ==============================
+                  TWO-FACTOR AUTHENTICATION PANEL CARD
+                  ============================== */}
+              {mode === "twofactor" && (
+                <motion.div
+                  key="twofactor-panel"
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  transition={{ duration: 0.4 }}
+                  className="space-y-8 text-center py-4"
+                >
+                  {/* Shield illustration */}
+                  <div className="relative flex items-center justify-center py-6">
+                    <div className="absolute w-24 h-24 rounded-full bg-[#F2C1A3]/15 blur-xl animate-pulse" />
+                    <div className="w-20 h-20 rounded-2xl border border-[#F2C1A3]/30 bg-gradient-to-br from-[#525871]/40 to-[#161725]/85 flex items-center justify-center shadow-2xl backdrop-blur-md">
+                      <ShieldCheck className="w-8 h-8 text-[#F2C1A3]" />
+                    </div>
+                  </div>
+
+                  <div className="space-y-3 max-w-sm mx-auto">
+                    <h4 className="text-lg font-serif text-[#F8CCAA] tracking-wide">
+                      Two-Factor Verification
+                    </h4>
+                    <p className="text-xs font-sans text-[#857C91] leading-relaxed tracking-wide">
+                      Enter the 6-digit security code sent to{" "}
+                      <span className="text-[#F2C1A3]">{twoFactorEmailHint || user?.email}</span>{" "}
+                      to finish signing in.
+                    </p>
+                  </div>
+
+                  <form onSubmit={handleTwoFactorVerify} className="max-w-xs mx-auto flex flex-col gap-4">
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      value={twoFactorCode}
+                      onChange={(e) => setTwoFactorCode(e.target.value.replace(/\D/g, ""))}
+                      placeholder="••••••"
+                      aria-label="6-digit verification code"
+                      className="w-full px-4 py-3.5 rounded-xl bg-[#0d0e16]/80 border border-[#525871]/40 text-center text-2xl font-mono tracking-[0.6em] text-[#F8CCAA] outline-none focus:border-[#F2C1A3] transition placeholder:text-[#525871]"
+                    />
+
+                    {twoFactorError && (
+                      <div className="p-2.5 rounded-lg border border-red-500/25 bg-red-500/10 text-[10px] font-sans text-red-300 flex items-center justify-center gap-1.5">
+                        <AlertCircle size={11} />
+                        <span>{twoFactorError}</span>
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={twoFactorBusy || twoFactorCode.length !== 6}
+                      className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#F2C1A3] to-[#F8CCAA] text-[#12131e] text-xs font-bold uppercase tracking-widest hover:opacity-90 transition disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-2"
+                    >
+                      {twoFactorBusy ? (
+                        <>
+                          <span className="w-3.5 h-3.5 rounded-full border border-t-transparent border-[#12131e] animate-spin" />
+                          <span>Verifying...</span>
+                        </>
+                      ) : (
+                        <span>Verify &amp; Continue</span>
+                      )}
+                    </button>
+
+                    <div className="flex items-center justify-between pt-2 text-[10px] font-serif">
+                      <button
+                        type="button"
+                        disabled={twoFactorCountdown > 0 || twoFactorBusy}
+                        onClick={requestTwoFactorCode}
+                        className="text-[#F8CCAA] hover:text-[#F2C1A3] transition underline underline-offset-4 disabled:opacity-40 disabled:no-underline"
+                      >
+                        {twoFactorCountdown > 0 ? `Resend in ${twoFactorCountdown}s` : "Resend code"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void logout();
+                          switchMode("login");
+                        }}
+                        className="text-[#CD9FA0] hover:text-[#F2C1A3] transition underline underline-offset-4"
+                      >
+                        Cancel and logout
+                      </button>
+                    </div>
+                  </form>
                 </motion.div>
               )}
 
