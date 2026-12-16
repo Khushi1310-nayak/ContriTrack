@@ -67,13 +67,19 @@ interface TeamPanelProps {
     photoURL?: string | null;
   } | null;
   onWorkspaceChanged: (id: string, name: string) => void;
+  /** Max members allowed by the active workspace plan (invite-time gating). */
+  memberLimit?: number;
+  /** Human-readable active plan name, e.g. "Free". */
+  planLabel?: string;
 }
 
 export default function TeamPanel({ 
   workspaceId, 
   workspaceName, 
   user, 
-  onWorkspaceChanged 
+  onWorkspaceChanged,
+  memberLimit,
+  planLabel
 }: TeamPanelProps) {
   // Primary States
   const [teammates, setTeammates] = useState<TeamMember[]>([]);
@@ -106,6 +112,10 @@ export default function TeamPanel({
 
   // Active user's role in this workspace
   const activeUserRole = teammates.find(t => t.userId === user?.uid)?.role || "Contributor";
+
+  // Invite-time capacity gating (mirrors the server-side check in joinWorkspace)
+  const isAtCapacity =
+    typeof memberLimit === "number" && teammates.length >= memberLimit;
 
   const loadWorkspaces = React.useCallback(async () => {
     if (!user?.uid) return;
@@ -240,6 +250,14 @@ export default function TeamPanel({
   const handleSendInvite = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inviteEmail.trim() || !user?.uid) return;
+
+    // Invite-time capacity gate (server also enforces on join)
+    if (isAtCapacity) {
+      alert(
+        `Workspace is full (${teammates.length}/${memberLimit} members on the ${planLabel || "current"} plan). The owner can request a plan upgrade from the Upgrade page to invite more teammates.`
+      );
+      return;
+    }
 
     setSendingInvite(true);
     try {
@@ -401,14 +419,29 @@ export default function TeamPanel({
 
         {/* Copy Invite Code & Actions Grid */}
         <div className="flex flex-wrap items-center gap-3 self-start md:self-auto">
+          {/* Capacity warning banner */}
+          {isAtCapacity && (
+            <div className="w-full p-3.5 rounded-2xl bg-amber-400/[0.06] border border-amber-400/20 text-[11px] text-amber-200 flex items-start gap-2.5">
+              <AlertCircle size={14} className="mt-0.5 shrink-0 text-amber-400" />
+              <span className="leading-relaxed">
+                Workspace capacity reached ({teammates.length}/{memberLimit} members on the{" "}
+                <b>{planLabel || "current"}</b> plan). Inviting is disabled until the owner upgrades.{" "}
+                <a href="/upgrade" className="underline text-amber-300 hover:text-white transition">
+                  Request an upgrade →
+                </a>
+              </span>
+            </div>
+          )}
+
           {/* Invite Code display */}
-          <div className="flex items-center gap-2 p-2 px-3.5 rounded-2xl bg-white/[0.01] border border-white/5 text-xs text-[#857C91] hover:border-white/10 transition">
+          <div className={`flex items-center gap-2 p-2 px-3.5 rounded-2xl bg-white/[0.01] border border-white/5 text-xs text-[#857C91] hover:border-white/10 transition ${isAtCapacity ? "opacity-50" : ""}`}>
             <span className="font-mono text-[9px] uppercase tracking-wider">Invite Code:</span>
             <span className="text-white font-mono font-bold tracking-widest bg-black/40 px-2 py-0.5 rounded border border-white/5">{inviteCode}</span>
             <button 
               onClick={handleCopyInviteCode}
-              className="p-1 rounded hover:bg-white/5 text-[#857C91] hover:text-white transition cursor-pointer"
-              title="Copy invite code"
+              disabled={isAtCapacity}
+              className="p-1 rounded hover:bg-white/5 text-[#857C91] hover:text-white transition cursor-pointer disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-[#857C91]"
+              title={isAtCapacity ? "Workspace is full - upgrade to invite more members" : "Copy invite code"}
             >
               {inviteCodeCopied ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
             </button>
@@ -427,7 +460,9 @@ export default function TeamPanel({
           {/* Recruiter button */}
           <button
             onClick={() => setShowInviteModal(true)}
-            className="px-4 py-2.5 rounded-full bg-[#F2C1A3] hover:bg-[#F8CCAA] text-[#12131e] text-xs font-bold transition flex items-center gap-1 cursor-pointer"
+            disabled={isAtCapacity}
+            title={isAtCapacity ? `Workspace is full (${teammates.length}/${memberLimit}) - upgrade to invite more teammates` : "Invite teammate"}
+            className="px-4 py-2.5 rounded-full bg-[#F2C1A3] hover:bg-[#F8CCAA] text-[#12131e] text-xs font-bold transition flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#F2C1A3]"
           >
             <Plus size={13} strokeWidth={2.5} /> Invite Teammate
           </button>
@@ -868,11 +903,15 @@ export default function TeamPanel({
 
                 <button 
                   type="submit" 
-                  disabled={sendingInvite}
-                  className="w-full py-3 rounded-full bg-[#F2C1A3] hover:bg-[#F8CCAA] text-[#12131e] text-xs font-bold transition shadow-lg mt-2 cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  disabled={sendingInvite || isAtCapacity}
+                  className="w-full py-3 rounded-full bg-[#F2C1A3] hover:bg-[#F8CCAA] text-[#12131e] text-xs font-bold transition shadow-lg mt-2 cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Mail size={12} className={sendingInvite ? "animate-spin text-[#12131e]" : ""} /> 
-                  {sendingInvite ? "Dispatching Invite..." : "Dispatch Recruitment Invite"}
+                  {isAtCapacity
+                    ? `Workspace Full (${teammates.length}/${memberLimit})`
+                    : sendingInvite
+                      ? "Dispatching Invite..."
+                      : "Dispatch Recruitment Invite"}
                 </button>
               </form>
             </motion.div>

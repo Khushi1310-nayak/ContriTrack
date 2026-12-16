@@ -1989,6 +1989,8 @@ function DashboardContent() {
                     workspaceId={currentWorkspaceId}
                     workspaceName={currentWorkspace}
                     user={user}
+                    memberLimit={activePlanDetails.memberLimit}
+                    planLabel={activePlanDetails.label}
                     onWorkspaceChanged={(id, name) => {
                       setCurrentWorkspaceId(id);
                       setCurrentWorkspace(name);
