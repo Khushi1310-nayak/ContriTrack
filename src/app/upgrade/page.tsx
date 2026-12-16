@@ -3,11 +3,29 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, Loader2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Loader2, CreditCard } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { fetchUserWorkspaces } from "@/app/actions/team-actions";
 import { getWorkspacePlanSummary, requestWorkspacePlanUpgrade } from "@/app/actions/plan-actions";
 import { WORKSPACE_PLANS, type WorkspacePlanName } from "@/lib/workspace-plans";
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => { open: () => void };
+  }
+}
+
+function loadRazorpayScript(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (typeof window === "undefined") return resolve(false);
+    if (window.Razorpay) return resolve(true);
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
 
 interface WorkspaceChoice {
   id: string;
@@ -41,6 +59,9 @@ function UpgradeForm() {
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [paying, setPaying] = useState(false);
+  const [paymentMessage, setPaymentMessage] = useState("");
+  const [paymentError, setPaymentError] = useState("");
 
   useEffect(() => {
     if (authLoading) return;
@@ -97,6 +118,78 @@ function UpgradeForm() {
     setSubmitting(false);
   }
 
+  async function startCheckout(test: boolean) {
+    if (!workspaceId || !user) return;
+    setPaying(true);
+    setPaymentError("");
+    setPaymentMessage("");
+
+    try {
+      const orderRes = await fetch("/api/payments/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workspaceId, plan: requestedPlan, test }),
+      });
+      const orderData = await orderRes.json();
+      if (!orderData.success) {
+        setPaymentError(orderData.error || "Could not create the payment order.");
+        setPaying(false);
+        return;
+      }
+
+      const scriptLoaded = await loadRazorpayScript();
+      if (!scriptLoaded || !window.Razorpay) {
+        setPaymentError("Could not load the payment gateway. Check your connection and try again.");
+        setPaying(false);
+        return;
+      }
+
+      const checkout = new window.Razorpay({
+        key: orderData.keyId,
+        amount: orderData.amount,
+        currency: orderData.currency,
+        name: "ContriTrack",
+        description: `${orderData.planLabel} plan${orderData.isTestPurchase ? " - Rs 1 test purchase" : ""}`,
+        order_id: orderData.orderId,
+        theme: { color: "#F2C1A3" },
+        handler: async (response: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) => {
+          try {
+            const verifyRes = await fetch("/api/payments/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(response),
+            });
+            const verifyData = await verifyRes.json();
+            if (verifyData.success) {
+              setPaymentMessage(
+                `Payment verified - ${verifyData.planType} plan activated for this workspace. A webhook confirmation is also recorded server-side.`
+              );
+              const refreshed = await getWorkspacePlanSummary(workspaceId);
+              if (refreshed.success) setSummary(refreshed as WorkspacePlanSummary);
+            } else {
+              setPaymentError(verifyData.error || "Payment verification failed. Contact support if money was deducted.");
+            }
+          } catch {
+            setPaymentError("Payment verification failed due to a network error. Contact support if money was deducted.");
+          } finally {
+            setPaying(false);
+          }
+        },
+        modal: {
+          ondismiss: () => setPaying(false),
+        },
+      });
+      checkout.open();
+    } catch {
+      setPaymentError("Could not start the checkout. Please try again.");
+      setPaying(false);
+    }
+  }
+
   return (
     <main className="min-h-screen bg-[#11121b] px-5 py-10 text-white sm:px-8">
       <div className="mx-auto max-w-3xl">
@@ -105,8 +198,8 @@ function UpgradeForm() {
         </Link>
         <header className="mt-10 border-b border-white/10 pb-7">
           <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-[#F2C1A3]">Workspace plans</p>
-          <h1 className="mt-2 text-3xl font-serif sm:text-4xl">Request a plan upgrade</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-[#a6a4b1]">Beta upgrades are reviewed and assigned by an administrator. No payment is collected yet.</p>
+          <h1 className="mt-2 text-3xl font-serif sm:text-4xl">Upgrade your workspace plan</h1>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-[#a6a4b1]">Pay securely with Razorpay (UPI, cards, netbanking) for instant activation. The administrator-approval path remains available for beta access without payment.</p>
         </header>
 
         {authLoading || Boolean(user && loading) ? (
@@ -139,13 +232,47 @@ function UpgradeForm() {
               <p className="rounded-lg border border-[#F2C1A3]/20 bg-[#F2C1A3]/[0.05] p-3 text-xs text-[#F8CCAA]">A {summary.pendingRequest.requestedPlan} request is already awaiting administrator review.</p>
             )}
 
+            {/* Instant payment path (owner only) */}
+            {summary?.currentUserRole === "Owner" && (
+              <div className="rounded-xl border border-[#F2C1A3]/25 bg-[#F2C1A3]/[0.03] p-5 space-y-3">
+                <p className="flex items-center gap-2 text-xs font-medium text-white">
+                  <CreditCard size={14} className="text-[#F2C1A3]" /> Pay now and activate instantly
+                </p>
+                <p className="text-[11px] leading-5 text-[#a6a4b1]">
+                  Secure Razorpay checkout. The plan activates for six months as soon as the payment is verified.
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void startCheckout(false)}
+                    disabled={paying || !workspaceId}
+                    className="inline-flex min-h-10 items-center gap-2 rounded-full bg-gradient-to-r from-[#F2C1A3] to-[#F8CCAA] px-5 text-xs font-bold text-[#12131e] transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {paying ? <Loader2 className="animate-spin" size={14} /> : <CreditCard size={14} />}
+                    Pay ₹{WORKSPACE_PLANS[requestedPlan].priceInrPerSemester} for {WORKSPACE_PLANS[requestedPlan].label}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void startCheckout(true)}
+                    disabled={paying || !workspaceId}
+                    className="inline-flex min-h-10 items-center gap-2 rounded-full border border-white/15 px-4 text-[11px] font-medium text-[#c5c2ce] transition hover:border-white/30 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                    title="Only works with Razorpay test keys"
+                  >
+                    Test purchase ₹1
+                  </button>
+                </div>
+                {paymentMessage && <p role="status" className="text-xs text-emerald-300">{paymentMessage}</p>}
+                {paymentError && <p role="alert" className="text-xs text-rose-300">{paymentError}</p>}
+              </div>
+            )}
+
             <fieldset disabled={summary?.currentUserRole !== "Owner" || Boolean(summary?.pendingRequest)} className="space-y-4 disabled:opacity-60">
-              <legend className="text-xs font-medium text-white">Choose a tier</legend>
+              <legend className="text-xs font-medium text-white">Or request administrator approval</legend>
               <div className="grid gap-3 sm:grid-cols-2">
                 {(["TEAM", "INSTITUTION"] as const).map((plan) => (
                   <label key={plan} className={`cursor-pointer rounded-lg border p-4 transition-colors ${requestedPlan === plan ? "border-[#F2C1A3]/70 bg-[#F2C1A3]/[0.06]" : "border-white/10 hover:border-white/20"}`}>
                     <input type="radio" name="plan" value={plan} checked={requestedPlan === plan} onChange={() => setRequestedPlan(plan)} className="sr-only" />
-                    <span className="flex items-center justify-between gap-2 text-sm font-medium">{WORKSPACE_PLANS[plan].label}<span className="font-serif text-lg">${WORKSPACE_PLANS[plan].priceUsdPerSemester}<small className="ml-1 font-sans text-[10px] text-[#a6a4b1]">/ workspace / semester</small></span></span>
+                    <span className="flex items-center justify-between gap-2 text-sm font-medium">{WORKSPACE_PLANS[plan].label}<span className="font-serif text-lg">${WORKSPACE_PLANS[plan].priceUsdPerSemester}<span className="mx-1 font-sans text-[10px] text-[#a6a4b1]">/</span>₹{WORKSPACE_PLANS[plan].priceInrPerSemester}<small className="ml-1 font-sans text-[10px] text-[#a6a4b1]">per workspace / semester</small></span></span>
                     <span className="mt-2 block text-xs text-[#a6a4b1]">{WORKSPACE_PLANS[plan].minimumMemberCount}–{WORKSPACE_PLANS[plan].memberLimit} members · {WORKSPACE_PLANS[plan].aiGenerationsPerSemester} AI generations / semester</span>
                   </label>
                 ))}

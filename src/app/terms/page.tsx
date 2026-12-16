@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowUpRight, ChevronDown, ShieldCheck, Sparkles, CheckCircle2 } from "lucide-react";
@@ -53,9 +54,21 @@ const termsItems = [
     content:
       "ContriTrack aims for high availability across Next.js 16 App Router, Supabase PostgreSQL, and Firebase Auth infrastructure. This is an aspirational availability target for a student-built platform, not a contractual SLA or financial guarantee, and scheduled maintenance or third-party provider incidents may briefly interrupt service. Maintenance windows will be communicated via in-app notification banners during low-traffic university periods.",
   },
+  {
+    id: "refund-policy",
+    category: "billing",
+    badge: "Billing Policy",
+    title: "7. Payments, Refunds & Cancellation",
+    content:
+      "Paid workspace plans are billed per workspace per semester (six months) through Razorpay. If a payment does not activate your plan, contact us and we will activate it or refund the charge in full. Refunds for accidental or duplicate charges can be requested within 7 days of payment; approved refunds return to the original payment method within 5-7 business days. Plans are not auto-renewed - they lapse back to Free at the end of the semester unless renewed.",
+  },
 ];
 
 export default function TermsPage() {
+  const [termsCategory, setTermsCategory] = useState("all");
+  const filteredTerms =
+    termsCategory === "all" ? termsItems : termsItems.filter((t) => t.category === termsCategory);
+
   return (
     <main className="min-h-screen bg-[#11121b] px-5 pb-20 text-white sm:px-8 relative overflow-hidden">
       {/* Ambient glows */}
@@ -97,10 +110,16 @@ export default function TermsPage() {
             { id: "usage", label: "Academic Conduct" },
             { id: "api", label: "Developer API" },
             { id: "governance", label: "Hubs & Governance" },
+            { id: "billing", label: "Payments & Refunds" },
           ].map((tab) => (
             <button
               key={tab.id}
-              className="px-3 py-1.5 rounded-xl text-[10px] font-mono transition tracking-wider uppercase cursor-pointer shrink-0"
+              onClick={() => setTermsCategory(tab.id)}
+              className={`px-3 py-1.5 rounded-xl text-[10px] font-mono transition tracking-wider uppercase cursor-pointer shrink-0 ${
+                termsCategory === tab.id
+                  ? "bg-[#F8CCAA] text-[#12131e] font-bold shadow-lg shadow-[#F8CCAA]/20"
+                  : "bg-white/[0.03] text-[#8e94a0] hover:text-white hover:bg-white/[0.06] border border-white/5"
+              }`}
             >
               {tab.label}
             </button>
@@ -109,7 +128,7 @@ export default function TermsPage() {
 
         {/* Accordion List */}
         <div className="flex flex-col gap-3 max-h-[70vh] overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-white/15 scrollbar-track-transparent">
-          {termsItems.map((item) => {
+          {filteredTerms.map((item) => {
             const isOpen = true; // Keep all open for readability on a full page
             return (
               <motion.div

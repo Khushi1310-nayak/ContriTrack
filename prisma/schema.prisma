@@ -414,6 +414,7 @@ model Workspace {
   academicHubProjects AcademicHubProject[]
   planRequests WorkspacePlanRequest[]
   aiUsage      WorkspaceAIUsage[]
+  payments     Payment[]
 }
 
 model WorkspacePlanRequest {
@@ -450,6 +451,31 @@ model WorkspaceAIUsage {
 
   @@index([workspaceId, periodStartedAt, status])
   @@index([createdAt])
+}
+
+// ─────────────────────────────────────────────
+// PAYMENTS (Razorpay)
+// ─────────────────────────────────────────────
+
+model Payment {
+  id                String    @id @default(uuid())
+  razorpayOrderId   String    @unique
+  razorpayPaymentId String?   @unique
+  workspaceId       String
+  workspace         Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId            String
+  planType          String    // "TEAM" | "INSTITUTION"
+  amount            Int       // smallest currency unit (paise)
+  currency          String    @default("INR")
+  status            String    @default("CREATED") // CREATED | PAID | FAILED | REFUNDED
+  isTestPurchase    Boolean   @default(false)
+  periodStart       DateTime?
+  periodEnd         DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([workspaceId, status])
+  @@index([userId])
 }
 
 model WorkspaceMember {
