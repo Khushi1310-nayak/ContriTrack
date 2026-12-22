@@ -1,0 +1,193 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --peach: #F2C1A3;
+    --champagne: #F8CCAA;
+    --mauve: #CD9FA0;
+    --slate: #525871;
+    --navy: #1b1c2b;
+    --ink: #0e0f17;
+    --muted: #857C91;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: var(--w); height: var(--h); overflow: hidden; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--ink);
+    color: white;
+    position: relative;
+  }
+
+  /* Sunset gradient field */
+  .glow-a {
+    position: absolute; width: 140%; height: 140%;
+    left: -35%; top: -45%;
+    background: radial-gradient(closest-side, rgba(242,193,163,0.85), rgba(205,159,160,0.55) 42%, rgba(82,88,113,0.30) 62%, transparent 78%);
+    filter: blur(calc(var(--h) * 0.06));
+  }
+  .glow-b {
+    position: absolute; width: 80%; height: 120%;
+    right: -30%; bottom: -55%;
+    background: radial-gradient(closest-side, rgba(248,204,170,0.50), rgba(205,159,160,0.30) 50%, transparent 72%);
+    filter: blur(calc(var(--h) * 0.07));
+  }
+  .glow-c {
+    position: absolute; width: 70%; height: 90%;
+    left: 8%; bottom: -45%;
+    background: radial-gradient(closest-side, rgba(82,88,113,0.55), transparent 70%);
+    filter: blur(calc(var(--h) * 0.08));
+  }
+  /* subtle grain dots */
+  .dots {
+    position: absolute; inset: 0;
+    background-image: radial-gradient(rgba(255,255,255,0.10) 1px, transparent 1px);
+    background-size: calc(var(--h) * 0.022) calc(var(--h) * 0.022);
+    mask-image: linear-gradient(120deg, rgba(0,0,0,0.55), transparent 60%);
+    -webkit-mask-image: linear-gradient(120deg, rgba(0,0,0,0.55), transparent 60%);
+  }
+  .vignette {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(14,15,23,0.10) 0%, rgba(14,15,23,0.05) 55%, rgba(14,15,23,0.72) 100%);
+  }
+
+  .card {
+    position: relative; z-index: 2;
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: calc(var(--h) * 0.085) calc(var(--w) * 0.065);
+  }
+
+  .top { display: flex; align-items: center; justify-content: space-between; }
+
+  .brand { display: flex; align-items: center; gap: calc(var(--h) * 0.022); }
+  .brand svg { width: calc(var(--h) * 0.080); height: auto; }
+  .brand .name {
+    font-size: calc(var(--h) * 0.040); font-weight: 600; letter-spacing: -0.01em; color: white;
+  }
+  .brand .name i { font-style: normal; color: var(--peach); }
+
+  .pill {
+    font-family: ui-monospace, "Cascadia Mono", monospace;
+    font-size: calc(var(--h) * 0.017);
+    letter-spacing: 0.18em; text-transform: uppercase;
+    color: rgba(255,255,255,0.72);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 999px;
+    padding: calc(var(--h) * 0.011) calc(var(--h) * 0.026);
+    background: rgba(255,255,255,0.04);
+    backdrop-filter: blur(4px);
+  }
+
+  .mid { display: flex; flex-direction: column; gap: calc(var(--h) * 0.028); max-width: 88%; }
+
+  h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 400;
+    font-size: calc(var(--h) * 0.155);
+    line-height: 1.02;
+    letter-spacing: -0.015em;
+    color: #fff;
+    text-shadow: 0 2px 30px rgba(0,0,0,0.25);
+  }
+  h1 em { font-style: italic; color: var(--champagne); }
+
+  .sub {
+    font-size: calc(var(--h) * 0.033);
+    font-weight: 300;
+    line-height: 1.5;
+    color: rgba(255,255,255,0.78);
+    max-width: 78%;
+  }
+
+  .bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 4%; }
+  .url {
+    font-family: ui-monospace, "Cascadia Mono", monospace;
+    font-size: calc(var(--h) * 0.026);
+    color: rgba(255,255,255,0.88);
+    display: inline-flex; align-items: center; gap: calc(var(--h) * 0.012);
+    border-bottom: 1px solid rgba(255,255,255,0.22);
+    padding-bottom: calc(var(--h) * 0.008);
+  }
+  .url .dot { width: calc(var(--h) * 0.012); height: calc(var(--h) * 0.012); border-radius: 50%; background: var(--peach); }
+
+  .tagline {
+    text-align: right;
+    font-size: calc(var(--h) * 0.020);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.55);
+    font-family: ui-monospace, "Cascadia Mono", monospace;
+    line-height: 1.8;
+  }
+  .tagline b { color: rgba(255,255,255,0.85); font-weight: 500; }
+
+  /* decorative ring */
+  .ring {
+    position: absolute; right: calc(var(--w) * -0.10); top: 50%;
+    transform: translateY(-50%);
+    width: calc(var(--h) * 0.85); height: calc(var(--h) * 0.85);
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.10);
+  }
+  .ring::before {
+    content: ""; position: absolute; inset: 12%;
+    border-radius: 50%;
+    border: 1px dashed rgba(248,204,170,0.22);
+  }
+  .ring::after {
+    content: ""; position: absolute; inset: 26%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(248,204,170,0.10), transparent 75%);
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+
+  /* Square format: hide the long pill so the brand has room to breathe */
+  .square .pill { display: none; }
+</style>
+</head>
+<body>
+  <div class="glow-a"></div>
+  <div class="glow-b"></div>
+  <div class="glow-c"></div>
+  <div class="dots"></div>
+  <div class="ring"></div>
+  <div class="vignette"></div>
+
+  <div class="card">
+    <div class="top">
+      <div class="brand">
+        <svg viewBox="0 0 280 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M140 0 C60 0, 0 60, 0 140 C0 220, 60 280, 140 280 L140 232 C85 232, 48 195, 48 140 C48 85, 85 48, 140 48 Z" fill="white"/>
+          <rect x="120" y="116" width="160" height="48" rx="24" fill="#F2C1A3"/>
+          <circle cx="206" cy="24" r="24" fill="white"/>
+        </svg>
+        <span class="name">Contri<i>Track</i></span>
+      </div>
+      <span class="pill">For students · professors · developers</span>
+    </div>
+
+    <div class="mid">
+      <h1>Credit where<br>it&rsquo;s <em>due.</em></h1>
+      <p class="sub">Contribution tracking, sprint progress and teamwork parity &mdash; every commit, task and meeting counted fairly.</p>
+    </div>
+
+    <div class="bottom">
+      <span class="url"><span class="dot"></span>contri-track.vercel.app</span>
+      <span class="tagline"><b>Academic collaboration</b><br>measured fairly</span>
+    </div>
+  </div>
+
+  <script>
+    // Size comes from the query string: launch-card.html?w=1200&h=630
+    const params = new URLSearchParams(location.search);
+    const w = params.get("w") || "1200";
+    const h = params.get("h") || "630";
+    document.documentElement.style.setProperty("--w", w + "px");
+    document.documentElement.style.setProperty("--h", h + "px");
+    if (Number(h) >= Number(w)) document.body.classList.add("square");
+  </script>
+</body>
+</html>
