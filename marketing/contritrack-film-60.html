@@ -10,15 +10,19 @@
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{width:1920px;height:1080px;overflow:hidden}
   body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--ink);color:#fff;position:relative}
+  /* Gradients are already soft-edged; no filter:blur (blur forces expensive
+     full-layer repaints at 1080p and caused frame drops at scene cuts). */
   .glow-a{position:absolute;width:150%;height:150%;left:-40%;top:-55%;
-    background:radial-gradient(closest-side,rgba(242,193,163,.45),rgba(205,159,160,.24) 45%,rgba(82,88,113,.18) 65%,transparent 78%);filter:blur(60px)}
+    background:radial-gradient(closest-side,rgba(242,193,163,.50),rgba(205,159,160,.30) 45%,rgba(82,88,113,.18) 68%,transparent 82%)}
   .glow-b{position:absolute;width:80%;height:120%;right:-30%;bottom:-55%;
-    background:radial-gradient(closest-side,rgba(248,204,170,.28),rgba(205,159,160,.15) 50%,transparent 72%);filter:blur(70px)}
+    background:radial-gradient(closest-side,rgba(248,204,170,.30),rgba(205,159,160,.16) 52%,transparent 74%)}
   .dims{position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,15,23,.15),rgba(14,15,23,.06) 55%,rgba(14,15,23,.8));z-index:3}
 
+  /* Opacity-only scene transitions: scaling a full-screen 1080p layer
+     repaints every child (incl. shadows/gradients) each frame. */
   .scene{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    opacity:0;visibility:hidden;transform:scale(1.02);transition:opacity .8s ease,transform .8s ease,visibility 0s linear .8s;padding:60px 120px}
-  .scene.active{opacity:1;visibility:visible;transform:scale(1);transition:opacity .8s ease,transform .8s ease}
+    opacity:0;visibility:hidden;transition:opacity .8s ease,visibility 0s linear .8s;padding:60px 120px}
+  .scene.active{opacity:1;visibility:visible;transition:opacity .8s ease}
   h2{font-family:Georgia,serif;font-weight:400;font-size:84px;line-height:1.08;letter-spacing:-.015em;text-align:center}
   h2 em{font-style:italic;color:var(--champagne)}
   .sub{margin-top:24px;font-size:26px;font-weight:300;color:rgba(255,255,255,.72);text-align:center;max-width:1200px;line-height:1.5}
@@ -61,7 +65,7 @@
   /* ---- Scene 3 reveal ---- */
   .logo-mark{width:210px;height:auto}
   .scene.active .logo-mark{animation:logoin 1.4s cubic-bezier(.2,.9,.3,1) both}
-  @keyframes logoin{from{opacity:0;transform:scale(.8);filter:blur(8px)}to{opacity:1;transform:scale(1);filter:blur(0)}}
+  @keyframes logoin{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
   .meet{font-family:Georgia,serif;font-size:96px;margin-top:26px}
   .meet i{font-style:normal;color:var(--peach)}
   .scene.active .meet{animation:fadein .8s ease .5s both}
@@ -310,28 +314,60 @@
   const pf = document.getElementById("pf");
   const fills = document.querySelectorAll(".fill");
   const fairCount = document.getElementById("fair-count");
-  const start = performance.now();
-  let barsFired = false;
+  const clamp01 = (v) => Math.min(1, Math.max(0, v));
+  const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 
-  function tick(now) {
-    const elapsed = now - start;
+  function applyTime(elapsed) {
     pf.style.width = Math.min(100, (elapsed / DURATION) * 100) + "%";
 
     let current = timeline[0];
     for (const s of timeline) if (elapsed >= s.at) current = s;
     for (const s of timeline) scenes[s.id].classList.toggle("active", s.id === current.id);
 
-    if ((current.id === "s2" || current.id === "s5") && !barsFired) {
-      barsFired = true;
-      requestAnimationFrame(() => fills.forEach(f => f.style.width = f.dataset.w));
+    // Scene 2 bars fill over the first 2.4s of the scene
+    if (current.id === "s2") {
+      const p = easeOut(clamp01((elapsed - 5000 - 300) / 2000));
+      fills.forEach(f => { f.style.width = (parseFloat(f.dataset.w) * p) + "%"; });
     }
+    // Scene 5 bars + fairness counter
     if (current.id === "s5") {
-      const t = Math.min(1, Math.max(0, (elapsed - 29000) / 1800));
-      fairCount.textContent = Math.round(87 * (1 - Math.pow(1 - t, 3))) + "%";
+      const p = easeOut(clamp01((elapsed - 29000 - 300) / 2000));
+      fills.forEach(f => { f.style.width = (parseFloat(f.dataset.w) * p) + "%"; });
+      const ct = clamp01((elapsed - 29000) / 1800);
+      fairCount.textContent = Math.round(87 * easeOut(ct)) + "%";
     }
-    if (elapsed < DURATION) requestAnimationFrame(tick);
+    return current;
   }
-  requestAnimationFrame(tick);
+
+  const scrubMode = new URLSearchParams(location.search).has("scrub");
+  if (scrubMode) {
+    // Deterministic frame capture: the harness calls __seek(t) per frame.
+    // CSS transitions are disabled so scene switches are instant; keyframe
+    // animations are paused and scrubbed via currentTime.
+    const style = document.createElement("style");
+    style.textContent = ".scrub-mode *{transition:none !important}";
+    document.head.appendChild(style);
+    document.documentElement.classList.add("scrub-mode");
+
+    window.__seek = (t) => {
+      const current = applyTime(t);
+      void document.body.offsetHeight; // force reflow so new animations exist
+      const local = t - current.at;
+      document.getAnimations({ subtree: true }).forEach((a) => {
+        try { a.pause(); } catch (e) {}
+        try { a.currentTime = Math.max(0, local); } catch (e) {}
+      });
+    };
+    window.__seek(0);
+  } else {
+    const start = performance.now();
+    function tick(now) {
+      const elapsed = now - start;
+      applyTime(elapsed);
+      if (elapsed < DURATION) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
 </script>
 </body>
 </html>
