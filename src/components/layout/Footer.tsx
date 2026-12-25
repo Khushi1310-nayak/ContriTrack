@@ -18,6 +18,13 @@ export default function Footer() {
             <p className="text-[#857C91] text-xs font-light leading-relaxed max-w-[200px]">
               Making group collaboration accountable, fair, and evidence-backed for modern college teams.
             </p>
+            {/* Launch Llama featured badge (required for free dofollow listing) */}
+            <div
+              dangerouslySetInnerHTML={{
+                __html:
+                  '<span style="display:inline-block;text-align:center;font-family:system-ui,sans-serif;line-height:1;"><a href="https://tools.launchllama.co/products/contritrack" target="_blank" rel="noopener noreferrer" style="display:block;line-height:0;"> <img src="https://tools.launchllama.co/featured-badge.png?v=2" alt="Launch Llama Tools" width="200" height="52" style="display:block;border:0;" /> </a><a href="https://launchmcp.co/?utm_source=badge&utm_medium=referral" target="_blank" rel="noopener noreferrer" style="display:block;margin-top:-2px;padding-top:0;font-size:7px;font-weight:600;color:#888;text-decoration:none;line-height:1;letter-spacing:0.02em;">Launch MCP</a></span>',
+              }}
+            />
           </div>
 
           {/* Product pillars */}
