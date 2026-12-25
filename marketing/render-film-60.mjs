@@ -7,7 +7,7 @@ import { createRequire } from "module";
 
 const execFileP = promisify(execFile);
 const require = createRequire(import.meta.url);
-const ffmpegPath = require("@ffmpeg-installer/ffmpeg").path;
+const ffmpegPath = require("ffmpeg-static");
 
 const FRAMES_DIR = path.resolve("marketing/frames-60");
 fs.rmSync(FRAMES_DIR, { recursive: true, force: true });

@@ -2,7 +2,7 @@ import { execFileSync } from "child_process";
 import { createRequire } from "module";
 
 const require = createRequire(import.meta.url);
-const ffprobePath = require("@ffprobe-installer/ffprobe").path;
+const ffprobePath = require("ffprobe-static").path;
 
 const file = process.argv[2] || "marketing/contritrack-launch-60s.mp4";
 const out = execFileSync(ffprobePath, [
