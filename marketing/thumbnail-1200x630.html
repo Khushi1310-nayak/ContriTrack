@@ -1,0 +1,98 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root{
+    --peach:#F2C1A3; --champagne:#F8CCAA; --mauve:#CD9FA0; --slate:#525871;
+    --navy:#1b1c2b; --ink:#0e0f17; --card:#161725; --line:rgba(255,255,255,.09);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:1200px;height:630px;overflow:hidden}
+  body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--ink);color:#fff;position:relative}
+  .glow-a{position:absolute;width:150%;height:150%;left:-40%;top:-55%;
+    background:radial-gradient(closest-side,rgba(242,193,163,.50),rgba(205,159,160,.30) 45%,rgba(82,88,113,.18) 68%,transparent 82%)}
+  .glow-b{position:absolute;width:80%;height:120%;right:-30%;bottom:-55%;
+    background:radial-gradient(closest-side,rgba(248,204,170,.28),rgba(205,159,160,.15) 50%,transparent 72%)}
+  .wrap{position:relative;z-index:2;display:flex;align-items:center;height:100%;padding:56px 64px;gap:48px}
+
+  .left{flex:1.05}
+  .brand{display:flex;align-items:center;gap:14px;margin-bottom:30px}
+  .brand svg{width:46px;height:auto}
+  .brand .name{font-size:27px;font-weight:600;letter-spacing:-.01em}
+  .brand .name i{font-style:normal;color:var(--peach)}
+  h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:72px;line-height:1.04;letter-spacing:-.015em}
+  h1 em{font-style:italic;color:var(--champagne)}
+  .sub{margin-top:20px;font-size:21px;font-weight:300;line-height:1.5;color:rgba(255,255,255,.78);max-width:480px}
+  .url{margin-top:30px;display:inline-flex;align-items:center;gap:10px;font-family:ui-monospace,"Cascadia Mono",monospace;
+    font-size:17px;color:rgba(255,255,255,.9);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:10px 18px;background:rgba(255,255,255,.05)}
+  .url .dot{width:9px;height:9px;border-radius:50%;background:var(--peach)}
+
+  .app{flex:.95;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 22px 18px;
+    box-shadow:0 30px 80px rgba(0,0,0,.5);transform:rotate(1.2deg)}
+  .app-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:14px;border-bottom:1px solid var(--line)}
+  .app-head .t{font-size:16px;font-weight:600}
+  .app-head .t span{color:var(--peach)}
+  .badge{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--champagne);
+    border:1px solid rgba(248,204,170,.35);padding:5px 10px;border-radius:999px}
+  .cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:16px}
+  .col h4{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#857C91;margin-bottom:10px}
+  .task{background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+  .task .bar{height:7px;border-radius:99px;background:rgba(255,255,255,.10)}
+  .task .bar i{display:block;height:100%;border-radius:99px}
+  .task .lbl{font-size:11px;color:rgba(255,255,255,.65);margin-top:7px}
+  .b1 i{width:82%;background:var(--peach)} .b2 i{width:64%;background:var(--champagne)}
+  .b3 i{width:45%;background:var(--mauve)} .b4 i{width:92%;background:#6ee7a0}
+  .b5 i{width:30%;background:var(--slate)}
+  .fair{display:flex;align-items:center;gap:14px;margin-top:16px;background:rgba(248,204,170,.07);
+    border:1px solid rgba(248,204,170,.22);border-radius:12px;padding:12px 16px}
+  .fair .pct{font-family:Georgia,serif;font-size:34px;color:var(--champagne)}
+  .fair .cap{font-size:12px;color:rgba(255,255,255,.7);line-height:1.45}
+  .fair .cap b{color:#fff}
+</style>
+</head>
+<body>
+  <div class="glow-a"></div>
+  <div class="glow-b"></div>
+  <div class="wrap">
+    <div class="left">
+      <div class="brand">
+        <svg viewBox="0 0 280 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M140 0 C60 0, 0 60, 0 140 C0 220, 60 280, 140 280 L140 232 C85 232, 48 195, 48 140 C48 85, 85 48, 140 48 Z" fill="white"/>
+          <rect x="120" y="116" width="160" height="48" rx="24" fill="#F2C1A3"/>
+          <circle cx="206" cy="24" r="24" fill="white"/>
+        </svg>
+        <span class="name">Contri<i>Track</i></span>
+      </div>
+      <h1>Credit where<br>it&rsquo;s <em>due.</em></h1>
+      <p class="sub">Track GitHub commits, Kanban tasks and meetings to measure fair contribution in team projects.</p>
+      <span class="url"><span class="dot"></span>contri-track.vercel.app</span>
+    </div>
+
+    <div class="app">
+      <div class="app-head">
+        <span class="t">Team <span>Workspace</span></span>
+        <span class="badge">Sprint 4</span>
+      </div>
+      <div class="cols">
+        <div class="col"><h4>To Do</h4>
+          <div class="task b5"><div class="bar"><i></i></div><div class="lbl">Research notes</div></div>
+          <div class="task b3"><div class="bar"><i></i></div><div class="lbl">Draft report</div></div>
+        </div>
+        <div class="col"><h4>In Progress</h4>
+          <div class="task b1"><div class="bar"><i></i></div><div class="lbl">Build feature</div></div>
+          <div class="task b2"><div class="bar"><i></i></div><div class="lbl">Fix bugs</div></div>
+        </div>
+        <div class="col"><h4>Completed</h4>
+          <div class="task b4"><div class="bar"><i></i></div><div class="lbl">Setup &amp; docs</div></div>
+          <div class="task b1"><div class="bar"><i></i></div><div class="lbl">Initial commit</div></div>
+        </div>
+      </div>
+      <div class="fair">
+        <span class="pct">87%</span>
+        <span class="cap"><b>Jain&rsquo;s Fairness Index</b><br>Balanced recorded activity across the team</span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
