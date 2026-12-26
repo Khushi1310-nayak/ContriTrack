@@ -50,7 +50,7 @@ export async function sendWorkspaceEmailAlert(
 ) {
   try {
     const transporter = getTransporter();
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://www.contritrack.app";
 
     const mailOptions = {
       from: `"ContriTrack Observatory" <${process.env.SMTP_FROM || process.env.SMTP_USER || "noreply@contritrack.app"}>`,
