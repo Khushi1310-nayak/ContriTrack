@@ -141,7 +141,7 @@ export async function POST(request: NextRequest) {
       });
 
       const appUrl =
-        process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://contri-track.vercel.app";
+        process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://www.contritrack.app";
 
       return NextResponse.json({
         success: true,

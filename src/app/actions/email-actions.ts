@@ -36,7 +36,7 @@ export async function sendWorkspaceInviteEmail(
       },
     });
 
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://contri-track.vercel.app";
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://www.contritrack.app";
     const safeInviter = escapeHtml(inviterName);
     const safeWorkspace = escapeHtml(workspaceName);
     const safeCode = escapeHtml(inviteCode);

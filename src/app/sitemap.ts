@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 const BASE_URL =
   process.env.NEXT_PUBLIC_APP_URL ||
   process.env.NEXT_PUBLIC_SITE_URL ||
-  "https://contri-track.vercel.app";
+  "https://www.contritrack.app";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date();

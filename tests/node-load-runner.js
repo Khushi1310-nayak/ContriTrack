@@ -2,7 +2,7 @@
  * ContriTrack Real Load & Stress Test Runner
  * Measures real latency (p50, p95, p99), throughput (RPS), and error rates.
  */
-const TARGET_URL = process.env.TARGET_URL || 'https://contri-track.vercel.app';
+const TARGET_URL = process.env.TARGET_URL || 'https://www.contritrack.app';
 const CONCURRENT_USERS = 5;
 const DURATION_SECONDS = 10;
 

@@ -13,7 +13,7 @@ export default defineConfig({
   // testing by setting PLAYWRIGHT_BASE_URL=http://localhost:3000 and running
   // a dev server (`npm run dev`) alongside Playwright.
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL || 'https://contri-track.vercel.app',
+    baseURL: process.env.PLAYWRIGHT_BASE_URL || 'https://www.contritrack.app',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',

@@ -22,7 +22,7 @@ const inter = Inter({
 const SITE_URL =
   process.env.NEXT_PUBLIC_APP_URL ||
   process.env.NEXT_PUBLIC_SITE_URL ||
-  "https://contri-track.vercel.app";
+  "https://www.contritrack.app";
 
 const SITE_TITLE = "ContriTrack | Academic Collaboration & Contribution Analytics";
 const SITE_DESCRIPTION =

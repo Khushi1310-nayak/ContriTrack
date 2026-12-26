@@ -310,7 +310,7 @@ export async function GET(request: NextRequest) {
           ${detailsHtml}
           <div class="footer">
             <div>
-              Verify this record at: contri-track.vercel.app/verify/${safeReportId}
+              Verify this record at: www.contritrack.app/verify/${safeReportId}
             </div>
             <div class="signature">ContriTrack Auditor</div>
           </div>
