@@ -22,6 +22,7 @@ const DashboardMockup = dynamic(() => import("@/components/DashboardMockup"), {
 });
 const Timeline = dynamic(() => import("@/components/Timeline"));
 const BentoGrid = dynamic(() => import("@/components/BentoGrid"));
+const ExampleReport = dynamic(() => import("@/components/ExampleReport"));
 const Testimonials = dynamic(() => import("@/components/Testimonials"));
 const Pricing = dynamic(() => import("@/components/Pricing"));
 const About = dynamic(() => import("@/components/About"));
@@ -163,6 +164,9 @@ export default function Home() {
         <section id="features" className="relative">
           <BentoGrid />
         </section>
+
+        {/* ================= EXAMPLE REPORT PREVIEW ================= */}
+        <ExampleReport />
 
         {/* ================= CONNECTED TIMELINE WORKFLOW ================= */}
         <section id="how-it-works" className="relative">
