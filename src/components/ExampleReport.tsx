@@ -128,14 +128,14 @@ export default function ExampleReport() {
           </div>
 
           {/* Colophon */}
-          <footer className="mt-8 pt-5 border-t border-[#1B1C2B]/15 flex flex-wrap items-baseline justify-between gap-2">
+          <div className="mt-8 pt-5 border-t border-[#1B1C2B]/15 flex flex-wrap items-baseline justify-between gap-2">
             <p className="font-mono text-[10px] tracking-[0.18em] uppercase text-[#8A8272]">
               Sample report — demo data
             </p>
             <p className="text-xs font-light text-[#8A8272]">
               Yours is generated from real tasks, meetings &amp; recorded GitHub activity.
             </p>
-          </footer>
+          </div>
         </motion.article>
       </div>
     </section>
