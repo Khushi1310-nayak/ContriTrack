@@ -44,6 +44,11 @@ export default function ExampleReport() {
             Generate your team&rsquo;s report
             <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
           </a>
+          <p className="mt-4">
+            <a href="/demo" className="text-xs font-light text-[#857C91] underline decoration-white/20 underline-offset-4 hover:text-white transition-colors">
+              or explore the read-only sample workspace
+            </a>
+          </p>
         </motion.div>
 
         {/* The report — printed document */}

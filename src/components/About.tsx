@@ -112,7 +112,7 @@ export default function About() {
             <div className="flex flex-col gap-2.5 text-left flex-grow justify-center w-full max-w-xs mx-auto">
               <div className="bg-white/[0.01] border border-white/5 rounded-xl p-3 flex flex-col gap-1 text-[10px]">
                 <span className="text-[#857C91] uppercase tracking-wider font-mono">Academic Collaboration platform</span>
-                <span className="text-white font-serif text-sm mt-0.5 leading-none">CapStone Project Group 4</span>
+                <span className="text-white font-serif text-sm mt-0.5 leading-none">Capstone Project Group 4</span>
               </div>
 
               <div className="flex justify-between items-center bg-white/[0.01] border border-white/5 rounded-xl p-3">

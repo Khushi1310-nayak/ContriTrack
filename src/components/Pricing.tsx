@@ -150,6 +150,11 @@ export default function Pricing() {
                       per workspace / semester
                     </span>
                   </div>
+                  {WORKSPACE_PLANS[plan.key].priceInrPerSemester > 0 && (
+                    <span className="text-[#857C91] text-xs font-light">
+                      ₹{WORKSPACE_PLANS[plan.key].priceInrPerSemester} / semester for Indian student teams
+                    </span>
+                  )}
                 </div>
 
                 <p className="text-[#857C91] text-xs md:text-sm font-light leading-relaxed mt-1">

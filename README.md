@@ -134,9 +134,9 @@ Rate limit: **60 requests per minute per key**. Tokens are hashed with SHA-256 b
 
 | Plan | Members / workspace | AI generations / semester | Analytics history | Beta price |
 | --- | ---: | ---: | ---: | ---: |
-| Free | 1–3 | 5 | 30 days | $0 |
-| Team | 4–6 | 30 | 180 days | $5 / workspace / semester |
-| Institution | Up to 100 | 100 | 365 days | $15 / workspace / semester |
+| Free | 1–4 | 5 | 30 days | $0 |
+| Team | 5–6 | 30 | 180 days | $5 (₹449) / workspace / semester |
+| Institution | Up to 100 | 100 | 365 days | $15 (₹1,299) / workspace / semester |
 
 | Plan | Includes |
 | --- | --- |
