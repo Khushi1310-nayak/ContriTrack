@@ -599,7 +599,7 @@ export async function calculateWorkspaceContributions(workspaceId: string) {
     const meetingsByUser = new Map(meetingGroups.map((g) => [g.userId, g._count._all]));
 
     const memberScores: number[] = [];
-    const writes: Array<ReturnType<typeof prisma.contributionSummary.upsert>> = [];
+    const writes: Array<Prisma.PrismaPromise<unknown>> = [];
     for (const member of members) {
       const user = users.find(u => u.id === member.userId);
       if (!user) continue;
