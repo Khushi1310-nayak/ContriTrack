@@ -1069,7 +1069,9 @@ function DashboardContent() {
               <p className="text-[9px] leading-4 text-[#857C91] mb-1">{activePlanDetails.memberLimit} members · {activePlanDetails.aiGenerationsPerSemester} AI generations / semester</p>
               {activeWorkspaceRecord?.planPeriodEndsAt && activeWorkspacePlan !== "FREE" && (
                 <p className="text-[9px] leading-4 text-[#F2C1A3]/70 mb-2">
-                  Valid until {new Date(activeWorkspaceRecord.planPeriodEndsAt).toLocaleDateString()}
+                  {new Date(activeWorkspaceRecord.planPeriodEndsAt).getTime() > Date.now()
+                    ? <>Valid until {new Date(activeWorkspaceRecord.planPeriodEndsAt).toLocaleDateString()}</>
+                    : <>Grace period until {new Date(new Date(activeWorkspaceRecord.planPeriodEndsAt).getTime() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString()} — renew to keep {activePlanDetails.label}</>}
                 </p>
               )}
               <button

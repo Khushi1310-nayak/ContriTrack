@@ -306,7 +306,8 @@ function UpgradeForm() {
                   Secure Razorpay checkout. The plan activates for six months as soon as the payment is verified.
                   Billed once per semester (6 months) — not monthly, and never auto-charged. Renew anytime from
                   this page; renewing early extends your plan from its current expiry, so no paid days are lost.
-                  After expiry the workspace returns to the Free plan and your data is kept.
+                  We email you 7 days and 1 day before expiry, and every plan includes a 7-day grace period after
+                  expiry with limits kept. After grace the workspace returns to the Free plan; your data is kept.
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
                   <button

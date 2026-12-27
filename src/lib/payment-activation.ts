@@ -2,7 +2,7 @@
 // Idempotent activation of a paid workspace plan after verified payment.
 
 import { prisma } from "@/lib/db";
-import { getCurrentPlanPeriod } from "@/lib/workspace-plans";
+import { getCurrentPlanPeriod, getPlanGraceEnd } from "@/lib/workspace-plans";
 import { sendPlanPurchaseEmails } from "@/lib/email";
 
 export type ActivationResult =
@@ -39,11 +39,13 @@ export async function activatePaidPlan(orderId: string, razorpayPaymentId: strin
         where: { id: payment.workspaceId },
         select: { plan: true, planPeriodEndsAt: true, name: true },
       });
+      // Also counts during the 7-day grace period: the new period then
+      // starts at the original expiry (grace days are not charged twice).
       const renewed = Boolean(
         workspace &&
           workspace.plan === payment.planType &&
           workspace.planPeriodEndsAt &&
-          workspace.planPeriodEndsAt > now
+          getPlanGraceEnd(workspace.planPeriodEndsAt) > now
       );
       const period = renewed
         ? getCurrentPlanPeriod(workspace!.planPeriodEndsAt!, workspace!.planPeriodEndsAt!)

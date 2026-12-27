@@ -163,8 +163,9 @@ export async function sendPlanPurchaseEmails(details: PlanPurchaseEmailDetails) 
           `<p style="font-size:13px;line-height:1.7;color:#857C91;margin:10px 0 0 0;">
              <strong style="color:#ffffff;">How renewal works:</strong> ContriTrack plans are never auto-charged.
              Renew anytime from the Upgrade page before ${escapeHtml(validUntil)} — renewing early simply extends your
-             plan from its current expiry, so no paid days are lost. If a plan lapses, the workspace returns to the
-             Free plan and your data is kept.
+             plan from its current expiry, so no paid days are lost. We'll email you 7 days and 1 day before expiry,
+             and every plan includes a 7-day grace period after expiry with limits kept. After grace, the workspace
+             returns to the Free plan and your data is kept.
            </p>`
       ),
     });
@@ -195,4 +196,81 @@ export async function sendPlanPurchaseEmails(details: PlanPurchaseEmailDetails) 
   }
 
   return results;
+}
+
+export type PlanExpiryReminderKind = "7d" | "1d" | "expired" | "grace_last";
+
+export interface PlanExpiryReminderDetails {
+  toEmail: string;
+  workspaceName: string;
+  planType: string;
+  periodEnd: Date;
+  graceEnd: Date;
+  kind: PlanExpiryReminderKind;
+}
+
+const REMINDER_COPY: Record<PlanExpiryReminderKind, { subject: (p: string, d: string) => string; lead: (p: string, d: string, g: string) => string }> = {
+  "7d": {
+    subject: (p, d) => `Your ContriTrack ${p} plan renews in 7 days (${d})`,
+    lead: (p, d) => `Your <strong>${p}</strong> plan for this workspace runs until <strong>${d}</strong> — that's 7 days from now. Renew anytime before then to keep your ${p} limits uninterrupted.`,
+  },
+  "1d": {
+    subject: (p, d) => `Tomorrow: your ContriTrack ${p} plan expires (${d})`,
+    lead: (p, d) => `Your <strong>${p}</strong> plan expires tomorrow, <strong>${d}</strong>. Renew today and it simply extends — no paid days lost.`,
+  },
+  expired: {
+    subject: (p, d) => `Your ContriTrack ${p} plan has expired — grace period until ${d}`,
+    lead: (p, d) => `Your <strong>${p}</strong> plan has expired, but you're in a <strong>7-day grace period until ${d}</strong>: your plan limits stay active while you renew. Renew before then to avoid dropping to the Free plan.`,
+  },
+  grace_last: {
+    subject: (p, d) => `Last day of grace: renew your ContriTrack ${p} plan today`,
+    lead: (p, d) => `Tomorrow your grace period ends and this workspace returns to the <strong>Free plan</strong> limits. Renew today (<strong>${d}</strong>) to keep everything uninterrupted — your data is kept either way.`,
+  },
+};
+
+/**
+ * Sends one plan-expiry lifecycle email to a workspace owner.
+ * Kinds: 7 days before expiry, 1 day before, on expiry (grace starts),
+ * and the last grace day. Best-effort — never throws.
+ */
+export async function sendPlanExpiryReminder(details: PlanExpiryReminderDetails) {
+  try {
+    const transporter = getTransporter();
+    if (!transporter) return { success: false, error: "SMTP not configured" };
+
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://www.contritrack.app";
+    const copy = REMINDER_COPY[details.kind];
+    const endStr = formatDate(details.periodEnd);
+    const graceStr = formatDate(details.graceEnd);
+    const leadDate = details.kind === "grace_last" || details.kind === "expired" ? graceStr : endStr;
+
+    const info = await transporter.sendMail({
+      from: fromAddress(),
+      to: details.toEmail,
+      subject: copy.subject(details.planType, leadDate),
+      html: wrapEmail(
+        "Plan expiry reminder",
+        `<p style="font-size:14px;line-height:1.7;color:#d1d5db;margin:0 0 16px 0;">
+           ${copy.lead(details.planType, details.kind === "expired" || details.kind === "grace_last" ? graceStr : endStr, graceStr)}
+         </p>` +
+          detailRows([
+            ["Workspace", details.workspaceName],
+            ["Plan", details.planType],
+            ["Current period ends", endStr],
+            ["Grace period ends", graceStr],
+          ]) +
+          `<p style="font-size:13px;line-height:1.7;color:#857C91;margin:14px 0 0 0;">
+             Plans are billed per semester (6 months) and never auto-charged — renewing is one payment on the Upgrade page.
+             Renewing during grace extends your plan from its original expiry date.
+           </p>
+           <div style="text-align:center;margin-top:22px;">
+             <a href="${escapeHtml(appUrl)}/upgrade" style="background-color:#F2C1A3;color:#12131e;padding:12px 28px;border-radius:30px;font-size:13px;font-weight:bold;text-decoration:none;display:inline-block;">Renew your plan</a>
+           </div>`
+      ),
+    });
+    return { success: true, messageId: info.messageId };
+  } catch (error) {
+    console.warn("Plan expiry reminder email failed:", error);
+    return { success: false, error: (error as Error).message || "send failed" };
+  }
 }

@@ -3,7 +3,7 @@
 import { prisma } from "@/lib/db";
 import { randomUUID } from "node:crypto";
 import { getAuthenticatedUser, requireAuthenticatedUser, requireWorkspaceMember } from "@/lib/server-auth";
-import { getEffectiveWorkspacePlan } from "@/lib/workspace-plans";
+import { getEffectiveWorkspacePlan, PLAN_GRACE_DAYS } from "@/lib/workspace-plans";
 
 export interface AcademicHubMetadata {
   id: string;
@@ -387,7 +387,7 @@ export async function updateAcademicHubMemberRoleAction(hubId: string, targetUse
         userId: authUser.uid,
         workspace: {
           plan: "INSTITUTION",
-          planPeriodEndsAt: { gt: new Date() },
+          planPeriodEndsAt: { gt: new Date(Date.now() - PLAN_GRACE_DAYS * 24 * 60 * 60 * 1000) },
           academicHubProjects: { some: { hubId } },
         },
       },
@@ -400,7 +400,7 @@ export async function updateAcademicHubMemberRoleAction(hubId: string, targetUse
     const activeHubLink = await prisma.academicHubProject.findFirst({
       where: {
         hubId,
-        workspace: { plan: "INSTITUTION", planPeriodEndsAt: { gt: new Date() } },
+        workspace: { plan: "INSTITUTION", planPeriodEndsAt: { gt: new Date(Date.now() - PLAN_GRACE_DAYS * 24 * 60 * 60 * 1000) } },
       },
       select: { id: true },
     });
@@ -560,14 +560,14 @@ export async function recordAcademicHubReportExportAction(hubId: string) {
         role: { in: ["Owner", "Admin"] },
         workspace: {
           plan: "INSTITUTION",
-          planPeriodEndsAt: { gt: new Date() },
+          planPeriodEndsAt: { gt: new Date(Date.now() - PLAN_GRACE_DAYS * 24 * 60 * 60 * 1000) },
           academicHubProjects: { some: { hubId } },
         },
       },
       select: { id: true },
     });
     const activeHubLink = await prisma.academicHubProject.findFirst({
-      where: { hubId, workspace: { plan: "INSTITUTION", planPeriodEndsAt: { gt: new Date() } } },
+      where: { hubId, workspace: { plan: "INSTITUTION", planPeriodEndsAt: { gt: new Date(Date.now() - PLAN_GRACE_DAYS * 24 * 60 * 60 * 1000) } } },
       select: { id: true },
     });
     const activeFaculty = Boolean(activeHubLink && ["FACULTY", "HUB_ADMIN"].includes(hubMembership?.role || ""));

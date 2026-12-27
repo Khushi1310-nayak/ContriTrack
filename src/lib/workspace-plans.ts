@@ -126,12 +126,35 @@ export function isWorkspacePlan(value: string): value is WorkspacePlanName {
   return value in WORKSPACE_PLANS;
 }
 
+/** Days after expiry during which the paid plan's limits remain in effect. */
+export const PLAN_GRACE_DAYS = 7;
+
+export function getPlanGraceEnd(planPeriodEndsAt: Date): Date {
+  return new Date(planPeriodEndsAt.getTime() + PLAN_GRACE_DAYS * 24 * 60 * 60 * 1000);
+}
+
+export function isWithinPlanGrace(
+  plan: string,
+  planPeriodEndsAt: Date | null,
+  now = new Date()
+): boolean {
+  return Boolean(
+    isWorkspacePlan(plan) &&
+    plan !== "FREE" &&
+    planPeriodEndsAt &&
+    planPeriodEndsAt <= now &&
+    getPlanGraceEnd(planPeriodEndsAt) > now
+  );
+}
+
 export function getEffectiveWorkspacePlan(
   plan: string,
   planPeriodEndsAt: Date | null,
   now = new Date()
 ): WorkspacePlanName {
   if (!isWorkspacePlan(plan)) return "FREE";
-  if (plan !== "FREE" && (!planPeriodEndsAt || planPeriodEndsAt <= now)) return "FREE";
+  if (plan === "FREE") return plan;
+  // Paid plan remains effective through its 7-day grace period after expiry.
+  if (!planPeriodEndsAt || getPlanGraceEnd(planPeriodEndsAt) <= now) return "FREE";
   return plan;
 }

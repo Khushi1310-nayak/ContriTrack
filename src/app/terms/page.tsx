@@ -60,7 +60,7 @@ const termsItems = [
     badge: "Billing Policy",
     title: "7. Payments, Refunds & Cancellation",
     content:
-      "Paid workspace plans are billed per workspace per semester (six months) through Razorpay. If a payment does not activate your plan, contact us and we will activate it or refund the charge in full. Refunds for accidental or duplicate charges can be requested within 7 days of payment; approved refunds return to the original payment method within 5-7 business days. Plans are not auto-renewed - they lapse back to Free at the end of the semester unless renewed.",
+      "Paid workspace plans are billed per workspace per semester (six months) through Razorpay. If a payment does not activate your plan, contact us and we will activate it or refund the charge in full. Refunds for accidental or duplicate charges can be requested within 7 days of payment; approved refunds return to the original payment method within 5-7 business days. Plans are not auto-renewed. We email the workspace owner 7 days and 1 day before expiry, and every paid plan includes a 7-day grace period after expiry during which plan limits remain active; after grace, the workspace lapses back to Free (your data is kept) unless renewed.",
   },
 ];
 
