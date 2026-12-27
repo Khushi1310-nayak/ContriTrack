@@ -10,6 +10,19 @@ import { isTestEmail } from "@/lib/test-email";
 
 const FOUNDER_EMAIL = process.env.FOUNDER_NOTIFICATION_EMAIL || "khushinayak127@gmail.com";
 
+/**
+ * Resolves a user's email from any known ID shape (current User.id,
+ * legacy Firebase UID stored on the profile, or profile email).
+ * Used by cron/payment flows that only have a stored userId.
+ */
+export async function resolveUserEmailByAnyId(userId: string): Promise<string | null> {
+  const byId = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+  if (byId?.email) return byId.email;
+  const profile = await prisma.userProfile.findUnique({ where: { userId }, select: { email: true } });
+  if (profile?.email) return profile.email;
+  return null;
+}
+
 function getTransporter() {
   const host = process.env.SMTP_HOST || "smtp.gmail.com";
   const port = parseInt(process.env.SMTP_PORT || "465");

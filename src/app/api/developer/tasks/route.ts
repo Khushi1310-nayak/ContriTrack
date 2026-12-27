@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const limitResponse = rateLimiter(token);
+    const limitResponse = await rateLimiter(token);
     if (limitResponse) return limitResponse;
 
     // Require workspace for tasks
@@ -108,7 +108,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const limitResponse = rateLimiter(token);
+    const limitResponse = await rateLimiter(token);
     if (limitResponse) return limitResponse;
 
     // Require workspace for tasks

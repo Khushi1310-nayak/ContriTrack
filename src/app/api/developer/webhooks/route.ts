@@ -54,19 +54,6 @@ const SUPPORTED_WEBHOOK_EVENTS = [
   },
 ];
 
-async function ensureWebhookTableExists() {
-  await prisma.$executeRawUnsafe(`
-    CREATE TABLE IF NOT EXISTS "WebhookSubscription" (
-      "id" TEXT PRIMARY KEY,
-      "workspaceId" TEXT NOT NULL,
-      "createdBy" TEXT NOT NULL,
-      "targetUrl" TEXT NOT NULL,
-      "eventType" TEXT NOT NULL,
-      "active" BOOLEAN NOT NULL DEFAULT TRUE,
-      "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
-    );
-  `);
-}
 
 function isSafeWebhookTarget(rawUrl: string): boolean {
   try {
@@ -111,10 +98,9 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const limitResponse = rateLimiter(token);
+    const limitResponse = await rateLimiter(token);
     if (limitResponse) return limitResponse;
 
-    await ensureWebhookTableExists();
     const subscriptions = await prisma.$queryRawUnsafe<
       Array<{ id: string; targetUrl: string; eventType: string; active: boolean; createdAt: Date }>
     >(
@@ -160,7 +146,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const limitResponse = rateLimiter(token);
+    const limitResponse = await rateLimiter(token);
     if (limitResponse) return limitResponse;
 
     // Webhook subscriptions are workspace-scoped - an unbound key cannot register one.
@@ -200,7 +186,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    await ensureWebhookTableExists();
     const id = crypto.randomUUID();
     await prisma.$executeRawUnsafe(
       `INSERT INTO "WebhookSubscription" ("id", "workspaceId", "createdBy", "targetUrl", "eventType", "active", "createdAt") VALUES ($1, $2, $3, $4, $5, TRUE, NOW())`,

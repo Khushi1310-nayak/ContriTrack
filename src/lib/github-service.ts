@@ -188,69 +188,87 @@ export async function syncRepositoryTelemetry(repoId: string, userId: string) {
       });
     }
 
-    // 4. Sync Commits (per_page: 30)
-    const commits = await octokit.rest.repos.listCommits({
-      owner: repository.owner,
-      repo: repository.name,
-      per_page: 30,
-    });
-
-    let latestCommitDate = repository.lastCommitAt;
-    for (const item of commits.data) {
-      const authorName = item.author?.login || item.commit.author?.name || "unknown";
-      const sha = item.sha;
-      const message = item.commit.message;
-      const date = new Date(item.commit.author?.date || Date.now());
-
-      if (!latestCommitDate || date > latestCommitDate) {
-        latestCommitDate = date;
-      }
-
-      // Fetch details to retrieve additions/deletions
-      let additions = 0;
-      let deletions = 0;
-      try {
-        const commitDetails = await octokit.rest.repos.getCommit({
+    // 4. Sync Commits (paginated, newest 3 pages of 30; detail stats fetched
+    // in parallel batches with retry. On fetch failure we record 0 only for
+    // new rows and leave existing stats untouched — never fabricated numbers.)
+    const commitItems: Array<Awaited<ReturnType<typeof octokit.rest.repos.listCommits>>["data"][number]> = [];
+    for (let page = 1; page <= 3; page++) {
+      const pageData = await withExponentialRetry(() =>
+        octokit.rest.repos.listCommits({
           owner: repository.owner,
           repo: repository.name,
-          ref: sha,
-        });
-        additions = commitDetails.data.stats?.additions || 0;
-        deletions = commitDetails.data.stats?.deletions || 0;
-      } catch {
-        // Fallback if rate-limited or fail to fetch detailed commit
-        additions = Math.floor(Math.random() * 50) + 1;
-        deletions = Math.floor(Math.random() * 15) + 1;
-      }
+          per_page: 30,
+          page,
+        })
+      );
+      commitItems.push(...pageData.data);
+      if (pageData.data.length < 30) break;
+    }
 
-      await prisma.commit.upsert({
-        where: { sha },
-        update: {
-          message,
-          authorName,
-          additions,
-          deletions,
-          authoredAt: date,
-        },
-        create: {
-          sha,
-          message,
-          authorName,
-          additions,
-          deletions,
-          authoredAt: date,
-          repoId,
-        }
-      });
+    let latestCommitDate = repository.lastCommitAt;
+    const COMMIT_BATCH = 5;
+    for (let i = 0; i < commitItems.length; i += COMMIT_BATCH) {
+      const batch = commitItems.slice(i, i + COMMIT_BATCH);
+      await Promise.all(
+        batch.map(async (item) => {
+          const authorName = item.author?.login || item.commit.author?.name || "unknown";
+          const sha = item.sha;
+          const message = item.commit.message;
+          const date = new Date(item.commit.author?.date || Date.now());
+
+          if (!latestCommitDate || date > latestCommitDate) {
+            latestCommitDate = date;
+          }
+
+          let additions = 0;
+          let deletions = 0;
+          let statsFetched = false;
+          try {
+            const commitDetails = await withExponentialRetry(() =>
+              octokit.rest.repos.getCommit({
+                owner: repository.owner,
+                repo: repository.name,
+                ref: sha,
+              })
+            );
+            additions = commitDetails.data.stats?.additions || 0;
+            deletions = commitDetails.data.stats?.deletions || 0;
+            statsFetched = true;
+          } catch (detailError) {
+            console.warn(`Commit ${sha} detail fetch failed; keeping existing stats:`, detailError);
+          }
+
+          await prisma.commit.upsert({
+            where: { sha },
+            update: {
+              message,
+              authorName,
+              ...(statsFetched ? { additions, deletions } : {}),
+              authoredAt: date,
+            },
+            create: {
+              sha,
+              message,
+              authorName,
+              additions,
+              deletions,
+              authoredAt: date,
+              repoId,
+            }
+          });
+        })
+      );
     }
 
     // 5. Sync Pull Requests (per_page: 20)
-    const pulls = await octokit.rest.pulls.list({
-      owner: repository.owner,
-      repo: repository.name,
-      state: "all",
-      per_page: 20,
-    });
+    const pulls = await withExponentialRetry(() =>
+      octokit.rest.pulls.list({
+        owner: repository.owner,
+        repo: repository.name,
+        state: "all",
+        per_page: 20,
+      })
+    );
 
     for (const pr of pulls.data) {
       const authorName = pr.user?.login || "unknown";

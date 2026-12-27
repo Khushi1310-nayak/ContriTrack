@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const limitResponse = rateLimiter(`pay-order:${authUser.uid}`);
+    const limitResponse = await rateLimiter(`pay-order:${authUser.uid}`);
     if (limitResponse) return limitResponse;
 
     const body = (await request.json()) as { workspaceId?: string; plan?: string; test?: boolean };

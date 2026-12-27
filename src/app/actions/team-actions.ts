@@ -16,6 +16,7 @@ import {
 } from "@/lib/server-auth";
 import { getEffectiveWorkspacePlan, WORKSPACE_PLANS } from "@/lib/workspace-plans";
 import { dispatchWebhookEvent } from "@/lib/webhook-dispatcher";
+import { after } from "next/server";
 import crypto from "crypto";
 
 /** Cryptographically random invite code (6 chars from an unambiguous alphabet). */
@@ -667,10 +668,10 @@ export async function calculateWorkspaceContributions(workspaceId: string) {
         ? Math.round(((sum * sum) / (memberScores.length * sumSq)) * 100)
         : 100;
       if (fairness < 70) {
-        void dispatchWebhookEvent(workspaceId, "fairness.threshold_alert", {
+        after(() => dispatchWebhookEvent(workspaceId, "fairness.threshold_alert", {
           currentFairnessScore: fairness,
           status: "action_recommended",
-        });
+        }));
       }
     }
 

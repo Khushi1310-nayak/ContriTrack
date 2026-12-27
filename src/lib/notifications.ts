@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db";
 import webpush from "web-push";
 import nodemailer from "nodemailer";
 import { escapeHtml } from "@/lib/security";
+import { after } from "next/server";
 
 // Configure SMTP dynamic transporter with no hardcoded fallback keys
 function getTransporter() {
@@ -227,8 +228,12 @@ export async function createNotification(data: {
       }
 
       if (receiverEmail) {
-        sendWorkspaceEmailAlert(receiverEmail, receiverName, data.title, data.message, data.type)
-          .catch((err) => console.error("Async email alert send failed:", err));
+        // after(): Vercel freezes the function on response — a bare
+        // fire-and-forget promise would be dropped before the mail sends.
+        after(() =>
+          sendWorkspaceEmailAlert(receiverEmail, receiverName, data.title, data.message, data.type)
+            .catch((err) => console.error("Async email alert send failed:", err))
+        );
       }
     }
 

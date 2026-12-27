@@ -11,6 +11,7 @@ import { getEffectiveWorkspacePlan, WORKSPACE_PLANS } from "@/lib/workspace-plan
 import { sendFounderNewUserNotification } from "@/lib/email";
 import { recordUserActivityLog, sendOTPVerificationEmail, sendSuspiciousLoginAlertEmail } from "@/lib/security-mail";
 import { headers } from "next/headers";
+import { after } from "next/server";
 
 // Configure SMTP Nodemailer transporter using dynamic environment variables
 function getTransporter() {
@@ -148,13 +149,14 @@ export async function syncUserProfileWithPostgres(
         }
       });
 
-      // Brand-new account just created — ping the founder (best-effort, never blocks signup)
-      void sendFounderNewUserNotification({
+      // Brand-new account just created — ping the founder after the response
+      // (best-effort, never blocks signup; after() survives Vercel freeze)
+      after(() => sendFounderNewUserNotification({
         fullName: data.fullName,
         email: verifiedEmail,
         university: data.university || "",
         githubUsername: data.githubUsername || "",
-      }).catch((err) => console.warn("Founder signup ping failed:", err));
+      }).catch((err) => console.warn("Founder signup ping failed:", err)));
     }
 
     // 1. Transactionally upsert Profile and Security registries scoped to verified userId

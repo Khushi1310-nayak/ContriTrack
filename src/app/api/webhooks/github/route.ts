@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { prisma } from "@/lib/db";
 import { syncRepositoryTelemetry } from "@/lib/github-service";
 import { recalculateContributionAnalytics } from "@/lib/analytics-engine";
@@ -62,23 +62,37 @@ export async function POST(request: Request) {
     });
 
     if (leadCollab?.userId) {
-      await syncRepositoryTelemetry(repository.id, leadCollab.userId);
-      await recalculateContributionAnalytics(repository.id);
-
-      await prisma.repositorySyncLog.create({
-        data: {
-          repoId: repository.id,
-          status: "success",
-          message: `Real-time webhook sync completed. Triggered by push event from ${payload.pusher?.name || "contributor"}.`,
-          trigger: "webhook",
-        },
+      // Heavy sync runs after the response so GitHub doesn't time out and retry.
+      const pusherName = payload.pusher?.name || "contributor";
+      after(async () => {
+        try {
+          await syncRepositoryTelemetry(repository.id, leadCollab.userId!);
+          await recalculateContributionAnalytics(repository.id);
+          await prisma.repositorySyncLog.create({
+            data: {
+              repoId: repository.id,
+              status: "success",
+              message: `Real-time webhook sync completed. Triggered by push event from ${pusherName}.`,
+              trigger: "webhook",
+            },
+          });
+        } catch (syncError) {
+          console.error("Deferred webhook sync failed:", syncError);
+          await prisma.repositorySyncLog.create({
+            data: {
+              repoId: repository.id,
+              status: "failed",
+              message: `Webhook sync failed: ${syncError instanceof Error ? syncError.message : String(syncError)}`,
+              trigger: "webhook",
+            },
+          }).catch(() => undefined);
+        }
       });
     }
 
-    return NextResponse.json({ success: true, message: "Real-time sync sequence finalized successfully." });
+    return NextResponse.json({ success: true, message: "Webhook accepted; sync scheduled." });
   } catch (error: unknown) {
     console.error("Webhook receiver processing error:", error);
-    const err = error as Error;
-    return NextResponse.json({ error: err.message || "Internal server error" }, { status: 500 });
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

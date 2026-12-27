@@ -758,7 +758,7 @@ model TeamParityAnalysis {
 model ApiKey {
   id          String   @id @default(uuid())
   userId      String
-  workspaceId String
+  workspaceId String?
   name        String
   hashedKey   String   @unique
   previewKey  String
@@ -900,6 +900,25 @@ model AcademicHubProject {
   projectName  String
   description  String?
   linkedAt     DateTime         @default(now())
+}
+
+model WebhookSubscription {
+  id         String   @id @default(uuid())
+  workspaceId String
+  createdBy  String
+  targetUrl  String
+  eventType  String
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  @@index([workspaceId])
+}
+
+model RateLimitBucket {
+  key       String   @id
+  count     Int      @default(0)
+  resetAt   DateTime
+  updatedAt DateTime @updatedAt
 }
 
 

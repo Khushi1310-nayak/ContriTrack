@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ALLOWED_MIME_TYPES = [
@@ -9,20 +10,13 @@ const ALLOWED_MIME_TYPES = [
   "application/msword", // .doc
 ];
 
-// Simple in-memory IP upload throttling (10 uploads per 10 minutes per IP)
+// DB-backed IP upload throttling (10 uploads per 10 minutes per IP)
 const uploadWindowMs = 10 * 60 * 1000;
 const maxUploadsPerWindow = 10;
-const uploadRateMap = new Map<string, { count: number; resetAt: number }>();
 
-function isUploadRateLimited(ip: string): boolean {
-  const now = Date.now();
-  const entry = uploadRateMap.get(ip);
-  if (!entry || now > entry.resetAt) {
-    uploadRateMap.set(ip, { count: 1, resetAt: now + uploadWindowMs });
-    return false;
-  }
-  entry.count += 1;
-  return entry.count > maxUploadsPerWindow;
+async function isUploadRateLimited(ip: string): Promise<boolean> {
+  const result = await checkRateLimit(`upload:${ip}`, maxUploadsPerWindow, uploadWindowMs);
+  return !result.allowed;
 }
 
 function hasValidMagicBytes(buffer: Buffer, mimeType: string): boolean {
@@ -42,7 +36,7 @@ function hasValidMagicBytes(buffer: Buffer, mimeType: string): boolean {
 export async function POST(req: NextRequest) {
   try {
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-    if (isUploadRateLimited(ip)) {
+    if (await isUploadRateLimited(ip)) {
       return NextResponse.json(
         { success: false, error: "Too many upload attempts. Please wait a few minutes and try again." },
         { status: 429 }

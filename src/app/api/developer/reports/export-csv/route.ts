@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
       return new NextResponse(`Unauthorized: ${authCheck.error || "Invalid Token"}`, { status: 401 });
     }
 
-    const limitResponse = rateLimiter(token);
+    const limitResponse = await rateLimiter(token);
     if (limitResponse) return limitResponse;
 
     const workspaceId = authCheck.workspaceId;

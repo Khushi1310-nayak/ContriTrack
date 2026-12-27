@@ -5,31 +5,6 @@ import crypto from "crypto";
 import { requireAuthenticatedUser, requireWorkspaceMember } from "@/lib/server-auth";
 import { getEffectiveWorkspacePlan, WORKSPACE_PLANS } from "@/lib/workspace-plans";
 
-// Secure helper to ensure the ApiKey table is dynamically initialized in PostgreSQL
-async function ensureApiKeyTableExists() {
-  try {
-    await prisma.$executeRawUnsafe(`
-      CREATE TABLE IF NOT EXISTS "ApiKey" (
-        "id" TEXT PRIMARY KEY,
-        "userId" TEXT NOT NULL,
-        "workspaceId" TEXT,
-        "name" TEXT NOT NULL,
-        "hashedKey" TEXT UNIQUE NOT NULL,
-        "previewKey" TEXT NOT NULL,
-        "permissions" TEXT[] NOT NULL DEFAULT '{}',
-        "lastUsedAt" TIMESTAMP WITH TIME ZONE,
-        "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
-        "expiresAt" TIMESTAMP WITH TIME ZONE,
-        "revoked" BOOLEAN NOT NULL DEFAULT FALSE
-      );
-    `);
-    await prisma.$executeRawUnsafe(
-      `CREATE INDEX IF NOT EXISTS "ApiKey_userId_workspaceId_idx" ON "ApiKey" ("userId", "workspaceId");`
-    );
-  } catch (error) {
-    console.error("Error checking or creating ApiKey table:", error);
-  }
-}
 
 export interface ApiKeyMetadata {
   id: string;
@@ -101,7 +76,6 @@ export async function createApiKeyAction(
       }
     }
 
-    await ensureApiKeyTableExists();
 
     if (!userId || !name) {
       return { success: false, error: "Missing required parameters" };
@@ -186,7 +160,6 @@ export async function getApiKeysAction(_userId: string, workspaceId: string | nu
       await requireWorkspaceMember(workspaceId);
     }
 
-    await ensureApiKeyTableExists();
 
     const keys = await prisma.$queryRawUnsafe<ApiKeyRawRow[]>(`
       SELECT "id", "userId", "workspaceId", "name", "previewKey", "permissions", "lastUsedAt", "createdAt", "expiresAt", "revoked"
@@ -219,7 +192,6 @@ export async function getApiKeysAction(_userId: string, workspaceId: string | nu
 export async function revokeApiKeyAction(keyId: string): Promise<{ success: boolean; error?: string }> {
   try {
     const authUser = await requireAuthenticatedUser();
-    await ensureApiKeyTableExists();
 
     const rows = await prisma.$queryRawUnsafe<Array<{ userId: string; workspaceId: string }>>(
       `SELECT "userId", "workspaceId" FROM "ApiKey" WHERE "id" = $1 LIMIT 1`,
@@ -261,7 +233,6 @@ export async function validateApiKey(
   ipAddress: string = "127.0.0.1"
 ): Promise<{ valid: boolean; workspaceId?: string | null; userId?: string; error?: string; planRequired?: boolean }> {
   try {
-    await ensureApiKeyTableExists();
     if (process.env.NODE_ENV === "development" && ipAddress) {
       // Track verified client connection
     }

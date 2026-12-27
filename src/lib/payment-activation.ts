@@ -3,7 +3,7 @@
 
 import { prisma } from "@/lib/db";
 import { getCurrentPlanPeriod, getPlanGraceEnd } from "@/lib/workspace-plans";
-import { sendPlanPurchaseEmails } from "@/lib/email";
+import { sendPlanPurchaseEmails, resolveUserEmailByAnyId } from "@/lib/email";
 
 export type ActivationResult =
   | { success: true; alreadyProcessed: boolean; planType: string; workspaceId: string; renewed?: boolean }
@@ -97,10 +97,11 @@ export async function activatePaidPlan(orderId: string, razorpayPaymentId: strin
     if (txResult.success && !txResult.alreadyProcessed) {
       const payment = await prisma.payment.findUnique({ where: { razorpayOrderId: orderId } });
       const buyer = payment ? await prisma.user.findUnique({ where: { id: payment.userId } }) : null;
-      if (payment && buyer && "periodEnd" in txResult) {
+      const buyerEmail = payment ? buyer?.email ?? (await resolveUserEmailByAnyId(payment.userId)) : null;
+      if (payment && buyerEmail && "periodEnd" in txResult) {
         await sendPlanPurchaseEmails({
-          buyerEmail: buyer.email,
-          buyerName: buyer.fullName,
+          buyerEmail,
+          buyerName: buyer?.fullName || "Teammate",
           workspaceName: txResult.workspaceName ?? "Workspace",
           planType: payment.planType,
           amountPaise: payment.amount,

@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const limitResponse = rateLimiter(token);
+    const limitResponse = await rateLimiter(token);
     if (limitResponse) return limitResponse;
 
     const meetings = await prisma.meeting.findMany({
@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const limitResponse = rateLimiter(token);
+    const limitResponse = await rateLimiter(token);
     if (limitResponse) return limitResponse;
 
     const payload = await request.json();

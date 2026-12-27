@@ -28,7 +28,7 @@ export async function GET(
       );
     }
 
-    const limitResponse = rateLimiter(token);
+    const limitResponse = await rateLimiter(token);
     if (limitResponse) return limitResponse;
 
     // Fetch specific hub

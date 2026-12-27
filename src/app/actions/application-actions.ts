@@ -64,43 +64,6 @@ export interface RawJobApplication {
   updatedAt: Date | string;
 }
 
-// Ensure recruiting tables are fully initialized in PostgreSQL without locking
-async function ensureJobApplicationTableExists() {
-  try {
-    await prisma.$executeRawUnsafe(`
-      CREATE TABLE IF NOT EXISTS "JobApplication" (
-        "id" TEXT PRIMARY KEY,
-        "roleId" TEXT NOT NULL,
-        "roleTitle" TEXT NOT NULL,
-        "fullName" TEXT NOT NULL,
-        "email" TEXT NOT NULL,
-        "phone" TEXT NOT NULL,
-        "country" TEXT NOT NULL,
-        "university" TEXT NOT NULL,
-        "degree" TEXT NOT NULL,
-        "gradYear" TEXT NOT NULL,
-        "experienceLevel" TEXT NOT NULL,
-        "github" TEXT,
-        "linkedin" TEXT,
-        "portfolio" TEXT,
-        "resumeUrl" TEXT NOT NULL,
-        "whyJoin" TEXT NOT NULL,
-        "bestProject" TEXT NOT NULL,
-        "techStrengths" TEXT NOT NULL,
-        "collabExp" TEXT NOT NULL,
-        "availability" TEXT NOT NULL,
-        "status" TEXT NOT NULL DEFAULT 'pending',
-        "notes" TEXT,
-        "interviewLink" TEXT,
-        "interviewDate" TIMESTAMP WITH TIME ZONE,
-        "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
-        "updatedAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
-      );
-    `);
-  } catch (error) {
-    console.error("Error creating JobApplication PostgreSQL table:", error);
-  }
-}
 
 // Mail Dispatcher Helper
 async function sendATSNotificationEmail(to: string, subject: string, htmlContent: string) {
@@ -142,7 +105,6 @@ async function sendATSNotificationEmail(to: string, subject: string, htmlContent
  */
 export async function createJobApplicationAction(rawInput: ApplicationInput) {
   try {
-    await ensureJobApplicationTableExists();
 
     // 1. Validate Form Fields & Honeypot Protection
     const result = ApplicationFormSchema.safeParse(rawInput);
@@ -298,7 +260,6 @@ export async function createJobApplicationAction(rawInput: ApplicationInput) {
 export async function getJobApplicationsAction() {
   try {
     await requireAdminUser();
-    await ensureJobApplicationTableExists();
 
     const apps = await prisma.$queryRawUnsafe<RawJobApplication[]>(`
       SELECT * FROM "JobApplication"
@@ -351,7 +312,6 @@ export async function updateApplicationStatusAction(
 ) {
   try {
     await requireAdminUser();
-    await ensureJobApplicationTableExists();
 
     const parsedDate = interviewDate ? new Date(interviewDate) : null;
 
@@ -483,7 +443,6 @@ export async function updateApplicationStatusAction(
 export async function deleteJobApplicationAction(id: string): Promise<{ success: boolean; error?: string }> {
   try {
     await requireAdminUser();
-    await ensureJobApplicationTableExists();
 
     // 1. Fetch application details to locate storage assets
     const candidates = await prisma.$queryRawUnsafe<RawJobApplication[]>(`

@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const limitResponse = rateLimiter(token);
+    const limitResponse = await rateLimiter(token);
     if (limitResponse) return limitResponse;
 
     const workspaceId = authCheck.workspaceId;

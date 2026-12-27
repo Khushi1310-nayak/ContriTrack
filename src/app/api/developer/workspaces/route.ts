@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
     }
 
     // 2. Enforce active key rate limit
-    const limitResponse = rateLimiter(token);
+    const limitResponse = await rateLimiter(token);
     if (limitResponse) return limitResponse;
 
     // 3. Fetch real database workspaces for this authorized tenant

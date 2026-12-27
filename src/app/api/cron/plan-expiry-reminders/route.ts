@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getPlanGraceEnd } from "@/lib/workspace-plans";
-import { sendPlanExpiryReminder, type PlanExpiryReminderKind } from "@/lib/email";
+import { sendPlanExpiryReminder, resolveUserEmailByAnyId, type PlanExpiryReminderKind } from "@/lib/email";
 import { processUpcomingReminders } from "@/lib/reminder-worker";
 
 export const dynamic = "force-dynamic";
@@ -54,6 +54,18 @@ async function handlePlanExpiryReminders(request: NextRequest) {
     const counts: Record<PlanExpiryReminderKind, number> = { "7d": 0, "1d": 0, expired: 0, grace_last: 0 };
     let checked = 0;
 
+    // Collect every due email first (resolving legacy dual-ID owners too),
+    // then send in parallel batches so one slow SMTP call can't stall the cron.
+    type Job = {
+      kind: PlanExpiryReminderKind;
+      toEmail: string;
+      workspaceName: string;
+      planType: string;
+      periodEnd: Date;
+      graceEnd: Date;
+    };
+    const jobs: Job[] = [];
+
     for (const bucket of buckets) {
       const workspaces = await prisma.workspace.findMany({
         where: {
@@ -73,20 +85,29 @@ async function handlePlanExpiryReminders(request: NextRequest) {
         });
 
         for (const owner of owners) {
-          const user = await prisma.user.findUnique({ where: { id: owner.userId }, select: { email: true } });
-          if (!user?.email) continue;
-
-          const res = await sendPlanExpiryReminder({
-            toEmail: user.email,
+          const email = await resolveUserEmailByAnyId(owner.userId);
+          if (!email) continue;
+          jobs.push({
+            kind: bucket.kind,
+            toEmail: email,
             workspaceName: workspace.name,
             planType: workspace.plan,
             periodEnd: workspace.planPeriodEndsAt,
             graceEnd: getPlanGraceEnd(workspace.planPeriodEndsAt),
-            kind: bucket.kind,
           });
-          if (res.success) counts[bucket.kind] += 1;
         }
       }
+    }
+
+    const SEND_BATCH = 5;
+    for (let i = 0; i < jobs.length; i += SEND_BATCH) {
+      const batch = jobs.slice(i, i + SEND_BATCH);
+      const settled = await Promise.allSettled(batch.map((job) => sendPlanExpiryReminder(job)));
+      settled.forEach((result, idx) => {
+        if (result.status === "fulfilled" && result.value.success) {
+          counts[batch[idx].kind] += 1;
+        }
+      });
     }
 
     // Backstop: also process due meeting reminders once a day here.

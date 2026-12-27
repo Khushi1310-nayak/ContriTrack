@@ -3,13 +3,13 @@ import nodemailer from "nodemailer";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { escapeHtml } from "@/lib/security";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
 const MAX_BODY_BYTES = 12_000;
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_SUBMISSIONS = 3;
-const submissionsByIp = new Map<string, { count: number; resetAt: number }>();
 
 const FeedbackSchema = z.object({
   name: z.string().trim().min(1).max(80),
@@ -19,27 +19,10 @@ const FeedbackSchema = z.object({
   website: z.string().max(200).optional(),
 });
 
-function consumeSubmission(ip: string): { allowed: boolean; retryAfter: number } {
-  const now = Date.now();
+async function consumeSubmission(ip: string): Promise<{ allowed: boolean; retryAfter: number }> {
   const key = createHash("sha256").update(ip).digest("hex");
-  const current = submissionsByIp.get(key);
-
-  if (!current || now >= current.resetAt) {
-    submissionsByIp.set(key, { count: 1, resetAt: now + WINDOW_MS });
-    if (submissionsByIp.size > 5_000) {
-      for (const [entryKey, value] of submissionsByIp) {
-        if (now >= value.resetAt) submissionsByIp.delete(entryKey);
-      }
-    }
-    return { allowed: true, retryAfter: 0 };
-  }
-
-  if (current.count >= MAX_SUBMISSIONS) {
-    return { allowed: false, retryAfter: Math.max(1, Math.ceil((current.resetAt - now) / 1000)) };
-  }
-
-  current.count += 1;
-  return { allowed: true, retryAfter: 0 };
+  const result = await checkRateLimit(`feedback:${key}`, MAX_SUBMISSIONS, WINDOW_MS);
+  return { allowed: result.allowed, retryAfter: result.retryAfterSeconds };
 }
 
 export async function POST(request: NextRequest) {
@@ -53,7 +36,7 @@ export async function POST(request: NextRequest) {
   }
 
   const ip = request.headers.get("x-real-ip") || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  const rate = consumeSubmission(ip);
+  const rate = await consumeSubmission(ip);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: "You have sent several messages recently. Please try again in a few minutes." },

@@ -6,45 +6,6 @@ import crypto from "crypto";
 // Ensure recruiting tables are fully initialized in PostgreSQL without locking
 async function ensureRecruitingTablesExist() {
   try {
-    // 1. Initialize JobRole
-    await prisma.$executeRawUnsafe(`
-      CREATE TABLE IF NOT EXISTS "JobRole" (
-        "id" TEXT PRIMARY KEY,
-        "slug" TEXT UNIQUE NOT NULL,
-        "title" TEXT NOT NULL,
-        "department" TEXT NOT NULL,
-        "level" TEXT NOT NULL DEFAULT 'fresher',
-        "location" TEXT NOT NULL DEFAULT 'Remote',
-        "remoteType" TEXT NOT NULL DEFAULT 'Full-Time',
-        "salaryMin" INTEGER NOT NULL DEFAULT 0,
-        "salaryMax" INTEGER NOT NULL DEFAULT 0,
-        "description" TEXT NOT NULL,
-        "fresherRequirements" TEXT NOT NULL,
-        "experiencedRequirements" TEXT NOT NULL,
-        "technologies" TEXT[] NOT NULL DEFAULT '{}',
-        "status" TEXT NOT NULL DEFAULT 'open',
-        "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
-      );
-    `);
-
-    // 2. Initialize ApplicationDraft
-    await prisma.$executeRawUnsafe(`
-      CREATE TABLE IF NOT EXISTS "ApplicationDraft" (
-        "id" TEXT PRIMARY KEY,
-        "userId" TEXT,
-        "roleId" TEXT NOT NULL,
-        "fullName" TEXT NOT NULL,
-        "email" TEXT NOT NULL,
-        "progress" DOUBLE PRECISION NOT NULL DEFAULT 0.0,
-        "resumeUrl" TEXT,
-        "portfolio" TEXT,
-        "github" TEXT,
-        "linkedin" TEXT,
-        "status" TEXT NOT NULL DEFAULT 'draft',
-        "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
-      );
-    `);
-
     // 3. Auto-seed missing career positions individually by slug
     const existingJobs = await prisma.$queryRawUnsafe<{ slug: string }[]>(`SELECT "slug" FROM "JobRole"`);
     const existingSlugs = new Set((existingJobs || []).map(j => j.slug));
