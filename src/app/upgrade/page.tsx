@@ -283,6 +283,9 @@ function UpgradeForm() {
                 <p><span className="block text-[#857C91]">Current plan</span><strong className="mt-1 block text-white">{summary.planName}</strong></p>
                 <p><span className="block text-[#857C91]">Members</span><strong className="mt-1 block text-white">{summary.memberCount} / {summary.memberLimit}</strong></p>
                 <p><span className="block text-[#857C91]">AI this semester</span><strong className="mt-1 block text-white">{summary.aiGenerationsUsed} / {summary.aiGenerationsLimit}</strong></p>
+                {summary.periodEndsAt && summary.plan !== "FREE" && (
+                  <p><span className="block text-[#857C91]">Valid until</span><strong className="mt-1 block text-white">{new Date(summary.periodEndsAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</strong></p>
+                )}
               </div>
             )}
 
@@ -301,6 +304,9 @@ function UpgradeForm() {
                 </p>
                 <p className="text-[11px] leading-5 text-[#a6a4b1]">
                   Secure Razorpay checkout. The plan activates for six months as soon as the payment is verified.
+                  Billed once per semester (6 months) — not monthly, and never auto-charged. Renew anytime from
+                  this page; renewing early extends your plan from its current expiry, so no paid days are lost.
+                  After expiry the workspace returns to the Free plan and your data is kept.
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
                   <button

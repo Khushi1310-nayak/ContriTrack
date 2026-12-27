@@ -8,6 +8,7 @@ import { requireAuthenticatedUser } from "@/lib/server-auth";
 import { adminAuth } from "@/lib/firebase-admin";
 import { escapeHtml } from "@/lib/security";
 import { getEffectiveWorkspacePlan, WORKSPACE_PLANS } from "@/lib/workspace-plans";
+import { sendFounderNewUserNotification } from "@/lib/email";
 
 // Configure SMTP Nodemailer transporter using dynamic environment variables
 function getTransporter() {
@@ -172,6 +173,14 @@ export async function syncUserProfileWithPostgres(
           status: "ACTIVE"
         }
       });
+
+      // Brand-new account just created — ping the founder (best-effort, never blocks signup)
+      void sendFounderNewUserNotification({
+        fullName: data.fullName,
+        email: verifiedEmail,
+        university: data.university || "",
+        githubUsername: data.githubUsername || "",
+      }).catch((err) => console.warn("Founder signup ping failed:", err));
     }
 
     // 1. Transactionally upsert Profile and Security registries scoped to verified userId

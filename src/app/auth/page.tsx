@@ -1444,6 +1444,9 @@ export default function AuthPage() {
                     <p className="text-xs font-sans text-[#857C91] leading-relaxed tracking-wide">
                       We have transmitted a secure confirmation link to <span className="text-[#F2C1A3]">{user?.email}</span>. Click the link inside the mail to verify your account profile and enter the team workspace.
                     </p>
+                    <p className="text-xs font-sans text-[#857C91] leading-relaxed tracking-wide">
+                      Can&rsquo;t find it? Check your <span className="text-white">Spam</span> or <span className="text-white">Promotions</span> folder — and mark it &ldquo;Not spam&rdquo; so future mail lands in your inbox.
+                    </p>
                   </div>
 
                   {/* Status Checking spinner */}

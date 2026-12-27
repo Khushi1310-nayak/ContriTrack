@@ -1,0 +1,198 @@
+// lib/email.ts
+// Transactional email via the configured SMTP transporter (settings-actions
+// and payment activation share this). All sends are best-effort: callers
+// fire-and-forget so a mail failure never blocks signup or payment.
+
+import nodemailer from "nodemailer";
+import { prisma } from "@/lib/db";
+import { escapeHtml } from "@/lib/security";
+import { isTestEmail } from "@/lib/test-email";
+
+const FOUNDER_EMAIL = process.env.FOUNDER_NOTIFICATION_EMAIL || "khushinayak127@gmail.com";
+
+function getTransporter() {
+  const host = process.env.SMTP_HOST || "smtp.gmail.com";
+  const port = parseInt(process.env.SMTP_PORT || "465");
+  const user = process.env.SMTP_USER;
+  const pass = process.env.SMTP_PASS;
+  if (!user || !pass) {
+    console.warn("SMTP credentials not configured. Email dispatch skipped.");
+    return null;
+  }
+  return nodemailer.createTransport({ host, port, secure: port === 465, auth: { user, pass } });
+}
+
+function fromAddress() {
+  return `"ContriTrack" <${process.env.SMTP_FROM || process.env.SMTP_USER}>`;
+}
+
+function wrapEmail(title: string, bodyHtml: string) {
+  return `
+  <div style="background-color:#09090b;padding:40px;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;text-align:center;color:#ffffff;">
+    <table align="center" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px;background-color:#141523;border:1px solid rgba(255,255,255,0.08);border-radius:24px;padding:40px;">
+      <tr><td align="center" style="padding-bottom:20px;">
+        <span style="font-size:24px;font-family:Georgia,serif;color:#F2C1A3;font-weight:300;letter-spacing:2px;">CONTRITRACK</span>
+      </td></tr>
+      <tr><td align="center" style="padding-bottom:24px;border-bottom:1px solid rgba(255,255,255,0.05);">
+        <h1 style="color:#ffffff;font-size:20px;font-weight:300;margin:0;font-family:Georgia,serif;">${escapeHtml(title)}</h1>
+      </td></tr>
+      <tr><td style="padding-top:24px;text-align:left;">${bodyHtml}</td></tr>
+      <tr><td style="border-top:1px solid rgba(255,255,255,0.05);padding-top:20px;text-align:center;">
+        <span style="font-size:10px;color:#857C91;font-family:monospace;">Automated email from ContriTrack · ${escapeHtml(process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://www.contritrack.app")}</span>
+      </td></tr>
+    </table>
+  </div>`;
+}
+
+function detailRows(rows: Array<[string, string]>) {
+  return rows
+    .map(
+      ([label, value]) => `
+      <div style="background-color:#0b0c16;border:1px solid rgba(255,255,255,0.06);border-radius:12px;padding:12px 16px;margin-bottom:10px;">
+        <span style="font-size:10px;font-family:monospace;text-transform:uppercase;color:#857C91;letter-spacing:1px;">${escapeHtml(label)}</span>
+        <div style="font-size:15px;color:#ffffff;margin-top:4px;">${escapeHtml(value || "—")}</div>
+      </div>`
+    )
+    .join("");
+}
+
+/**
+ * Pings the founder when a brand-new account is created.
+ * Guard rails: skips test emails, and only sends when the DB row was
+ * created in the last 15 minutes (so the endpoint can't be spammed
+ * for existing accounts).
+ */
+export async function sendFounderNewUserNotification(details: {
+  fullName: string;
+  email: string;
+  university?: string;
+  githubUsername?: string;
+}) {
+  try {
+    if (isTestEmail(details.email)) return { success: true, skipped: true as const };
+
+    const user = await prisma.user.findUnique({ where: { email: details.email } });
+    if (!user) return { success: false, skipped: true as const };
+    const ageMs = Date.now() - user.createdAt.getTime();
+    if (ageMs > 15 * 60 * 1000 || ageMs < 0) return { success: true, skipped: true as const };
+
+    const transporter = getTransporter();
+    if (!transporter) return { success: false, error: "SMTP not configured" };
+
+    const info = await transporter.sendMail({
+      from: fromAddress(),
+      to: FOUNDER_EMAIL,
+      subject: `New ContriTrack signup: ${details.fullName} (${details.email})`,
+      html: wrapEmail(
+        "New user joined ContriTrack",
+        detailRows([
+          ["Name", details.fullName],
+          ["Email", details.email],
+          ["University", details.university || ""],
+          ["GitHub username", details.githubUsername || ""],
+          ["Signed up", new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })],
+        ]) +
+          `<p style="font-size:13px;line-height:1.6;color:#857C91;margin:16px 0 0 0;">They just created their account (profile saved, verification status in Firebase). Say hello within a day or two while it's fresh.</p>`
+      ),
+    });
+    console.log("Founder signup notification dispatched:", info.messageId);
+    return { success: true, messageId: info.messageId };
+  } catch (error) {
+    console.warn("Founder signup notification failed:", error);
+    return { success: false, error: (error as Error).message || "send failed" };
+  }
+}
+
+export interface PlanPurchaseEmailDetails {
+  buyerEmail: string;
+  buyerName: string;
+  workspaceName: string;
+  planType: string;
+  amountPaise: number;
+  currency: string;
+  periodStart: Date;
+  periodEnd: Date;
+  isTestPurchase: boolean;
+  renewed: boolean;
+}
+
+function formatAmount(amountPaise: number, currency: string) {
+  const value = (amountPaise / 100).toLocaleString(currency === "INR" ? "en-IN" : "en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return currency === "INR" ? `₹${value}` : `$${value}`;
+}
+
+function formatDate(d: Date) {
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+}
+
+/**
+ * After a paid plan activates: confirmation + renewal terms to the buyer,
+ * and a sales ping to the founder. Best-effort — never throws.
+ */
+export async function sendPlanPurchaseEmails(details: PlanPurchaseEmailDetails) {
+  const results = { buyer: false, founder: false };
+  const transporter = getTransporter();
+  if (!transporter) {
+    console.warn("SMTP not configured; plan purchase emails skipped.");
+    return results;
+  }
+
+  const amount = formatAmount(details.amountPaise, details.currency);
+  const planLabel = details.planType;
+  const validUntil = formatDate(details.periodEnd);
+
+  try {
+    await transporter.sendMail({
+      from: fromAddress(),
+      to: details.buyerEmail,
+      subject: `Your ContriTrack ${planLabel} plan is active — valid until ${validUntil}`,
+      html: wrapEmail(
+        `${planLabel} plan activated`,
+        `<p style="font-size:14px;line-height:1.6;color:#d1d5db;margin:0 0 16px 0;">
+           Thanks ${escapeHtml(details.buyerName.split(" ")[0])} — payment of <strong>${escapeHtml(amount)}</strong> activated the
+           <strong>${escapeHtml(planLabel)}</strong> plan for <strong>"${escapeHtml(details.workspaceName)}"</strong>.
+         </p>` +
+          detailRows([
+            ["Valid from", formatDate(details.periodStart)],
+            ["Valid until", validUntil],
+            ["Billing period", "6 months (one semester) — not monthly"],
+          ]) +
+          `<p style="font-size:13px;line-height:1.7;color:#857C91;margin:10px 0 0 0;">
+             <strong style="color:#ffffff;">How renewal works:</strong> ContriTrack plans are never auto-charged.
+             Renew anytime from the Upgrade page before ${escapeHtml(validUntil)} — renewing early simply extends your
+             plan from its current expiry, so no paid days are lost. If a plan lapses, the workspace returns to the
+             Free plan and your data is kept.
+           </p>`
+      ),
+    });
+    results.buyer = true;
+  } catch (error) {
+    console.warn("Buyer plan confirmation email failed:", error);
+  }
+
+  try {
+    await transporter.sendMail({
+      from: fromAddress(),
+      to: FOUNDER_EMAIL,
+      subject: `ContriTrack payment: ${planLabel} plan — ${amount}${details.isTestPurchase ? " (TEST)" : ""}`,
+      html: wrapEmail(
+        "New plan purchase",
+        detailRows([
+          ["Plan", `${planLabel}${details.renewed ? " (renewal)" : ""}${details.isTestPurchase ? " — TEST purchase" : ""}`],
+          ["Amount", amount],
+          ["Workspace", details.workspaceName],
+          ["Buyer", `${details.buyerName} <${details.buyerEmail}>`],
+          ["Valid until", validUntil],
+        ])
+      ),
+    });
+    results.founder = true;
+  } catch (error) {
+    console.warn("Founder purchase notification failed:", error);
+  }
+
+  return results;
+}

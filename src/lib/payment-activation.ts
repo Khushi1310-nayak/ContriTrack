@@ -3,9 +3,10 @@
 
 import { prisma } from "@/lib/db";
 import { getCurrentPlanPeriod } from "@/lib/workspace-plans";
+import { sendPlanPurchaseEmails } from "@/lib/email";
 
 export type ActivationResult =
-  | { success: true; alreadyProcessed: boolean; planType: string; workspaceId: string }
+  | { success: true; alreadyProcessed: boolean; planType: string; workspaceId: string; renewed?: boolean }
   | { success: false; error: string };
 
 /**
@@ -15,7 +16,7 @@ export type ActivationResult =
  */
 export async function activatePaidPlan(orderId: string, razorpayPaymentId: string): Promise<ActivationResult> {
   try {
-    return await prisma.$transaction(async (tx) => {
+    const txResult = await prisma.$transaction(async (tx) => {
       const payment = await tx.payment.findUnique({ where: { razorpayOrderId: orderId } });
       if (!payment) {
         return { success: false as const, error: "Payment record not found." };
@@ -31,7 +32,22 @@ export async function activatePaidPlan(orderId: string, razorpayPaymentId: strin
       }
 
       const now = new Date();
-      const period = getCurrentPlanPeriod(now, now);
+
+      // Renewal stacking: if the same plan is still active, the new six
+      // months start at the current expiry so early renewal loses no days.
+      const workspace = await tx.workspace.findUnique({
+        where: { id: payment.workspaceId },
+        select: { plan: true, planPeriodEndsAt: true, name: true },
+      });
+      const renewed = Boolean(
+        workspace &&
+          workspace.plan === payment.planType &&
+          workspace.planPeriodEndsAt &&
+          workspace.planPeriodEndsAt > now
+      );
+      const period = renewed
+        ? getCurrentPlanPeriod(workspace!.planPeriodEndsAt!, workspace!.planPeriodEndsAt!)
+        : getCurrentPlanPeriod(now, now);
 
       // Claim the payment atomically - only one caller can flip it.
       const claimed = await tx.payment.updateMany({
@@ -65,10 +81,37 @@ export async function activatePaidPlan(orderId: string, razorpayPaymentId: strin
       return {
         success: true as const,
         alreadyProcessed: false,
+        renewed,
         planType: payment.planType,
         workspaceId: payment.workspaceId,
+        periodStart: period.startsAt,
+        periodEnd: period.endsAt,
+        workspaceName: workspace?.name ?? "Workspace",
       };
     });
+
+    // Post-commit emails (buyer confirmation with renewal terms + founder ping).
+    // Best-effort: failures are logged inside sendPlanPurchaseEmails, never thrown.
+    if (txResult.success && !txResult.alreadyProcessed) {
+      const payment = await prisma.payment.findUnique({ where: { razorpayOrderId: orderId } });
+      const buyer = payment ? await prisma.user.findUnique({ where: { id: payment.userId } }) : null;
+      if (payment && buyer && "periodEnd" in txResult) {
+        await sendPlanPurchaseEmails({
+          buyerEmail: buyer.email,
+          buyerName: buyer.fullName,
+          workspaceName: txResult.workspaceName ?? "Workspace",
+          planType: payment.planType,
+          amountPaise: payment.amount,
+          currency: payment.currency,
+          periodStart: txResult.periodStart ?? payment.periodStart ?? new Date(),
+          periodEnd: txResult.periodEnd ?? payment.periodEnd ?? new Date(),
+          isTestPurchase: payment.isTestPurchase,
+          renewed: Boolean(txResult.renewed),
+        });
+      }
+    }
+
+    return txResult;
   } catch (error) {
     console.error("Plan activation failed:", error);
     return { success: false, error: (error as Error).message || "Activation failed." };
