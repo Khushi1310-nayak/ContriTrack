@@ -98,7 +98,7 @@ export default function Pricing() {
           transition={{ duration: 0.6, delay: 0.25 }}
           className="text-[#857C91] text-sm md:text-base font-light leading-relaxed max-w-xl mx-auto"
         >
-          Core collaboration stays free for small teams. Paid beta tiers are request-based; the listed semester prices are not collected yet.
+          Core collaboration stays free for small teams. Paid tiers are billed once per semester via Razorpay — never auto-charged, with a 7-day grace period after expiry.
         </motion.p>
       </div>
 

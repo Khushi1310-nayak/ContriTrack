@@ -140,13 +140,13 @@ export default function Navbar({ hide = false }: NavbarProps) {
               Feedback
             </Link>
             <button 
-              onClick={() => router.push("/auth")}
+              onClick={() => router.push("/auth?mode=login")}
               className="text-sm text-[#857C91] hover:text-white transition duration-200 font-light cursor-pointer focus:outline-none"
             >
               Log in
             </button>
             <button
-              onClick={() => router.push("/auth")}
+              onClick={() => router.push("/auth?mode=signup")}
               className="relative px-5 py-2 text-xs font-semibold text-[#12131e] bg-gradient-to-r from-[#F2C1A3] to-[#F8CCAA] rounded-full btn-glow transition duration-300 cursor-pointer focus:outline-none"
             >
               Get Started
@@ -221,7 +221,7 @@ export default function Navbar({ hide = false }: NavbarProps) {
               <button 
                 onClick={() => {
                   setMobileMenuOpen(false);
-                  router.push("/auth");
+                  router.push("/auth?mode=login");
                 }}
                 className="text-center text-sm text-[#857C91] hover:text-white transition py-2 font-light cursor-pointer focus:outline-none"
               >
@@ -230,7 +230,7 @@ export default function Navbar({ hide = false }: NavbarProps) {
               <button
                 onClick={() => {
                   setMobileMenuOpen(false);
-                  router.push("/auth");
+                  router.push("/auth?mode=signup");
                 }}
                 className="text-center px-5 py-3.5 text-xs font-semibold text-[#12131e] bg-gradient-to-r from-[#F2C1A3] to-[#F8CCAA] rounded-full shadow-lg btn-glow cursor-pointer focus:outline-none"
               >

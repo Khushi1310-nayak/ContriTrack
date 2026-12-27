@@ -76,7 +76,105 @@ const docStructure = [
       { id: "RLS", label: "19. Postgres RLS & JWT" },
       { id: "Security Scopes", label: "20. API Authorization Scopes" }
     ]
+  },
+  {
+    category: "Release Notes",
+    items: [
+      { id: "Changelog", label: "21. Changelog" }
+    ]
   }
+];
+
+const changelogVersions = [
+  {
+    version: "1.5.0",
+    date: "Current — December 2026",
+    current: true,
+    added: [
+      "Razorpay payments: Team ($5 / ₹449) and Institution ($15 / ₹1,299) per workspace/semester, invoice downloads, and an admin payments ledger with refunds.",
+      "Real 2FA enforcement — the session cookie is withheld until the OTP challenge passes.",
+      "Outgoing webhook dispatcher for task.created, task.completed, and fairness.threshold_alert events.",
+      "Plan lifecycle emails: founder signup & purchase pings, buyer confirmations, and expiry reminders (7 days, 1 day, expiry, last grace day) via a daily cron.",
+      "Landing-page sample Sprint Report (Jain's Fairness Index) and a public read-only demo workspace at /demo with dummy GitHub + Kanban data.",
+      "Custom domain contritrack.app as the canonical site URL (metadata, sitemap, robots, emails) with Launch Llama badge verification.",
+      "60-second launch film and marketing launch cards/thumbnail.",
+    ],
+    changed: [
+      "Free tier raised from 1–3 to 1–4 members (most Indian college teams are four); Team tier now starts at 5 members.",
+      "INR equivalents shown alongside USD pricing for Indian student teams.",
+      "Every paid plan includes a 7-day grace period after expiry; renewing early stacks from the current expiry — no paid days lost.",
+      "Admin areas restricted to the founder account; careers portal made private.",
+    ],
+    fixed: [
+      "New accounts now start with an empty workspace list (strict per-user scoping).",
+      "Duplicate <footer> landmark from the sample report broke strict footer locators; colophon is now a div.",
+      "Playwright CI pinned to ubuntu-24.04 with browser dependencies for reliable runs.",
+    ],
+  },
+  {
+    version: "1.4.0",
+    date: "7 December 2026",
+    added: [
+      "Cinematic Privacy Policy and Terms of Service pages with GDPR 20-table erasure details.",
+      "Centered candidate dossier modal with prev/next navigation in the careers admin.",
+    ],
+    changed: [
+      "Security hardening: server-side Firebase auth enforcement, workspace isolation, and hardened API routes.",
+      "Prisma pinned to v6.19.3; CI runner pinned to ubuntu-24.04.",
+    ],
+    fixed: [
+      "PWA service worker switched to Network-First with automatic cache purge on deploy.",
+      "SEO metadataBase configured in the root layout; legal page text clipping and contrast issues resolved.",
+    ],
+  },
+  {
+    version: "1.3.0",
+    date: "18 August 2026",
+    added: [
+      "Developer REST API ecosystem: 9 live endpoints with ct_live_ bearer keys (SHA-256 hashed), scoped permissions, and 60 req/min rate limiting.",
+      "Interactive API playground in /docs with CSV rendering for grading exports.",
+      "LMS grading exports — CSV ledgers and certified, signed PDF contribution certificates.",
+      "CI/CD build-event ingestion, standups feed, and outgoing webhook subscriptions.",
+    ],
+    changed: ["validateApiKey permission checks aligned to scoped prefixes and admin privileges."],
+    fixed: [],
+  },
+  {
+    version: "1.2.0",
+    date: "15 August 2026",
+    added: [
+      "Academic Hubs Observatory (/hubs) with five certified hubs, project linking, and milestone leaderboards.",
+      "Admin governance: atomic cascade user erasure across all 20 tables, synchronized with Firebase Auth deletion.",
+      "Recruitment Center & ATS portal (/careers, /admin/careers) with resume uploads and stage transitions.",
+      "Notification Center with 10-second polling, threaded replies, and SMTP email for invites and 2FA OTP.",
+      "Settings vault: encrypted GDPR snapshot backups and a 30-day account-recovery grace period.",
+    ],
+    changed: [],
+    fixed: [],
+  },
+  {
+    version: "1.1.0",
+    date: "16 July 2026",
+    added: [
+      "OpenRouter AI engine: LLM collaboration coaching, burnout detection, and workload-balancing recommendations.",
+      "Contributor guidelines, architecture documentation, and GitHub issue/PR templates.",
+    ],
+    changed: ["Dashboard upgraded to consume dynamic AI recommendations and workload-balancing output."],
+    fixed: [],
+  },
+  {
+    version: "1.0.0",
+    date: "10 July 2026",
+    added: [
+      "Initial production release of ContriTrack.",
+      "GitHub OAuth integration for repository telemetry and commit monitoring.",
+      "Supabase PostgreSQL schema via Prisma ORM — Workspaces, Tasks, and Metrics.",
+      "Firebase Authentication: Google, GitHub, and Email/Password sign-in.",
+      "Playwright end-to-end test suite.",
+    ],
+    changed: [],
+    fixed: [],
+  },
 ];
 
 // Endpoint metadata structures for custom themed dropdown
@@ -836,6 +934,54 @@ export default function DocsPage() {
                     </tr>
                   </tbody>
                 </table>
+              </div>
+            </section>
+
+            <section id="Changelog" className="scroll-mt-28 flex flex-col gap-4">
+              <h2 className="text-xl md:text-2xl font-serif text-white font-light">21. Changelog</h2>
+              <p className="text-xs font-light leading-relaxed text-[#8e94a0]">
+                Every notable change to ContriTrack, from the first production release to the current version.
+                Format follows <span className="text-[#F8CCAA]">Keep a Changelog</span>; versions follow Semantic Versioning.
+              </p>
+              <div className="flex flex-col gap-8 mt-2">
+                {changelogVersions.map((release) => (
+                  <div key={release.version} className="relative pl-6 border-l border-white/10">
+                    <span className={`absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full ${release.current ? "bg-[#F2C1A3] shadow-[0_0_10px_rgba(242,193,163,0.7)]" : "bg-[#525871]"}`} />
+                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                      <h3 className="font-serif text-lg text-white font-light">v{release.version}</h3>
+                      {release.current && (
+                        <span className="px-2 py-0.5 rounded-full text-[9px] font-mono uppercase tracking-widest font-semibold bg-[#F2C1A3]/10 border border-[#F2C1A3]/25 text-[#F2C1A3]">
+                          Current
+                        </span>
+                      )}
+                      <span className="font-mono text-[10px] tracking-widest uppercase text-[#8e94a0]">{release.date}</span>
+                    </div>
+                    {release.added.length > 0 && (
+                      <div className="mt-3">
+                        <p className="font-mono text-[10px] tracking-[0.22em] uppercase text-emerald-300/90 mb-1.5">Added</p>
+                        <ul className="list-disc pl-5 text-xs font-light leading-relaxed text-white/80 marker:text-[#525871]">
+                          {release.added.map((line) => <li key={line}>{line}</li>)}
+                        </ul>
+                      </div>
+                    )}
+                    {release.changed.length > 0 && (
+                      <div className="mt-3">
+                        <p className="font-mono text-[10px] tracking-[0.22em] uppercase text-[#F8CCAA] mb-1.5">Changed</p>
+                        <ul className="list-disc pl-5 text-xs font-light leading-relaxed text-white/80 marker:text-[#525871]">
+                          {release.changed.map((line) => <li key={line}>{line}</li>)}
+                        </ul>
+                      </div>
+                    )}
+                    {release.fixed.length > 0 && (
+                      <div className="mt-3">
+                        <p className="font-mono text-[10px] tracking-[0.22em] uppercase text-[#CD9FA0] mb-1.5">Fixed</p>
+                        <ul className="list-disc pl-5 text-xs font-light leading-relaxed text-white/80 marker:text-[#525871]">
+                          {release.fixed.map((line) => <li key={line}>{line}</li>)}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                ))}
               </div>
             </section>
 
