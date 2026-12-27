@@ -15,7 +15,7 @@ function isAuthorizedCron(request: NextRequest): boolean {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-export async function POST(request: NextRequest) {
+async function handleProcessReminders(request: NextRequest) {
   if (!isAuthorizedCron(request)) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
@@ -26,4 +26,13 @@ export async function POST(request: NextRequest) {
     const err = error as Error;
     return NextResponse.json({ success: false, error: err.message || String(error) }, { status: 500 });
   }
+}
+
+// Vercel Cron invokes GET (with the CRON_SECRET bearer attached automatically).
+export async function GET(request: NextRequest) {
+  return handleProcessReminders(request);
+}
+
+export async function POST(request: NextRequest) {
+  return handleProcessReminders(request);
 }

@@ -2,7 +2,14 @@
 
 ## Supported versions
 
-ContriTrack is currently at version 1.4.0. Security fixes are made against the current default branch. There are no separately maintained release branches at this time; when a newer release is published, upgrade to it to receive fixes.
+ContriTrack is currently at version 1.5.0. Security fixes are made against the current default branch. There are no separately maintained release branches at this time; when a newer release is published, upgrade to it to receive fixes.
+
+## Hardening notes (current)
+
+- **Auth:** workspace/API access derives from the verified Firebase session (`requireAuthenticatedUser` / `requireWorkspaceMember`); 2FA withholds the session cookie until the OTP challenge passes. API keys are always bound to the authenticated user, scopes are whitelisted, and developer-API access is plan-gated for bound and unbound keys alike.
+- **Payments:** Razorpay amounts are computed server-side, webhook signatures are verified, activation is idempotent, and refunds downgrade only the entitlement they paid for.
+- **Internal helpers:** notification creation, OTP/security mail, and audit logging run only from trusted server code (`src/lib/notifications.ts`, `src/lib/security-mail.ts`) — they are not invocable as public endpoints. Destructive cron actions re-verify `CRON_SECRET` or platform admin server-side.
+- **Plan lifecycle:** paid plans include a 7-day grace period after expiry; reminder emails go out 7 days / 1 day before expiry, on expiry, and on the last grace day.
 
 ## Reporting a vulnerability
 

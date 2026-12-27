@@ -113,7 +113,7 @@ export async function generateOrGetWorkspaceAIInsights(
       };
     }
 
-    const openRouterKey = process.env.OPENROUTER_API_KEY || process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY;
+    const openRouterKey = process.env.OPENROUTER_API_KEY;
     const openRouterModel = process.env.OPENROUTER_MODEL || "google/gemma-4-31b-it:free";
     const configuredBudget = Number.parseFloat(process.env.OPENROUTER_MONTHLY_BUDGET_USD || "5");
     const monthlyBudgetUsd = Number.isFinite(configuredBudget) && configuredBudget >= 0 ? configuredBudget : 5;

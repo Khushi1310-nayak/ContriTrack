@@ -2,7 +2,7 @@
 
 import { prisma } from "@/lib/db";
 import { startReminderWorker } from "@/lib/reminder-worker";
-import { createNotification } from "@/app/actions/notification-actions";
+import { createNotification } from "@/lib/notifications";
 import { requireAuthenticatedUser, requireWorkspaceMember } from "@/lib/server-auth";
 
 // ─────────────────────────────────────────────

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getPlanGraceEnd } from "@/lib/workspace-plans";
 import { sendPlanExpiryReminder, type PlanExpiryReminderKind } from "@/lib/email";
+import { processUpcomingReminders } from "@/lib/reminder-worker";
 
 export const dynamic = "force-dynamic";
 
@@ -88,10 +89,23 @@ async function handlePlanExpiryReminders(request: NextRequest) {
       }
     }
 
+    // Backstop: also process due meeting reminders once a day here.
+    // (For timely meeting alerts, point an external scheduler at
+    // GET /api/cron/process-reminders every ~15 minutes — Vercel Hobby
+    // crons cannot run more often than daily.)
+    let meetingRemindersProcessed = false;
+    try {
+      await processUpcomingReminders();
+      meetingRemindersProcessed = true;
+    } catch (reminderError) {
+      console.warn("Daily meeting reminder backstop failed:", reminderError);
+    }
+
     return NextResponse.json({
       success: true,
       checked,
       sent: counts,
+      meetingRemindersProcessed,
       executedAt: new Date().toISOString(),
     });
   } catch (error: unknown) {

@@ -1,5 +1,5 @@
 import { prisma } from "./db";
-import { createNotification } from "@/app/actions/notification-actions";
+import { createNotification } from "@/lib/notifications";
 
 export function getMeetingDateTime(scheduledDate: string, startTime: string, timezone: string): Date {
   const timeStr = startTime.trim();

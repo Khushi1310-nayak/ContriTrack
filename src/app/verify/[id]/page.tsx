@@ -10,11 +10,9 @@ export default async function VerifyCertificatePage({
 }) {
   const { id } = await params;
 
-  const report =
-    (await prisma.report.findUnique({ where: { id } }).catch(() => null)) ||
-    (await prisma.report.findFirst({
-      where: { id: { startsWith: id.toLowerCase() } },
-    }).catch(() => null));
+  // Exact-match only: prefix lookups would let any short fragment verify
+  // (and leak the first matching record nondeterministically).
+  const report = await prisma.report.findUnique({ where: { id } }).catch(() => null);
 
   const workspace = report
     ? await prisma.workspace.findUnique({

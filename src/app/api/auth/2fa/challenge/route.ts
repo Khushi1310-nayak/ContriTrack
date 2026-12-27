@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { verifyFirebaseIdToken } from "@/lib/server-auth";
 import { prisma } from "@/lib/db";
-import { sendOTPVerificationEmail } from "@/app/actions/settings-actions";
+import { sendOTPVerificationEmail } from "@/lib/security-mail";
 
 /**
  * POST /api/auth/2fa/challenge

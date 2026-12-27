@@ -72,10 +72,35 @@ export async function POST(request: NextRequest) {
     } else if (event === "refund.processed") {
       const refundedPaymentId = payload.payload?.refund?.entity?.payment_id;
       if (refundedPaymentId) {
+        const payment = await prisma.payment.findUnique({
+          where: { razorpayPaymentId: refundedPaymentId },
+          select: { id: true, workspaceId: true, planType: true, periodEnd: true },
+        });
         await prisma.payment.updateMany({
           where: { razorpayPaymentId: refundedPaymentId },
           data: { status: "REFUNDED" },
         });
+
+        // Downgrade only if this refunded payment is the workspace's current
+        // entitlement (a later renewal payment would have a later periodEnd).
+        if (payment) {
+          const workspace = await prisma.workspace.findUnique({
+            where: { id: payment.workspaceId },
+            select: { plan: true, planPeriodEndsAt: true },
+          });
+          const isCurrentEntitlement =
+            workspace &&
+            workspace.plan === payment.planType &&
+            payment.periodEnd &&
+            workspace.planPeriodEndsAt?.getTime() === payment.periodEnd.getTime();
+          if (isCurrentEntitlement) {
+            await prisma.workspace.update({
+              where: { id: payment.workspaceId },
+              data: { plan: "FREE", planPeriodEndsAt: null },
+            });
+            console.log(`Refund downgrade applied for workspace ${payment.workspaceId}`);
+          }
+        }
       }
     }
     // Unknown events are acknowledged so Razorpay stops retrying them.

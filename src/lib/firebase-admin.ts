@@ -9,23 +9,29 @@ function getFirebaseAdminApp(): admin.app.App {
   const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
   const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n');
 
+  if (!clientEmail || !privateKey) {
+    // Without service-account credentials every verifyIdToken call fails.
+    // Fail loudly in production instead of silently breaking all auth;
+    // in development, continue credential-less so builds don't crash.
+    const message = "FIREBASE_CLIENT_EMAIL / FIREBASE_PRIVATE_KEY are not configured — Firebase Admin cannot verify ID tokens.";
+    if (process.env.NODE_ENV === "production") {
+      throw new Error(message);
+    }
+    console.warn(message);
+  }
+
   try {
     if (clientEmail && privateKey) {
       return admin.initializeApp({
-        credential: admin.credential.cert({
-          projectId,
-          clientEmail,
-          privateKey,
-        }),
-      });
-    } else {
-      return admin.initializeApp({
-        projectId,
+        credential: admin.credential.cert({ projectId, clientEmail, privateKey }),
       });
     }
+    return admin.initializeApp({ projectId });
   } catch (error) {
-    console.warn("Firebase Admin fallback initialization used:", error);
-    return admin.apps[0] || admin.initializeApp({ projectId }, "[DEFAULT]");
+    // Duplicate-app registration (hot reload / multiple imports): reuse it.
+    const existing = admin.apps[0];
+    if (existing) return existing;
+    throw error;
   }
 }
 

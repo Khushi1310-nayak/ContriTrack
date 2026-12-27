@@ -300,6 +300,13 @@ Open [http://localhost:3000](http://localhost:3000).
 - Integrated WebRTC video channels
 - Multi-language internationalization (i18n)
 
+## Explore
+
+- **Live app:** https://www.contritrack.app
+- **Read-only demo workspace** (dummy GitHub + Kanban data, no signup): https://www.contritrack.app/demo
+- **Developer docs & changelog:** https://www.contritrack.app/docs (Changelog section, v1.0.0 → current)
+- **Release history:** [CHANGELOG.md](./CHANGELOG.md) · **Security policy:** [SECURITY.md](./SECURITY.md) · **Architecture:** [ARCHITECTURE.md](./ARCHITECTURE.md)
+
 ---
 
 ## Contributing

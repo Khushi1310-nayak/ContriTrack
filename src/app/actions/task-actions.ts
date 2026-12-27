@@ -5,7 +5,8 @@ import { Prisma } from "@prisma/client";
 import { getOctokit } from "@/lib/github-service";
 import { decrypt } from "@/lib/crypto";
 import { requireWorkspaceMember, resolveCandidateUserIds } from "@/lib/server-auth";
-import { createNotification, parseAndNotifyMentions } from "@/app/actions/notification-actions";
+import { parseAndNotifyMentions } from "@/app/actions/notification-actions";
+import { createNotification } from "@/lib/notifications";
 import { dispatchWebhookEvent } from "@/lib/webhook-dispatcher";
 
 export interface CreateTaskInput {

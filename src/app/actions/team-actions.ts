@@ -16,6 +16,17 @@ import {
 } from "@/lib/server-auth";
 import { getEffectiveWorkspacePlan, WORKSPACE_PLANS } from "@/lib/workspace-plans";
 import { dispatchWebhookEvent } from "@/lib/webhook-dispatcher";
+import crypto from "crypto";
+
+/** Cryptographically random invite code (6 chars from an unambiguous alphabet). */
+function generateInviteCode(): string {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  for (let i = 0; i < 6; i++) {
+    code += alphabet[crypto.randomInt(alphabet.length)];
+  }
+  return `CT-${code}`;
+}
 
 /**
  * Helper to dynamically rotate a workspace's invite code if it was updated more than 5 minutes ago.
@@ -26,7 +37,7 @@ export async function rotateInviteCodeIfExpired(workspace: Workspace): Promise<W
   const timeSinceUpdate = Date.now() - new Date(workspace.inviteCodeUpdatedAt).getTime();
 
   if (timeSinceUpdate > fiveMinutesInMs) {
-    const newInviteCode = "CT-" + Math.random().toString(36).substring(2, 8).toUpperCase();
+    const newInviteCode = generateInviteCode();
     try {
       const updated = await prisma.workspace.update({
         where: { id: workspace.id },
@@ -88,7 +99,7 @@ export async function createWorkspace(name: string, _ownerId?: string) {
       return { success: false, error: "Workspace name cannot be empty." };
     }
 
-    const inviteCode = "CT-" + Math.random().toString(36).substring(2, 8).toUpperCase();
+    const inviteCode = generateInviteCode();
 
     const workspace = await prisma.workspace.create({
       data: {

@@ -55,18 +55,48 @@ export async function createApiKeyAction(
   expiresInDays: number | null
 ): Promise<{ success: boolean; rawKey?: string; key?: ApiKeyMetadata; error?: string }> {
   try {
-    let userId = _userId;
+    // Authentication is never optional — the client-supplied _userId is ignored.
+    const authUser = await requireAuthenticatedUser();
+    const userId = authUser.uid;
+    void _userId;
+
+    // Whitelist scopes; drop anything unrecognised instead of trusting the client.
+    const ALLOWED_PERMISSIONS = new Set(["read", "write", "admin"]);
+    let safePermissions = (permissions || []).filter(
+      (p) => ALLOWED_PERMISSIONS.has(p) || /^(read|write):[a-z][a-z-]*$/.test(p)
+    );
+    if (safePermissions.length === 0) safePermissions = ["read"];
+    // 'admin' scope requires a platform admin (workspace owners: bound path below).
+    if (safePermissions.includes("admin") && !authUser.isAdmin && !workspaceId) {
+      safePermissions = safePermissions.filter((p) => p !== "admin");
+    }
 
     // If a workspace is bound, verify membership and plan access
     if (workspaceId) {
-      const { authUser } = await requireWorkspaceMember(workspaceId);
-      userId = authUser.uid;
+      const { role } = await requireWorkspaceMember(workspaceId);
 
       const workspace = await prisma.workspace.findUnique({
         where: { id: workspaceId },
         select: { plan: true, planPeriodEndsAt: true },
       });
       if (!workspace || !WORKSPACE_PLANS[getEffectiveWorkspacePlan(workspace.plan, workspace.planPeriodEndsAt)].developerApiAccess) {
+        return { success: false, error: "Developer API keys are available on Team and Institution plans." };
+      }
+      if (safePermissions.includes("admin") && !authUser.isAdmin && role !== "Owner") {
+        safePermissions = safePermissions.filter((p) => p !== "admin");
+      }
+    } else if (!authUser.isAdmin) {
+      // Unbound keys still require a paid plan somewhere the user belongs to —
+      // otherwise minting an unbound key would bypass the paywall entirely.
+      const memberships = await prisma.workspaceMember.findMany({
+        where: { userId },
+        select: { workspace: { select: { plan: true, planPeriodEndsAt: true } } },
+        take: 20,
+      });
+      const hasApiAccess = memberships.some(
+        (m) => WORKSPACE_PLANS[getEffectiveWorkspacePlan(m.workspace.plan, m.workspace.planPeriodEndsAt)].developerApiAccess
+      );
+      if (!hasApiAccess) {
         return { success: false, error: "Developer API keys are available on Team and Institution plans." };
       }
     }
@@ -105,7 +135,7 @@ export async function createApiKeyAction(
       name, 
       hashedKey, 
       previewKey, 
-      permissions, 
+      safePermissions, 
       expiresAt
     );
 
@@ -115,7 +145,7 @@ export async function createApiKeyAction(
       workspaceId,
       name,
       previewKey,
-      permissions,
+      permissions: safePermissions,
       lastUsedAt: null,
       createdAt: new Date().toISOString(),
       expiresAt: expiresAt ? expiresAt.toISOString() : null,
@@ -147,12 +177,13 @@ interface ApiKeyRawRow {
  */
 export async function getApiKeysAction(_userId: string, workspaceId: string | null): Promise<ApiKeyMetadata[]> {
   try {
-    let userId = _userId;
+    // Always scope to the authenticated user — client-supplied _userId is ignored.
+    const authUser = await requireAuthenticatedUser();
+    const userId = authUser.uid;
+    void _userId;
 
-    // If a workspace is bound, verify membership
     if (workspaceId) {
-      const { authUser } = await requireWorkspaceMember(workspaceId);
-      userId = authUser.uid;
+      await requireWorkspaceMember(workspaceId);
     }
 
     await ensureApiKeyTableExists();
@@ -198,8 +229,13 @@ export async function revokeApiKeyAction(keyId: string): Promise<{ success: bool
       return { success: false, error: "API key not found." };
     }
 
-    const { role } = await requireWorkspaceMember(rows[0].workspaceId);
-    if (rows[0].userId !== authUser.uid && role !== "Owner" && role !== "Admin") {
+    if (rows[0].workspaceId) {
+      const { role } = await requireWorkspaceMember(rows[0].workspaceId);
+      if (rows[0].userId !== authUser.uid && role !== "Owner" && role !== "Admin") {
+        return { success: false, error: "Forbidden: You cannot revoke another member's API key." };
+      }
+    } else if (rows[0].userId !== authUser.uid && !authUser.isAdmin) {
+      // Unbound keys: only their owner (or a platform admin) may revoke.
       return { success: false, error: "Forbidden: You cannot revoke another member's API key." };
     }
 
@@ -270,13 +306,31 @@ export async function validateApiKey(
       return { valid: false, error: `Unauthorized. Key requires permission: ${requiredPermission}` };
     }
 
-    // Check workspace plan (only if key has a workspace)
+    // Check workspace plan. Unbound keys must belong to a user who has at
+    // least one workspace on a developer-API plan — otherwise the paywall
+    // could be bypassed by minting workspace-less keys.
     if (key.workspaceId) {
       const workspace = await prisma.workspace.findUnique({
         where: { id: key.workspaceId },
         select: { plan: true, planPeriodEndsAt: true },
       });
       if (!workspace || !WORKSPACE_PLANS[getEffectiveWorkspacePlan(workspace.plan, workspace.planPeriodEndsAt)].developerApiAccess) {
+        return {
+          valid: false,
+          planRequired: true,
+          error: "Developer API and webhooks require an active Team or Institution plan.",
+        };
+      }
+    } else {
+      const memberships = await prisma.workspaceMember.findMany({
+        where: { userId: key.userId },
+        select: { workspace: { select: { plan: true, planPeriodEndsAt: true } } },
+        take: 20,
+      });
+      const hasApiAccess = memberships.some(
+        (m) => WORKSPACE_PLANS[getEffectiveWorkspacePlan(m.workspace.plan, m.workspace.planPeriodEndsAt)].developerApiAccess
+      );
+      if (!hasApiAccess) {
         return {
           valid: false,
           planRequired: true,

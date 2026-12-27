@@ -133,10 +133,26 @@ graph TD
 
 ---
 
+### 3.7. Payments, Plans & Renewal Lifecycle (`lib/payment-activation.ts`)
+1. **Checkout:** Server-side order creation prices plans from `WORKSPACE_PLANS` (Team $5/₹449, Institution $15/₹1,299 per workspace/semester); the client never supplies the amount. ₹1 test purchases are only allowed with Razorpay test keys.
+2. **Activation:** `activatePaidPlan` is idempotent across the checkout callback and the signed Razorpay webhook — the payment row is atomically claimed once and the workspace plan period (6 months) is written in the same transaction.
+3. **Renewal stacking:** paying again while the same plan is active (including during the 7-day grace period) starts the new period at the current expiry — no paid days are lost and grace days are not double-charged. Plans are never auto-charged; after `planPeriodEndsAt + PLAN_GRACE_DAYS` the workspace lapses to Free (data kept) via `getEffectiveWorkspacePlan`.
+4. **Refunds:** `refund.processed` marks the payment `REFUNDED` and downgrades the workspace only when that payment is still the current entitlement (a later renewal payment keeps the plan).
+5. **Lifecycle email:** buyers receive a confirmation with valid-from/until dates and renewal terms; owners receive cron reminders 7 days / 1 day before expiry, on expiry, and on the last grace day (`/api/cron/plan-expiry-reminders`, daily 09:00 UTC).
+
+### 3.8. Internal Mail & Notification Dispatch (`lib/email.ts`, `lib/security-mail.ts`, `lib/notifications.ts`)
+1. **Trusted-server-only helpers:** notification persistence/push/email, OTP and security-alert mail, and audit logging live in plain `lib/` modules — deliberately *not* `"use server"` files, so they cannot be invoked as public server actions. Callers are authenticated server actions, route handlers, and cron internally.
+2. **Founder pings:** new-account creation (hook in `syncUserProfileWithPostgres`) and plan purchases email `FOUNDER_NOTIFICATION_EMAIL` (default the founder inbox). Test-email signups are skipped.
+3. **Dispatch reliability:** webhook fan-out and alert emails are awaited in-request where the caller already awaits the parent operation; best-effort sends log failures instead of failing the parent operation.
+
+---
+
 ## 4. 🔐 Security & Data Protection
 
 - **Server-Side Auth & Workspace Isolation:** `AuthContext` syncs Firebase ID tokens to an `HttpOnly` `__session` cookie verified via `adminAuth.verifyIdToken` (`src/lib/server-auth.ts`). Server Actions and API routes derive caller identity from the verified token and enforce workspace membership/roles (`requireWorkspaceMember`).
 - **Cryptographic OAuth, Webhooks & Backups:** GitHub OAuth `state` is HMAC-SHA256 signed with an `HttpOnly` CSRF nonce cookie; `/api/webhooks/github` verifies `X-Hub-Signature-256`; AES-256-CBC encryption (`src/lib/crypto.ts`) fails closed without `ENCRYPTION_KEY`; and user backups/archives are encrypted at rest.
-- **Admin, Cron & Upload Hardening:** Cron endpoints (`/api/cron/*`) are `POST`-only and require `Authorization: Bearer ${CRON_SECRET}`. Applicant resumes are stored in a private Supabase bucket and served strictly to admins via `/api/recruitment/resume`.
+- **Admin, Cron & Upload Hardening:** Cron endpoints (`/api/cron/*`) require `Authorization: Bearer ${CRON_SECRET}` (timing-safe compare) and accept GET (Vercel Cron) or POST: account purge daily 03:00 UTC, plan-expiry reminders daily 09:00 UTC (which also backstops meeting reminders), and `process-reminders` for ≤15-minute external scheduling on Hobby. The destructive purge action re-verifies the cron bearer or a platform admin server-side. Applicant resumes are stored in a private Supabase bucket and served strictly to admins via `/api/recruitment/resume`.
+- **Payments:** Razorpay webhook signatures are verified against the raw body; activation is idempotent (atomic claim), amounts are computed server-side, and refunds downgrade only the entitlement they paid for.
+- **API keys:** creation/listing always bind to the authenticated user (client-supplied user IDs are ignored), scopes are whitelisted (`admin` only for platform admins/workspace owners), and both bound and unbound keys are gated on an active Team/Institution plan in `validateApiKey`.
 - **Output & Injection Sanitization:** HTML emails and `/api/reports/pdf` escape dynamic fields (`escapeHtml`), URLs are scheme-checked (`sanitizeExternalUrl`), and CSV exports neutralize formula prefixes (`sanitizeCsvCell`).
 - **Secret Management:** Sensitive credentials (`OPENROUTER_API_KEY`, `FIREBASE_PRIVATE_KEY`, `ENCRYPTION_KEY`, `CRON_SECRET`, `GITHUB_CLIENT_SECRET`, `GITHUB_WEBHOOK_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`) reside strictly in server-side environment variables and are never exposed to the client bundle.
