@@ -14,9 +14,13 @@ export async function recalculateContributionAnalytics(repoId: string) {
 
   if (members.length === 0) return;
 
-  // 2. Fetch Commits
+  // 2. Fetch Commits (bounded: newest 2000, only needed columns —
+  // analytics are over recent history, memory stays flat as repos grow)
   const commits = await prisma.commit.findMany({
     where: { repoId },
+    select: { authorName: true, additions: true, deletions: true, authoredAt: true },
+    orderBy: { authoredAt: "desc" },
+    take: 2000,
   });
 
   const totalCommits = commits.length;
@@ -70,9 +74,12 @@ export async function recalculateContributionAnalytics(repoId: string) {
     ? Math.round(((sumCommits * sumCommits) / (n * sumSqCommits)) * 100) 
     : 100;
 
-  // 3. Fetch Pull Requests for advanced telemetry
+  // 3. Fetch Pull Requests for advanced telemetry (bounded, needed columns only)
   const prs = await prisma.pullRequest.findMany({
-    where: { repoId }
+    where: { repoId },
+    select: { authorName: true, mergedAt: true, createdAt: true },
+    orderBy: { createdAt: "desc" },
+    take: 2000,
   });
 
   const prTimes: Record<string, number[]> = {};

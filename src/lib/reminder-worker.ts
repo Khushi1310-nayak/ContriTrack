@@ -76,6 +76,7 @@ export async function processUpcomingReminders() {
         sent: false,
         failed: false,
       },
+      take: 500,
       include: {
         meeting: {
           include: {

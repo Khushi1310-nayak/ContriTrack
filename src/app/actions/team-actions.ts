@@ -575,51 +575,49 @@ export async function calculateWorkspaceContributions(workspaceId: string) {
       new Set(tasks.map(t => t.repositoryId).filter(Boolean))
     ) as string[];
 
-    // 3. For each teammate, compile authentic contribution numbers
+    // 3. Batch-load every count with groupBy (was 3 sequential counts + 2
+    // writes per member — 5N round-trips; now 3 grouped queries total).
+    const [commitGroups, prGroups, meetingGroups] = await Promise.all([
+      repoIds.length > 0
+        ? prisma.commit.groupBy({ by: ["authorName"], where: { repoId: { in: repoIds } }, _count: { _all: true } })
+        : Promise.resolve([] as Array<{ authorName: string; _count: { _all: number } }>),
+      repoIds.length > 0
+        ? prisma.pullRequest.groupBy({ by: ["authorName"], where: { repoId: { in: repoIds } }, _count: { _all: true } })
+        : Promise.resolve([] as Array<{ authorName: string; _count: { _all: number } }>),
+      prisma.meetingParticipant.groupBy({
+        by: ["userId"],
+        where: {
+          userId: { in: userIds },
+          attendanceStatus: { in: ["accepted", "attended"] },
+          meeting: { workspaceId },
+        },
+        _count: { _all: true },
+      }),
+    ]);
+    const commitsByAuthor = new Map(commitGroups.map((g) => [g.authorName, g._count._all]));
+    const prsByAuthor = new Map(prGroups.map((g) => [g.authorName, g._count._all]));
+    const meetingsByUser = new Map(meetingGroups.map((g) => [g.userId, g._count._all]));
+
     const memberScores: number[] = [];
+    const writes: Array<ReturnType<typeof prisma.contributionSummary.upsert>> = [];
     for (const member of members) {
       const user = users.find(u => u.id === member.userId);
       if (!user) continue;
 
       const userGitUsername = member.githubUsername || user.githubUsername || user.fullName;
-
-      // Commits Count
-      const commitsCount = await prisma.commit.count({
-        where: {
-          repoId: { in: repoIds },
-          authorName: userGitUsername
-        }
-      });
-
-      // Pull Request Count
-      const prCount = await prisma.pullRequest.count({
-        where: {
-          repoId: { in: repoIds },
-          authorName: userGitUsername
-        }
-      });
-
-      // Completed Tasks count
+      const commitsCount = commitsByAuthor.get(userGitUsername) || 0;
+      const prCount = prsByAuthor.get(userGitUsername) || 0;
       const completedTasksCount = tasks.filter(
         t => t.assigneeId === member.userId && t.status === "completed"
       ).length;
-
-      // Meetings attended (RSVPs with status 'accepted' or 'attended')
-      const meetingRsvpsCount = await prisma.meetingParticipant.count({
-        where: {
-          userId: member.userId,
-          attendanceStatus: { in: ["accepted", "attended"] },
-          meeting: { workspaceId }
-        }
-      });
+      const meetingRsvpsCount = meetingsByUser.get(member.userId) || 0;
 
       // Recalculate deep score: 10 per commit, 25 per PR, 15 per task completed, 10 per meeting attended
       const score = parseFloat(
         (commitsCount * 10.0 + prCount * 25.0 + completedTasksCount * 15.0 + meetingRsvpsCount * 10.0).toFixed(1)
       );
 
-      // Upsert ContributionSummary
-      await prisma.contributionSummary.upsert({
+      writes.push(prisma.contributionSummary.upsert({
         where: {
           workspaceId_userId: {
             workspaceId,
@@ -642,10 +640,10 @@ export async function calculateWorkspaceContributions(workspaceId: string) {
           meetingsAttended: meetingRsvpsCount,
           contributionScore: score
         }
-      });
+      }));
 
       // Also sync back to WorkspaceMember score cache for instant indexing
-      await prisma.workspaceMember.update({
+      writes.push(prisma.workspaceMember.update({
         where: {
           workspaceId_userId: {
             workspaceId,
@@ -655,9 +653,13 @@ export async function calculateWorkspaceContributions(workspaceId: string) {
         data: {
           contributionScore: score
         }
-      });
+      }));
 
       memberScores.push(score);
+    }
+
+    if (writes.length > 0) {
+      await prisma.$transaction(writes);
     }
 
     // 4. Fairness threshold webhook alert (Jain's Fairness Index below 70%)
