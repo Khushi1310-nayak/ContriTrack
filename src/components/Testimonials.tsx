@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { Play, Star } from "lucide-react";
+import { Play } from "lucide-react";
 import FilmModal from "./FilmModal";
 
 export default function Testimonials() {
@@ -32,37 +32,18 @@ export default function Testimonials() {
           </span>
           
           <div className="relative z-10 pt-4 mb-8">
+            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#F2C1A3] mb-4">From the founder</p>
             <h3 className="text-xl md:text-2xl lg:text-3xl font-light text-white leading-relaxed font-serif tracking-wide">
-              &quot;ContriTrack made our final year project stress-free and completely transparent. No more last-minute drama!&quot;
+              &quot;I built ContriTrack after too many group projects where two people did all the work. Now every contribution is visible — fairly.&quot;
             </h3>
+            <p className="text-sm text-[#F8CCAA] mt-4 font-light">Manisa Nayak <span className="text-[#857C91]">· Founder, ContriTrack</span></p>
           </div>
-
-          {/* Student details + Stars */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-5 mt-auto">
-            {/* Avatars */}
-            <div className="flex -space-x-2.5">
-              <div className="w-10 h-10 rounded-full border border-[#1b1c2b] bg-[#F2C1A3] text-[#12131e] font-semibold text-xs flex items-center justify-center shadow-md">AS</div>
-              <div className="w-10 h-10 rounded-full border border-[#1b1c2b] bg-[#F8CCAA] text-[#12131e] font-semibold text-xs flex items-center justify-center shadow-md">RM</div>
-              <div className="w-10 h-10 rounded-full border border-[#1b1c2b] bg-[#CD9FA0] text-[#12131e] font-semibold text-xs flex items-center justify-center shadow-md">IV</div>
-            </div>
-            
-            {/* Rating text */}
-            <div>
-              <span className="text-white text-xs font-medium block">Loved by 1,200+ students</span>
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <div className="flex text-[#F2C1A3]">
-                  {[...Array(5)].map((_, i) => (
-                    <Star 
-                      key={i} 
-                      size={12} 
-                      fill={i < 4 ? "currentColor" : "none"} 
-                      className="stroke-[#F2C1A3]"
-                    />
-                  ))}
-                </div>
-                <span className="text-[#857C91] text-xs font-light">4.9/5</span>
-              </div>
-            </div>
+          {/* Honest early-access note (no invented social proof) */}
+          <div className="mt-auto">
+            <span className="text-white text-xs font-medium block">Early access — just launched</span>
+            <p className="text-[#857C91] text-xs font-light mt-1.5 leading-relaxed max-w-md">
+              Be among the first teams to try ContriTrack. Real feedback from student teams shapes what we build next.
+            </p>
           </div>
         </div>
 

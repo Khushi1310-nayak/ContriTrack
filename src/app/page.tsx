@@ -208,7 +208,7 @@ export default function Home() {
             </h2>
             
             <p className="text-[#857C91] text-sm md:text-base font-light mb-8 max-w-md mx-auto leading-relaxed">
-              Join thousands of students making group projects fair, transparent, and completely stress-free.
+              Be among the first student teams making group projects fair, transparent, and completely stress-free.
             </p>
 
             {/* CTA row */}
