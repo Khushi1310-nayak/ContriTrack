@@ -30,9 +30,9 @@ export default function Pricing() {
       name: "Team",
       badge: "Request access",
       desc: "More analytics history and integrations for active project teams.",
-      buttonText: "Request Team access",
+      buttonText: `Pay $${WORKSPACE_PLANS.TEAM.priceUsdPerSemester} (₹${WORKSPACE_PLANS.TEAM.priceInrPerSemester})`,
       onClick: () => handleUpgradeRequest("TEAM"),
-      buttonClass: "bg-white/[0.02] border border-white/10 hover:border-white/20 text-white hover:bg-white/[0.04]",
+      buttonClass: "bg-gradient-to-r from-[#F2C1A3] to-[#F8CCAA] text-[#12131e] btn-glow font-bold",
       accentColor: "#CD9FA0",
       isPopular: false
     },
@@ -41,9 +41,9 @@ export default function Pricing() {
       name: "Institution",
       badge: "Verified access",
       desc: "Verified workspace sharing, faculty roles, and institution reporting.",
-      buttonText: "Request Institution access",
+      buttonText: `Pay $${WORKSPACE_PLANS.INSTITUTION.priceUsdPerSemester} (₹${WORKSPACE_PLANS.INSTITUTION.priceInrPerSemester.toLocaleString("en-IN")})`,
       onClick: () => handleUpgradeRequest("INSTITUTION"),
-      buttonClass: "bg-white/[0.02] border border-white/10 hover:border-white/20 text-white hover:bg-white/[0.04]",
+      buttonClass: "bg-gradient-to-r from-[#F2C1A3] to-[#F8CCAA] text-[#12131e] btn-glow font-bold",
       accentColor: "#CD9FA0",
       isPopular: false
     }
@@ -190,6 +190,11 @@ export default function Pricing() {
                   {plan.buttonText}
                   <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
                 </button>
+                {plan.key !== "FREE" && (
+                  <p className="mt-3 text-center text-[11px] leading-relaxed text-[#857C91] font-light">
+                    Only the group admin (workspace owner) purchases — one payment covers everyone in the workspace.
+                  </p>
+                )}
               </div>
             </motion.div>
           );
@@ -205,7 +210,7 @@ export default function Pricing() {
         <div className="w-1 h-1 rounded-full bg-white/10" />
         <div className="flex items-center gap-1.5">
           <ShieldCheck size={13} className="text-[#CD9FA0]" />
-          <span>Beta upgrades are admin-approved; no payment is collected</span>
+          <span>Secure Razorpay checkout · Instant activation</span>
         </div>
       </div>
 
