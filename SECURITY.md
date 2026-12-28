@@ -1,24 +1,52 @@
 # Security Policy
 
-## Supported versions
+**ContriTrack is at v1.5.0.** Fixes land on `main`; move to the newest release to get them.
 
-ContriTrack is currently at version 1.5.0. Security fixes are made against the current default branch. There are no separately maintained release branches at this time; when a newer release is published, upgrade to it to receive fixes.
+## Found a problem?
 
-## Hardening notes (current)
+Email **khushinayak127@gmail.com** — privately, never as a public issue.
 
-- **Auth:** workspace/API access derives from the verified Firebase session (`requireAuthenticatedUser` / `requireWorkspaceMember`); 2FA withholds the session cookie until the OTP challenge passes. API keys are always bound to the authenticated user, scopes are whitelisted, and developer-API access is plan-gated for bound and unbound keys alike.
-- **Payments:** Razorpay amounts are computed server-side, webhook signatures are verified, activation is idempotent, and refunds downgrade only the entitlement they paid for.
-- **Internal helpers:** notification creation, OTP/security mail, and audit logging run only from trusted server code (`src/lib/notifications.ts`, `src/lib/security-mail.ts`) — they are not invocable as public endpoints. Destructive cron actions re-verify `CRON_SECRET` or platform admin server-side.
-- **Plan lifecycle:** paid plans include a 7-day grace period after expiry; reminder emails go out 7 days / 1 day before expiry, on expiry, and on the last grace day.
+| Include | Skip |
+|---|---|
+| What you found + where | Real passwords, tokens, or user data |
+| Steps to reproduce | Public posts before a fix exists |
+| Impact you expect | — |
 
-## Reporting a vulnerability
+We acknowledge as soon as practical and coordinate disclosure with you. There's no guaranteed response-time SLA yet.
 
-Please do not report security vulnerabilities in public GitHub issues or pull requests. Email **[khushinayak127@gmail.com](mailto:khushinayak127@gmail.com)** with a description, affected area or version, steps to reproduce, and potential impact. Avoid sending real user data, passwords, tokens, or other secrets; use a safe proof of concept.
+## How we protect you — in plain words
 
-The maintainer will acknowledge reports as soon as practical and coordinate next steps with the reporter. Please allow time for investigation and a fix before sharing details publicly. We do not currently publish a guaranteed response-time SLA.
+| Area | What happens |
+|---|---|
+| Sign-in | Firebase-verified identity on every server call; workspace membership checked every time |
+| 2FA | Session cookie is withheld until the OTP passes — including for direct token (Bearer) calls |
+| Sessions | Revoked/changed-password tokens are rejected (`checkRevoked`), not just expired ones |
+| API keys | Stored hashed, scope-whitelisted, and gated behind Team/Institution plans — bound and unbound alike |
+| Payments | Amounts set server-side; Razorpay signatures verified; activation is idempotent; refunds downgrade only what they paid for |
+| Secrets at rest | Tokens encrypted with AES-256-GCM (v2); legacy AES-CBC ciphertexts still decrypt during migration; signing uses a separate derived key |
+| Mail | Production fails loudly if SMTP is unset — OTP flows never fake a "sent" state |
+| Rate limits | Database-backed windows shared across all server instances |
+| Plans | 7-day grace after expiry; reminder emails at 7d / 1d / expiry / last grace day |
 
-## Secret handling
+```mermaid
+flowchart LR
+    U["User"] -->|signs in| F["Firebase Auth"]
+    F --> S{"2FA on?"}
+    S -->|yes| O["OTP challenge"]
+    S -->|no| C["Session cookie"]
+    O --> C
+    C --> A["App — every action re-verified"]
+```
 
-- Keep credentials in local environment files or the deployment provider's secret store. `.env.example` contains placeholders and is safe to commit; `.env` and `.env.local` must not be committed.
-- If a credential is accidentally exposed, revoke or rotate it immediately and notify the maintainer.
-- Do not include secrets or private user information in issues, logs, screenshots, or test fixtures.
+## Secrets
+
+- Real credentials live only in `.env` (local) or Vercel env vars — never committed.
+- `.env.example` contains placeholders only and is safe to share.
+- Exposed a credential? Revoke/rotate it immediately and tell the maintainer.
+
+## Versions
+
+| Version | Support |
+|---|---|
+| 1.5.x (current) | ✅ Security fixes |
+| Older | ⬆️ Upgrade to current |

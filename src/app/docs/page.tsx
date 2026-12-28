@@ -38,6 +38,12 @@ import { Workspace } from "@prisma/client";
 // Technical documentation categories & sections index
 const docStructure = [
   {
+    category: "Release Notes",
+    items: [
+      { id: "Changelog", label: "Changelog" }
+    ]
+  },
+  {
     category: "Getting Started",
     items: [
       { id: "Introduction", label: "1. Platform Overview" },
@@ -75,12 +81,6 @@ const docStructure = [
     items: [
       { id: "RLS", label: "19. Postgres RLS & JWT" },
       { id: "Security Scopes", label: "20. API Authorization Scopes" }
-    ]
-  },
-  {
-    category: "Release Notes",
-    items: [
-      { id: "Changelog", label: "21. Changelog" }
     ]
   }
 ];
@@ -595,6 +595,17 @@ export default function DocsPage() {
             <kbd className="bg-white/5 px-1.5 py-0.5 rounded text-[8px]">⌘K</kbd>
           </button>
           
+          <button
+            onClick={() => {
+              setActiveTab("docs");
+              setActiveSection("Changelog");
+              setTimeout(() => document.getElementById("Changelog")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+            }}
+            className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#F2C1A3] to-[#F8CCAA] text-[#12131e] text-[10px] font-mono font-bold tracking-wider hover:shadow-[0_0_18px_rgba(242,193,163,0.45)] transition cursor-pointer"
+          >
+            <Sparkles size={12} /> Changelog
+          </button>
+          
           <Link
             href="/dashboard"
             className="px-4 py-2 rounded-full bg-gradient-to-r from-[#F2C1A3]/20 to-[#F8CCAA]/20 border border-[#F8CCAA]/30 hover:border-[#F8CCAA]/50 text-white text-[10px] font-mono tracking-wider transition"
@@ -609,6 +620,16 @@ export default function DocsPage() {
         <button onClick={() => setActiveTab("docs")} className={activeTab === "docs" ? "text-[#F8CCAA]" : ""}>Docs</button>
         <button onClick={() => setActiveTab("console")} className={activeTab === "console" ? "text-[#F8CCAA]" : ""}>Console</button>
         <button onClick={() => setActiveTab("diagnostics")} className={activeTab === "diagnostics" ? "text-[#F8CCAA]" : ""}>Diagnostics</button>
+        <button
+          onClick={() => {
+            setActiveTab("docs");
+            setActiveSection("Changelog");
+            setTimeout(() => document.getElementById("Changelog")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+          }}
+          className="inline-flex items-center gap-1 text-[#F8CCAA]"
+        >
+          <Sparkles size={11} /> Changelog
+        </button>
       </div>
 
       {/* TAB 1: MAIN WRITTEN DOCUMENTATION AND PLAYGROUND EXPLORER */}
@@ -616,39 +637,63 @@ export default function DocsPage() {
         <div className="flex-1 w-full max-w-8xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 items-start gap-8 py-10">
           
           {/* 1.1 DOCUMENTATION SIDEBAR INDEX */}
-          <aside className="lg:col-span-3 sticky top-24 max-h-[calc(100vh-8rem)] overflow-y-auto pr-4 scrollbar-none flex flex-col gap-6 text-left">
-            <div className="flex flex-col gap-1">
-              <span className="text-[9px] font-mono uppercase tracking-widest text-[#F2C1A3] font-semibold">Documentation Index</span>
-              <p className="text-[10px] text-[#8e94a0]">API schemas, SDK blocks, webhooks, and security specifications.</p>
-            </div>
-            
-            <div className="flex flex-col gap-5 mt-2">
-              {docStructure.map((cat) => (
-                <div key={cat.category} className="flex flex-col gap-1.5">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-white/80 font-bold">{cat.category}</span>
-                  <div className="flex flex-col gap-1 pl-2 border-l border-white/5 ml-1">
-                    {cat.items.map((item) => {
-                      const isActive = activeSection === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          onClick={() => {
-                            setActiveSection(item.id);
-                            document.getElementById(item.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-                          }}
-                          className={`text-left text-xs py-1.5 px-2 rounded-lg transition duration-200 cursor-pointer ${
-                            isActive 
-                              ? "bg-[#F8CCAA]/10 text-[#F8CCAA] font-medium border-l-2 border-[#F8CCAA]" 
-                              : "text-[#8e94a0] hover:text-white hover:bg-white/[0.02]"
-                          }`}
-                        >
-                          {item.label}
-                        </button>
-                      );
-                    })}
+          <aside className="lg:col-span-3 sticky top-24 max-h-[calc(100vh-8rem)] overflow-y-auto pr-1 pb-6 flex flex-col text-left [scrollbar-width:thin] [scrollbar-color:rgba(248,204,170,0.35)_transparent]">
+            <div className="rounded-3xl border border-white/[0.06] bg-white/[0.015] backdrop-blur-sm p-5 flex flex-col">
+              <div className="flex flex-col gap-1.5 pb-4 border-b border-white/[0.06]">
+                <span className="text-[10px] font-mono uppercase tracking-[0.24em] text-[#F2C1A3] font-semibold">Documentation Index</span>
+                <p className="text-xs font-light text-[#8e94a0] leading-relaxed">API schemas, SDK blocks, webhooks, security — and what changed, release by release.</p>
+              </div>
+
+              <div className="flex flex-col gap-6 mt-5">
+                {docStructure.map((cat) => (
+                  <div key={cat.category} className="flex flex-col gap-1.5">
+                    <div className="flex items-center gap-3 px-1.5">
+                      <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-white/90 font-bold">{cat.category}</span>
+                      <span className="h-px flex-1 bg-gradient-to-r from-white/15 to-transparent" />
+                      <span className="font-mono text-[9px] text-[#8e94a0] border border-white/10 rounded-full px-1.5 py-0.5">{cat.items.length}</span>
+                    </div>
+                    <div className="flex flex-col gap-1 mt-1.5">
+                      {cat.items.map((item) => {
+                        const isActive = activeSection === item.id;
+                        const isChangelog = item.id === "Changelog";
+                        return (
+                          <button
+                            key={item.id}
+                            onClick={() => {
+                              setActiveSection(item.id);
+                              document.getElementById(item.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                            }}
+                            className={`relative group text-left text-[13px] leading-snug py-2.5 px-3.5 rounded-xl transition-all duration-300 cursor-pointer ${
+                              isActive
+                                ? "bg-gradient-to-r from-[#F2C1A3]/[0.16] to-[#F8CCAA]/[0.05] text-[#F8CCAA] font-medium shadow-[inset_0_0_0_1px_rgba(248,204,170,0.18)]"
+                                : isChangelog
+                                  ? "text-[#F2C1A3] hover:bg-[#F2C1A3]/[0.08] font-medium"
+                                  : "text-[#9aa1b0] hover:text-white hover:bg-white/[0.04] hover:translate-x-0.5"
+                            }`}
+                          >
+                            {isActive && (
+                              <motion.span
+                                layoutId="docsSidebarActive"
+                                className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-full bg-gradient-to-b from-[#F2C1A3] to-[#F8CCAA] shadow-[0_0_8px_rgba(242,193,163,0.8)]"
+                                transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                              />
+                            )}
+                            <span className="flex items-center gap-2">
+                              {isChangelog && <Sparkles size={13} className="shrink-0" />}
+                              <span>{item.label}</span>
+                              {isChangelog && (
+                                <span className="ml-auto font-mono text-[8px] tracking-widest uppercase px-1.5 py-0.5 rounded-full bg-gradient-to-r from-[#F2C1A3] to-[#F8CCAA] text-[#12131e] font-bold">
+                                  v1.5
+                                </span>
+                              )}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </aside>
 
@@ -943,18 +988,28 @@ export default function DocsPage() {
                 Every notable change to ContriTrack, from the first production release to the current version.
                 Format follows <span className="text-[#F8CCAA]">Keep a Changelog</span>; versions follow Semantic Versioning.
               </p>
-              <div className="flex flex-col gap-8 mt-2">
+              <div className="flex flex-col gap-5 mt-2">
                 {changelogVersions.map((release) => (
-                  <div key={release.version} className="relative pl-6 border-l border-white/10">
-                    <span className={`absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full ${release.current ? "bg-[#F2C1A3] shadow-[0_0_10px_rgba(242,193,163,0.7)]" : "bg-[#525871]"}`} />
-                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                      <h3 className="font-serif text-lg text-white font-light">v{release.version}</h3>
+                  <motion.div
+                    key={release.version}
+                    initial={{ opacity: 0, y: 18 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, margin: "-40px" }}
+                    transition={{ duration: 0.5, ease: "easeOut" }}
+                    className={`relative rounded-2xl border p-5 md:p-6 transition-all duration-300 hover:-translate-y-0.5 ${
+                      release.current
+                        ? "border-[#F2C1A3]/35 bg-gradient-to-br from-[#F2C1A3]/[0.07] to-white/[0.015] shadow-[0_0_36px_rgba(242,193,163,0.07)] hover:border-[#F2C1A3]/55"
+                        : "border-white/[0.07] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.035]"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                      <h3 className="font-serif text-2xl text-white font-light">v{release.version}</h3>
                       {release.current && (
-                        <span className="px-2 py-0.5 rounded-full text-[9px] font-mono uppercase tracking-widest font-semibold bg-[#F2C1A3]/10 border border-[#F2C1A3]/25 text-[#F2C1A3]">
+                        <span className="px-2.5 py-1 rounded-full text-[9px] font-mono uppercase tracking-widest font-bold bg-gradient-to-r from-[#F2C1A3] to-[#F8CCAA] text-[#12131e] shadow-[0_0_14px_rgba(242,193,163,0.4)]">
                           Current
                         </span>
                       )}
-                      <span className="font-mono text-[10px] tracking-widest uppercase text-[#8e94a0]">{release.date}</span>
+                      <span className="font-mono text-[10px] tracking-widest uppercase text-[#8e94a0] ml-auto">{release.date}</span>
                     </div>
                     {release.added.length > 0 && (
                       <div className="mt-3">
@@ -980,7 +1035,7 @@ export default function DocsPage() {
                         </ul>
                       </div>
                     )}
-                  </div>
+                  </motion.div>
                 ))}
               </div>
             </section>

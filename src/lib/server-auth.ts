@@ -3,8 +3,45 @@ import type { NextRequest } from "next/server";
 import type { DecodedIdToken } from "firebase-admin/auth";
 import { adminAuth } from "@/lib/firebase-admin";
 import { prisma } from "@/lib/db";
+import { verifyStatePayload } from "@/lib/crypto";
 
 export const SESSION_COOKIE_NAME = "__session";
+export const TWO_FACTOR_PROOF_COOKIE_NAME = "2fa_proof";
+
+interface TwoFactorProof {
+  uid: string;
+  purpose: "2fa";
+  exp: number;
+}
+
+/** True when the request carries a valid, unexpired 2FA proof cookie for this uid. */
+export function hasValidTwoFactorProof(request: NextRequest, uid: string): boolean {
+  const rawProof = request.cookies.get(TWO_FACTOR_PROOF_COOKIE_NAME)?.value;
+  if (!rawProof) return false;
+  const proof = verifyStatePayload<TwoFactorProof>(rawProof);
+  if (!proof || proof.purpose !== "2fa" || proof.uid !== uid) return false;
+  return Date.now() < proof.exp;
+}
+
+/**
+ * Bearer-token 2FA gate: a raw Firebase ID token must not bypass the OTP
+ * challenge for accounts with 2FA enabled. Returns true when the account
+ * has 2FA disabled or the request carries a valid proof cookie.
+ */
+async function bearerPassesTwoFactorGate(request: NextRequest, user: AuthenticatedUser): Promise<boolean> {
+  const dbUser =
+    (await prisma.user.findUnique({ where: { id: user.uid }, select: { id: true } })) ||
+    (user.email
+      ? await prisma.user.findUnique({ where: { email: user.email }, select: { id: true } })
+      : null);
+  if (!dbUser) return true; // No profile/security row yet — nothing to gate on.
+  const security = await prisma.userSecurity.findUnique({
+    where: { userId: dbUser.id },
+    select: { twoFactorEnabled: true },
+  });
+  if (!security?.twoFactorEnabled) return true;
+  return hasValidTwoFactorProof(request, user.uid);
+}
 
 export interface AuthenticatedUser {
   uid: string;
@@ -49,7 +86,9 @@ function isTokenAdmin(decoded: DecodedIdToken): boolean {
 export async function verifyFirebaseIdToken(token: string): Promise<AuthenticatedUser | null> {
   if (!token || typeof token !== "string") return null;
   try {
-    const decoded = await adminAuth.verifyIdToken(token);
+    // checkRevoked: reject tokens minted before a password change / session
+    // revocation, not just expired ones.
+    const decoded = await adminAuth.verifyIdToken(token, true);
     return {
       uid: decoded.uid,
       email: decoded.email ?? null,
@@ -89,7 +128,8 @@ export async function getAuthenticatedUserFromRequest(
     const bearerToken = authHeader.slice(7).trim();
     if (bearerToken && !bearerToken.startsWith("ct_live_")) {
       const user = await verifyFirebaseIdToken(bearerToken);
-      if (user) return user;
+      if (user && (await bearerPassesTwoFactorGate(request, user))) return user;
+      if (user) return null; // 2FA-enabled account without proof — never fall through to cookie-less accept
     }
   }
   const cookieToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;

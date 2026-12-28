@@ -13,6 +13,15 @@ function getTransporter() {
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_PASS;
   if (!user || !pass) {
+    // Production: never fake success (OTP callers would lie to users).
+    if (process.env.NODE_ENV === "production") {
+      console.error("SMTP credentials not configured (SMTP_USER/SMTP_PASS missing) — email dispatch will fail.");
+      return {
+        sendMail: async (_options: nodemailer.SendMailOptions) => {
+          throw new Error("SMTP not configured: SMTP_USER/SMTP_PASS missing.");
+        },
+      };
+    }
     console.warn("SMTP credentials not configured in .env. Falling back to mock console transport.");
     return {
       sendMail: async (options: nodemailer.SendMailOptions) => {
