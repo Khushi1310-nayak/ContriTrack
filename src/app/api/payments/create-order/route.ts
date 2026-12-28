@@ -43,12 +43,16 @@ export async function POST(request: NextRequest) {
     // Only the workspace owner can buy a plan.
     await requireWorkspaceMember(workspaceId, ["Owner"]);
 
-    // ₹1 test purchase - only ever allowed with Razorpay TEST keys.
+    // ₹1 test purchase: allowed for workspace owners in Razorpay TEST mode.
+    // In LIVE mode it is restricted to the founder/admin account only, so the
+    // founder can run a real ₹1 end-to-end payment (then refund it) without
+    // ever exposing a ₹1 full-plan purchase to regular users.
     const wantsTestPurchase = body.test === true;
-    if (wantsTestPurchase && !isRazorpayTestMode()) {
+    const testMode = isRazorpayTestMode();
+    if (wantsTestPurchase && !testMode && !authUser.isAdmin) {
       return NextResponse.json(
-        { success: false, error: "Test purchases are only available in Razorpay test mode." },
-        { status: 400 }
+        { success: false, error: "₹1 test purchases on live payments are restricted to the ContriTrack founder/admin account." },
+        { status: 403 }
       );
     }
 
@@ -93,6 +97,7 @@ export async function POST(request: NextRequest) {
       planType: plan,
       planLabel: WORKSPACE_PLANS[plan].label,
       isTestPurchase: wantsTestPurchase,
+      testMode,
     });
   } catch (error) {
     console.error("Create payment order error:", error);

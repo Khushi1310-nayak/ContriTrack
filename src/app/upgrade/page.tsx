@@ -84,7 +84,7 @@ interface WorkspacePlanSummary {
 }
 
 function UpgradeForm() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, isAdmin } = useAuth();
   const searchParams = useSearchParams();
   const planParameter = searchParams.get("plan");
   const initialPlan = planParameter === "INSTITUTION" ? "INSTITUTION" : "TEAM";
@@ -324,9 +324,9 @@ function UpgradeForm() {
                     onClick={() => void startCheckout(true)}
                     disabled={paying || !workspaceId}
                     className="inline-flex min-h-10 items-center gap-2 rounded-full border border-white/15 px-4 text-[11px] font-medium text-[#c5c2ce] transition hover:border-white/30 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-                    title="Only works with Razorpay test keys"
+                    title={isAdmin ? "Founder live test: pays ₹1 on the live key and activates the selected plan — refund it from Admin → Plans afterwards" : "Only works with Razorpay test keys (live ₹1 tests are founder-only)"}
                   >
-                    Test purchase ₹1
+                    {isAdmin ? "Founder live test ₹1" : "Test purchase ₹1"}
                   </button>
                 </div>
                 {paymentMessage && <p role="status" className="text-xs text-emerald-300">{paymentMessage}</p>}

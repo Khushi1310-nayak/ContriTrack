@@ -47,6 +47,8 @@ interface AuthContextType {
   loading: boolean;
   /** True when the signed-in account has 2FA enabled but has not completed the OTP challenge yet. */
   twoFactorRequired: boolean;
+  /** True when the signed-in account is a platform admin (from the server session). */
+  isAdmin: boolean;
   isArchived: boolean;
   archiveEmail: string;
   archiveUserId: string;
@@ -73,6 +75,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const profileRef = React.useRef<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [twoFactorRequired, setTwoFactorRequired] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   // Recovery Interstitial States
   const [isArchived, setIsArchived] = useState(false);
@@ -253,11 +256,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           body: JSON.stringify({ idToken }),
           signal: AbortSignal.timeout(10000),
         });
-        const data = (await res.json().catch(() => null)) as { requiresTwoFactor?: boolean } | null;
+        const data = (await res.json().catch(() => null)) as { requiresTwoFactor?: boolean; isAdmin?: boolean } | null;
         // The server withholds the session cookie until the OTP challenge passes.
         setTwoFactorRequired(Boolean(data?.requiresTwoFactor));
+        setIsAdmin(Boolean(data?.isAdmin));
       } else {
         setTwoFactorRequired(false);
+        setIsAdmin(false);
         await fetch("/api/auth/session", {
           method: "DELETE",
           signal: AbortSignal.timeout(10000),
@@ -466,6 +471,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         profile,
         loading,
         twoFactorRequired,
+        isAdmin,
         isArchived,
         archiveEmail,
         archiveUserId,
