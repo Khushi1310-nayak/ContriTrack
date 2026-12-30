@@ -80,6 +80,26 @@ h1.blog{font-family:Georgia,"Times New Roman",serif;font-size:2rem;font-weight:4
 .article .promo h4{font-weight:600;margin:0.4em 0 0.2em;color:#fff}
 .article .promo a.btn{display:inline-block;margin-top:0.6em;background:linear-gradient(to right,#F2C1A3,#F8CCAA);color:#12131e;text-decoration:none;padding:8px 14px;border-radius:8px;font-size:0.9em;font-weight:600}
 .article .table-wrap{overflow-x:auto}
+/* --- ContriTrack polish: readable serif long-form + staggered entrance --- */
+html{scroll-behavior:smooth}
+::selection{background:rgba(242,193,163,.35);color:#fff}
+.article{font-size:1.075rem}
+.article p{font-family:Georgia,"Times New Roman",serif;font-size:1.13em;line-height:1.85;color:#d6d0e2;letter-spacing:.002em}
+.article li{font-family:Georgia,"Times New Roman",serif;font-size:1.05em;line-height:1.8;color:#d6d0e2}
+.article strong{color:#fff;font-weight:600}
+.article .lead{font-family:Georgia,"Times New Roman",serif;font-size:1.2em;line-height:1.7;color:#c9c2d8}
+.article blockquote{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:1.08em;background:rgba(242,193,163,.05);border-radius:0 12px 12px 0;padding:14px 18px 14px 1.1em}
+.article .callout p,.article .box p,.article .duo p,.article .personas p{font-family:ui-sans-serif,system-ui,sans-serif;font-size:.95em;line-height:1.65}
+.article .ct-reveal{opacity:0;transform:translateY(26px);transition:opacity .8s cubic-bezier(.22,.9,.32,1),transform .8s cubic-bezier(.22,.9,.32,1)}
+.article .ct-reveal.ct-in{opacity:1;transform:none}
+.post a.card{transition:transform .35s cubic-bezier(.22,.9,.32,1)}
+.post a.card:hover{transform:translateY(-3px)}
+.post a.card:hover .cover{box-shadow:0 18px 44px rgba(0,0,0,.5),0 0 0 1px rgba(242,193,163,.25)}
+.cover{transition:box-shadow .35s ease,transform .35s ease}
+.article a:hover{color:#F8CCAA}
+.article img{box-shadow:0 14px 40px rgba(0,0,0,.45)}
+.ct-head{position:sticky;top:0;z-index:20}
+@media (prefers-reduced-motion:reduce){.article .ct-reveal{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
 `;
 
 function extractTitle(html: string): string {
@@ -133,6 +153,9 @@ export async function fetchThemedBlogHtml(slugPath: string): Promise<{ status: n
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0e0f17">
+<link rel="icon" href="https://www.contritrack.app/favicon.ico" sizes="any">
+<link rel="icon" href="https://www.contritrack.app/icon" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="https://www.contritrack.app/apple-icon" type="image/png" sizes="180x180">
 <title>${title.replace(/</g, "&lt;")}</title>
 <link rel="canonical" href="https://www.contritrack.app/blog${slugPath ? `/${slugPath}` : ""}">
 <style>${THEMED_CSS}</style>
@@ -144,6 +167,21 @@ export async function fetchThemedBlogHtml(slugPath: string): Promise<{ status: n
 </div></header>
 ${body}
 <footer class="ct-foot"><div class="wrap">© 2026 ContriTrack · <a href="https://rankroo.app/?utm_source=hosted_blog&amp;utm_medium=footer">Blog by Rankroo</a></div></footer>
+<script>
+(function(){
+  var els = document.querySelectorAll(".article > *, .post, main h1, .lead");
+  if (!els.length) return;
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce || !("IntersectionObserver" in window)) return;
+  els.forEach(function(el, i){ el.classList.add("ct-reveal"); el.style.transitionDelay = ((i % 6) * 70) + "ms"; });
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if (e.isIntersecting) { e.target.classList.add("ct-in"); io.unobserve(e.target); }
+    });
+  }, { threshold: 0.08, rootMargin: "0px 0px -8% 0px" });
+  els.forEach(function(el){ io.observe(el); });
+})();
+</script>
 </body>
 </html>`;
 
