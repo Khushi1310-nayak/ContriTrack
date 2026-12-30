@@ -69,6 +69,12 @@ export default function Footer() {
                 About Us
               </Link>
               <Link
+                href="/faq"
+                className="hover:text-[#F2C1A3] transition cursor-pointer text-left hover:translate-x-1 duration-300"
+              >
+                FAQ
+              </Link>
+              <Link
                 href="/feedback"
                 className="hover:text-[#F2C1A3] transition cursor-pointer text-left hover:translate-x-1 duration-300"
               >
