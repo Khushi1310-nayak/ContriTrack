@@ -59,9 +59,17 @@ flowchart LR
 | Notifications | `src/lib/notifications.ts` | DB + Web Push + email alerts; trusted server code only |
 | Security mail | `src/lib/security-mail.ts` | OTP & alert mail, audit logging (pre-session safe) |
 | Founder/buyer mail | `src/lib/email.ts` | Signup & purchase pings, plan confirmations, expiry reminders |
+| Contri assistant | `src/lib/assistant-knowledge.ts`, `/api/assistant/chat`, `ContriAssistant.tsx` | FAQ-grounded public guide (streaming), daily limits + monthly budget kill-switch, hard guardrails |
+| FAQ content | `src/lib/faq-data.ts` | Single source of truth rendered by `/faq` and consumed by Contri |
 | Rate limits | `src/lib/rate-limit.ts` | DB-backed fixed windows — consistent across serverless instances |
 | Webhooks out | `src/lib/webhook-dispatcher.ts` | `task.created` · `task.completed` · `fairness.threshold_alert` |
 | Crons | `src/app/api/cron/*` | Purge (03:00) · plan-expiry reminders (09:00) · meeting reminders backstop |
+
+### 3.9. Contri — public AI guide (`/api/assistant/chat`)
+1. **Knowledge:** the system prompt is built from `src/lib/faq-data.ts` (the same data behind `/faq`) plus public product facts — no secrets, emails, or internal details are ever included.
+2. **Guardrails:** product-only scope, refuses prompt/secret extraction, ignores instruction-like user content, and never invents features or prices beyond the knowledge base.
+3. **Limits:** guests 20/day per IP, signed-in 100/day, admins 500/day (DB buckets), plus a 20,000/month global kill-switch. OpenRouter model via `ASSISTANT_MODEL` with a free-tier fallback model on upstream rate limits.
+4. **Surface:** floating widget on public pages only (hidden on dashboard/admin/auth).
 
 ## Plans
 

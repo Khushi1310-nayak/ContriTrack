@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Landing-page sample Sprint Report** (Jain's Fairness Index) and a public read-only demo workspace at `/demo` with dummy GitHub + Kanban data.
 - **Custom domain** `contritrack.app` as the canonical site URL (metadata, sitemap, robots, emails); Launch Llama badge verified.
 - **60-second launch film** and marketing assets (launch cards, 1200×630 thumbnail).
+- **Contri AI assistant** — floating guide on public pages answering product questions from the FAQ knowledge base, with streaming replies, guest/user daily limits, a monthly budget kill-switch, and hard guardrails (no secrets, no prompt extraction, off-topic redirects).
+- **FAQ page (`/faq`)** — searchable, animated answers across 7 categories (22 questions) with FAQPage schema; linked from the footer.
+- **Themed blog proxy** — RankRoo articles served at `/blog` re-skinned in ContriTrack's design (masthead, serif long-form type, scroll-reveal animations, own favicon).
 - **SEO suite** — robots.txt, sitemap.xml, OpenGraph/Twitter metadata, JSON-LD, Search Console verification.
 
 ### Changed

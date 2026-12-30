@@ -4,6 +4,7 @@ import { AuthProvider } from "@/context/AuthContext";
 import { PwaRegistry } from "@/components/PwaRegistry";
 import { ErrorListener } from "@/components/ErrorListener";
 import OfflineBanner from "@/components/layout/OfflineBanner";
+import ContriAssistant from "@/components/ContriAssistant";
 import NextTopLoader from "nextjs-toploader";
 import "./globals.css";
 
@@ -160,6 +161,7 @@ export default function RootLayout({
           <ErrorListener />
           <OfflineBanner />
           {children}
+          <ContriAssistant />
         </AuthProvider>
       </body>
     </html>

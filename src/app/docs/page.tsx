@@ -98,6 +98,9 @@ const changelogVersions = [
       "Landing-page sample Sprint Report (Jain's Fairness Index) and a public read-only demo workspace at /demo with dummy GitHub + Kanban data.",
       "Custom domain contritrack.app as the canonical site URL (metadata, sitemap, robots, emails) with Launch Llama badge verification.",
       "60-second launch film and marketing launch cards/thumbnail.",
+      "Contri AI assistant — floating guide on public pages answering product questions from the FAQ knowledge base, with streaming replies, daily message limits (guests 20/day, signed-in 100/day), a monthly budget kill-switch, and hard guardrails against secrets and prompt extraction.",
+      "FAQ page (/faq) — searchable animated answers across 7 categories (22 questions) with FAQPage schema, linked from the footer.",
+      "Themed blog proxy — RankRoo articles at /blog re-skinned in ContriTrack's design (masthead, serif long-form type, scroll-reveal animations, own favicon).",
     ],
     changed: [
       "Free tier raised from 1–3 to 1–4 members (most Indian college teams are four); Team tier now starts at 5 members.",
