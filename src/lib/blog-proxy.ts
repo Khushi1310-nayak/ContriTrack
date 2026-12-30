@@ -153,7 +153,8 @@ export async function fetchThemedBlogHtml(slugPath: string): Promise<{ status: n
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0e0f17">
-<link rel="icon" href="https://www.contritrack.app/favicon.ico" sizes="any">
+<link rel="shortcut icon" href="https://www.contritrack.app/favicon.ico" type="image/x-icon">
+<link rel="icon" href="https://www.contritrack.app/favicon.ico" type="image/x-icon" sizes="any">
 <link rel="icon" href="https://www.contritrack.app/icon" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="https://www.contritrack.app/apple-icon" type="image/png" sizes="180x180">
 <title>${title.replace(/</g, "&lt;")}</title>

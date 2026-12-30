@@ -16,12 +16,13 @@ export default function Navbar({ hide = false }: NavbarProps) {
   const [activeSection, setActiveSection] = useState("hero");
   const router = useRouter();
 
-  const navItems = [
+  const navItems: Array<{ label: string; id: string; href?: string }> = [
     { label: "Features", id: "features" },
     { label: "How It Works", id: "how-it-works" },
     { label: "Pricing", id: "pricing" },
     { label: "About", id: "about" },
-    { label: "Blog", id: "blog" }
+    // Blog is a real page (/blog, RankRoo articles) — not a landing anchor.
+    { label: "Blog", id: "blog", href: "/blog" }
   ];
 
   // Scroll detection for blurred background bar
@@ -39,7 +40,7 @@ export default function Navbar({ hide = false }: NavbarProps) {
 
   // IntersectionObserver scroll spy active section logic
   useEffect(() => {
-    const sections = ["hero", "features", "how-it-works", "pricing", "about", "blog"];
+    const sections = ["hero", "features", "how-it-works", "pricing", "about"];
     const observerOptions = {
       root: null,
       rootMargin: "-30% 0px -50% 0px", // Triggers when section occupies vertical mid-window
@@ -115,8 +116,8 @@ export default function Navbar({ hide = false }: NavbarProps) {
               return (
                 <a
                   key={item.id}
-                  href={`#${item.id}`}
-                  onClick={(e) => handleScrollTo(e, item.id)}
+                  href={item.href ?? `#${item.id}`}
+                  onClick={item.href ? undefined : (e) => handleScrollTo(e, item.id)}
                   className={`relative text-sm py-1 font-light tracking-wide transition duration-300 ${
                     isActive ? "text-white font-medium" : "text-[#857C91] hover:text-white"
                   }`}
@@ -183,8 +184,8 @@ export default function Navbar({ hide = false }: NavbarProps) {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: idx * 0.08, duration: 0.4 }}
                     key={item.id}
-                    href={`#${item.id}`}
-                    onClick={(e) => handleScrollTo(e, item.id)}
+                    href={item.href ?? `#${item.id}`}
+                    onClick={item.href ? () => setMobileMenuOpen(false) : (e) => handleScrollTo(e, item.id)}
                     className={`text-xl font-light tracking-wide py-1 relative block ${
                       isActive ? "text-[#F2C1A3] font-medium" : "text-[#857C91] hover:text-white"
                     }`}

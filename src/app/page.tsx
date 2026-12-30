@@ -26,7 +26,6 @@ const ExampleReport = dynamic(() => import("@/components/ExampleReport"));
 const Testimonials = dynamic(() => import("@/components/Testimonials"));
 const Pricing = dynamic(() => import("@/components/Pricing"));
 const About = dynamic(() => import("@/components/About"));
-const Blog = dynamic(() => import("@/components/Blog"));
 
 export default function Home() {
   return (
@@ -181,8 +180,7 @@ export default function Home() {
         {/* ================= ABOUT & MISSION GRID ================= */}
         <About />
 
-        {/* ================= EDITORIAL BLOG PREVIEWS ================= */}
-        <Blog />
+        {/* Real articles live on /blog (RankRoo via themed proxy) — Navbar links there. */}
 
         {/* ================= PANORAMIC STUDENT TESTIMONIAL ================= */}
         <Testimonials />
