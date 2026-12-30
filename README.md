@@ -1,10 +1,6 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="public/brand/logo-horizontal.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="public/brand/logo-horizontal-dark.svg" />
-  <img alt="ContriTrack logo" src="public/brand/logo-horizontal.svg" width="320" />
-</picture>
+<img src="public/brand/icon-tile.png" alt="ContriTrack logo" width="160" />
 
 # ContriTrack
 
