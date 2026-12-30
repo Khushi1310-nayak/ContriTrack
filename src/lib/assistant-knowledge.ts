@@ -4,7 +4,7 @@
 // or internal infrastructure details — public product knowledge only. The
 // founder's public support email is included at the founder's request.
 
-import { FAQ_CATEGORIES } from "@/lib/faq-data";
+import { FAQ_CATEGORIES, ALL_FAQS } from "@/lib/faq-data";
 
 const PRODUCT_FACTS = `
 PRODUCT FACTS (public):
@@ -33,6 +33,43 @@ RULES — follow strictly:
 5. Keep answers short and helpful: usually 2-5 sentences or a short bullet list. Use friendly tone. Mention exact pages like /demo, /faq, /upgrade, /docs when guiding navigation. Sign-off not needed.
 6. If a user is upset or reports a bug/payment problem, empathize briefly, give the concrete next step (Feedback page, check Spam folder, re-sync GitHub, request fresh invite code), and never promise outcomes (refunds timelines beyond the stated 5-7 business days, specific fixes, or dates).
 `;
+
+const STOPWORDS = new Set([
+  "the", "and", "for", "how", "what", "does", "do", "is", "are", "can", "you", "me",
+  "about", "with", "how", "much", "many", "when", "where", "who", "why", "this", "that",
+  "your", "our", "from", "into", "tell", "please", "want", "need", "get", "know",
+]);
+
+/**
+ * Keyword fallback used when every upstream LLM is unavailable:
+ * finds the best-matching FAQ answer for the user's last message.
+ * Returns formatted plain text (with **bold** lead-in) or null when no
+ * FAQ entry matches confidently enough — the caller then 502s honestly.
+ */
+export function findFaqFallbackAnswer(userText: string): string | null {
+  const keywords = Array.from(
+    new Set(
+      userText
+        .toLowerCase()
+        .replace(/[^a-z0-9₹$%\s-]/g, " ")
+        .split(/\s+/)
+        .filter((w) => w.length > 2 && !STOPWORDS.has(w))
+    )
+  );
+  if (keywords.length === 0) return null;
+
+  let best: { score: number; q: string; a: string[]; bullets?: string[] } | null = null;
+  for (const item of ALL_FAQS) {
+    const haystack = [item.q, ...item.a, ...(item.bullets ?? [])].join(" ").toLowerCase();
+    const score = keywords.filter((k) => haystack.includes(k)).length;
+    if (!best || score > best.score) best = { score, ...item };
+  }
+
+  if (!best || best.score < 2 || best.score < Math.ceil(keywords.length * 0.4)) return null;
+
+  const body = [...best.a, ...(best.bullets ?? []).map((b) => `• ${b}`)].join("\n\n");
+  return `Great question — here's the short answer from our FAQ:\n\n**${best.q}**\n\n${body}`;
+}
 
 export function buildAssistantSystemPrompt(): string {
   const faqText = FAQ_CATEGORIES.map((cat) => {

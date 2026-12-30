@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUserFromRequest } from "@/lib/server-auth";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { buildAssistantSystemPrompt } from "@/lib/assistant-knowledge";
+import { buildAssistantSystemPrompt, findFaqFallbackAnswer } from "@/lib/assistant-knowledge";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -99,8 +99,12 @@ export async function POST(request: NextRequest) {
         [
           process.env.ASSISTANT_MODEL,
           "nvidia/nemotron-3.5-lightning:free",
+          "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
           "google/gemma-4-26b-a4b-it:free",
           "google/gemma-4-31b-it:free",
+          "z-ai/glm-5.3:free",
+          "prime-intellect/intellect-4:free",
+          "particle-ai/particle-1:free",
         ].filter((m): m is string => Boolean(m))
       )
     );
@@ -148,10 +152,17 @@ export async function POST(request: NextRequest) {
     }
 
     if (!answerText) {
-      return NextResponse.json(
-        { success: false, error: "Contri couldn't answer right now. Try the FAQ page, or ask again in a minute." },
-        { status: 502 }
-      );
+      // Every upstream model failed (free-tier 429 burst): answer from the
+      // FAQ knowledge base directly so common questions still get answers.
+      const fallback = findFaqFallbackAnswer(lastUser.content);
+      if (fallback) {
+        answerText = fallback;
+      } else {
+        return NextResponse.json(
+          { success: false, error: "Contri couldn't answer right now. Try the FAQ page, or ask again in a minute." },
+          { status: 502 }
+        );
+      }
     }
 
     const encoder = new TextEncoder();
