@@ -142,32 +142,44 @@ export async function syncRepositoryTelemetry(repoId: string, userId: string) {
       }
     });
 
-    // 2. Fetch branches count with Exponential Retry
-    const branches = await withExponentialRetry(() =>
-      octokit.rest.repos.listBranches({
-        owner: repository.owner,
-        repo: repository.name,
-        per_page: 100,
-      })
-    );
+    // 2. Count branches across pages (cap 1000)
+    let branchesCount = 0;
+    for (let page = 1; page <= 10; page++) {
+      const branchesPage = await withExponentialRetry(() =>
+        octokit.rest.repos.listBranches({
+          owner: repository.owner,
+          repo: repository.name,
+          per_page: 100,
+          page,
+        })
+      );
+      branchesCount += branchesPage.data.length;
+      if (branchesPage.data.length < 100) break;
+    }
 
     await prisma.gitHubRepository.update({
       where: { id: repoId },
       data: {
-        branchesCount: branches.data.length,
+        branchesCount,
       }
     });
 
-    // 3. Sync Collaborators with Exponential Retry
-    const collaborators = await withExponentialRetry(() =>
-      octokit.rest.repos.listCollaborators({
-        owner: repository.owner,
-        repo: repository.name,
-        per_page: 50,
-      })
-    );
+    // 3. Sync Collaborators (paginated, cap 500)
+    const collaborators: Awaited<ReturnType<typeof octokit.rest.repos.listCollaborators>>["data"] = [];
+    for (let page = 1; page <= 5; page++) {
+      const collabPage = await withExponentialRetry(() =>
+        octokit.rest.repos.listCollaborators({
+          owner: repository.owner,
+          repo: repository.name,
+          per_page: 100,
+          page,
+        })
+      );
+      collaborators.push(...collabPage.data);
+      if (collabPage.data.length < 100) break;
+    }
 
-    for (const collab of collaborators.data) {
+    for (const collab of collaborators) {
       await prisma.repositoryMember.upsert({
         where: {
           repoId_gitUsername: {
@@ -188,22 +200,31 @@ export async function syncRepositoryTelemetry(repoId: string, userId: string) {
       });
     }
 
-    // 4. Sync Commits (paginated, newest 3 pages of 30; detail stats fetched
-    // in parallel batches with retry. On fetch failure we record 0 only for
-    // new rows and leave existing stats untouched — never fabricated numbers.)
+    // 4. Sync Commits (paginated newest-first, cap 1000 per sync; detail
+    // stats fetched only for rows missing them, in parallel batches with
+    // retry. On fetch failure we record 0 only for new rows and leave
+    // existing stats untouched — never fabricated numbers.)
     const commitItems: Array<Awaited<ReturnType<typeof octokit.rest.repos.listCommits>>["data"][number]> = [];
-    for (let page = 1; page <= 3; page++) {
+    for (let page = 1; page <= 10; page++) {
       const pageData = await withExponentialRetry(() =>
         octokit.rest.repos.listCommits({
           owner: repository.owner,
           repo: repository.name,
-          per_page: 30,
+          per_page: 100,
           page,
         })
       );
       commitItems.push(...pageData.data);
-      if (pageData.data.length < 30) break;
+      if (pageData.data.length < 100) break;
     }
+
+    const existingCommits = commitItems.length
+      ? await prisma.commit.findMany({
+          where: { repoId, sha: { in: commitItems.map((c) => c.sha) } },
+          select: { sha: true, additions: true, deletions: true },
+        })
+      : [];
+    const existingBySha = new Map(existingCommits.map((c) => [c.sha, c]));
 
     let latestCommitDate = repository.lastCommitAt;
     const COMMIT_BATCH = 5;
@@ -223,7 +244,10 @@ export async function syncRepositoryTelemetry(repoId: string, userId: string) {
           let additions = 0;
           let deletions = 0;
           let statsFetched = false;
+          const existingCommit = existingBySha.get(sha);
+          const needsStats = !existingCommit || (existingCommit.additions === 0 && existingCommit.deletions === 0);
           try {
+            if (!needsStats) throw new Error("stats already stored");
             const commitDetails = await withExponentialRetry(() =>
               octokit.rest.repos.getCommit({
                 owner: repository.owner,
@@ -235,7 +259,9 @@ export async function syncRepositoryTelemetry(repoId: string, userId: string) {
             deletions = commitDetails.data.stats?.deletions || 0;
             statsFetched = true;
           } catch (detailError) {
-            console.warn(`Commit ${sha} detail fetch failed; keeping existing stats:`, detailError);
+            if (needsStats) {
+              console.warn(`Commit ${sha} detail fetch failed; keeping existing stats:`, detailError);
+            }
           }
 
           await prisma.commit.upsert({
@@ -260,17 +286,23 @@ export async function syncRepositoryTelemetry(repoId: string, userId: string) {
       );
     }
 
-    // 5. Sync Pull Requests (per_page: 20)
-    const pulls = await withExponentialRetry(() =>
-      octokit.rest.pulls.list({
-        owner: repository.owner,
-        repo: repository.name,
-        state: "all",
-        per_page: 20,
-      })
-    );
+    // 5. Sync Pull Requests (paginated, cap 500)
+    const pulls: Awaited<ReturnType<typeof octokit.rest.pulls.list>>["data"] = [];
+    for (let page = 1; page <= 5; page++) {
+      const prPage = await withExponentialRetry(() =>
+        octokit.rest.pulls.list({
+          owner: repository.owner,
+          repo: repository.name,
+          state: "all",
+          per_page: 100,
+          page,
+        })
+      );
+      pulls.push(...prPage.data);
+      if (prPage.data.length < 100) break;
+    }
 
-    for (const pr of pulls.data) {
+    for (const pr of pulls) {
       const authorName = pr.user?.login || "unknown";
       await prisma.pullRequest.upsert({
         where: {
@@ -300,15 +332,23 @@ export async function syncRepositoryTelemetry(repoId: string, userId: string) {
       });
     }
 
-    // 6. Sync Issues (per_page: 20)
-    const issues = await octokit.rest.issues.listForRepo({
-      owner: repository.owner,
-      repo: repository.name,
-      state: "all",
-      per_page: 20,
-    });
+    // 6. Sync Issues (paginated, cap 500; includes PRs in the raw list, filtered below)
+    const issues: Awaited<ReturnType<typeof octokit.rest.issues.listForRepo>>["data"] = [];
+    for (let page = 1; page <= 5; page++) {
+      const issuePage = await withExponentialRetry(() =>
+        octokit.rest.issues.listForRepo({
+          owner: repository.owner,
+          repo: repository.name,
+          state: "all",
+          per_page: 100,
+          page,
+        })
+      );
+      issues.push(...issuePage.data);
+      if (issuePage.data.length < 100) break;
+    }
 
-    for (const issue of issues.data) {
+    for (const issue of issues) {
       // Exclude pull requests since listForRepo returns both
       if (issue.pull_request) continue;
 

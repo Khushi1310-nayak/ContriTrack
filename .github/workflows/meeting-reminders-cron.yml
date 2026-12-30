@@ -1,0 +1,33 @@
+name: Meeting Reminders Cron
+
+# Timely meeting-reminder delivery on the Vercel Hobby plan:
+# Vercel crons there run at most once per day, so this scheduled workflow
+# pings the production reminder endpoint every 15 minutes instead.
+# (GitHub may delay scheduled runs by a few minutes under load — acceptable
+# for reminder windows measured in minutes-before-meeting.)
+#
+# Required repository secret: CRON_SECRET (same value as in Vercel env).
+# The endpoint also runs opportunistically from notification polling and
+# as a daily backstop from the plan-expiry cron.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping-reminders:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Trigger reminder processing
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET secret is not set — skipping (reminders still run via in-app polling + daily backstop)."
+            exit 0
+          fi
+          curl -fsS -m 60 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            https://www.contritrack.app/api/cron/process-reminders

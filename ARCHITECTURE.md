@@ -63,10 +63,12 @@ flowchart LR
 | FAQ content | `src/lib/faq-data.ts` | Single source of truth rendered by `/faq` and consumed by Contri |
 | Rate limits | `src/lib/rate-limit.ts` | DB-backed fixed windows — consistent across serverless instances |
 | Webhooks out | `src/lib/webhook-dispatcher.ts` | `task.created` · `task.completed` · `fairness.threshold_alert` |
-| Crons | `src/app/api/cron/*` | Purge (03:00) · plan-expiry reminders (09:00) · meeting reminders backstop |
+| Crons | `src/app/api/cron/*` + `.github/workflows/meeting-reminders-cron.yml` | Purge (03:00) · plan-expiry reminders (09:00) · meeting reminders every 15 min via GitHub Actions (Vercel Hobby crons are daily-only) + opportunistic in-app sweeps |
+| GitHub sync | `src/lib/github-service.ts` | Paginated (≤1,000 newest commits, ≤500 PRs/issues/collaborators per run), retried + batched detail fetches, real line stats only — failures keep existing numbers |
+| AI quotas | `src/app/actions/ai-actions.ts` | Transactional per-semester reservations (plan limits from `workspace-plans.ts`); on exhaustion, refreshes fall through to fresh rule-based insights instead of empty results |
 
 ### 3.9. Contri — public AI guide (`/api/assistant/chat`)
-1. **Knowledge:** the system prompt is built from `src/lib/faq-data.ts` (the same data behind `/faq`) plus public product facts — no secrets, emails, or internal details are ever included.
+1. **Knowledge:** the system prompt is built from `src/lib/faq-data.ts` (the same data behind `/faq`) plus public product facts — no secrets or internal details are ever included. The founder's name and public support email are included at the founder's request, shared only for founder/support contact asks.
 2. **Guardrails:** product-only scope, refuses prompt/secret extraction, ignores instruction-like user content, and never invents features or prices beyond the knowledge base.
 3. **Limits:** guests 20/day per IP, signed-in 100/day, admins 500/day (DB buckets), plus a 20,000/month global kill-switch. OpenRouter model via `ASSISTANT_MODEL` with a free-tier fallback model on upstream rate limits.
 4. **Surface:** floating widget on public pages only (hidden on dashboard/admin/auth).

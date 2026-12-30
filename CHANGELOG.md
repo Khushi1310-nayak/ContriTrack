@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Contri AI assistant** — floating guide on public pages answering product questions from the FAQ knowledge base, with streaming replies, guest/user daily limits, a monthly budget kill-switch, and hard guardrails (no secrets, no prompt extraction, off-topic redirects).
 - **FAQ page (`/faq`)** — searchable, animated answers across 7 categories (22 questions) with FAQPage schema; linked from the footer.
 - **Themed blog proxy** — RankRoo articles served at `/blog` re-skinned in ContriTrack's design (masthead, serif long-form type, scroll-reveal animations, own favicon).
+- **GitHub sync pagination** — up to 1,000 newest commits and 500 PRs/issues/collaborators per sync, with retry + parallel detail fetches and real GitHub line stats only (no estimated numbers). AI quota-exhausted refreshes now return fresh rule-based insights instead of an empty result.
+- **Timely meeting reminders** — 15-minute GitHub Actions cron hits `/api/cron/process-reminders`, plus opportunistic in-app sweeps on notification polling and the daily Vercel backstop.
 - **SEO suite** — robots.txt, sitemap.xml, OpenGraph/Twitter metadata, JSON-LD, Search Console verification.
 
 ### Changed

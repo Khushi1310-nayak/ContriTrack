@@ -35,12 +35,12 @@ ContriTrack combines multi-tenant workspace management, live GitHub commit telem
 | Feature | What it does |
 | --- | --- |
 | **Multi-tenant workspaces** | Workspace creation, role assignments (Owner, Maintainer, Contributor, Guest), 5-minute rolling invite codes |
-| **Telemetry & fairness index** | Commit shares, lines changed, deliverable velocity, and Jain's Fairness Index scoring |
+| **Telemetry & fairness index** | Commit shares, lines changed, deliverable velocity, and Jain's Fairness Index scoring (syncs paginate up to 1,000 newest commits and 500 PRs/issues/collaborators per run, with real GitHub line stats only) |
 | **AI collaboration intelligence** | OpenRouter-powered sprint analysis, burnout signals, stress monitoring, sprint wrap-ups |
 | **Academic Hubs Observatory** (`/hubs`) | Five university hub categories with milestone progress and cross-project leaderboards |
 | **Developer REST API & Sandbox** (`/docs`) | `ct_live_...` Bearer tokens (SHA-256 hashed), scoped permissions, rate limiting, in-browser playground |
 | **Kanban sprint board** | Deliverable lifecycle (`backlog`, `todo`, `in_progress`, `completed`), assignees, activity timelines, `@mentions` |
-| **Notifications, push & email** | In-app inbox with polling, unread badges, threaded replies, Service Worker push, Nodemailer SMTP alerts |
+| **Notifications, push & email** | In-app inbox with polling, unread badges, threaded replies, Service Worker push, Nodemailer SMTP alerts; meeting reminders fire via a 15-min GitHub Actions cron + in-app sweeps (daily cron backstop) |
 | **Meetings tracker** | Meeting scheduling, attendance auditing, action-item coordination |
 | **Recruitment portal & ATS** | Owner-private careers portal (`/careers`), resume storage, admin candidate pipeline (`/admin/careers`) |
 | **Admin governance** | Server-authenticated admin console (`/admin/users`) with forensic cascade deletion and Firebase sync |

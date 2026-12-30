@@ -67,7 +67,23 @@ function getTimezoneOffset(timeZone: string, date: Date): number {
   }
 }
 
-export async function processUpcomingReminders() {
+let remindersInFlight = false;
+let lastRemindersRunAt = 0;
+const REMINDERS_THROTTLE_MS = 60 * 1000;
+
+/**
+ * Processes due meeting reminders. Safe to call opportunistically from hot
+ * paths (e.g. notification polling): non-forced runs are throttled to once
+ * per minute per instance and de-duplicated while in flight. Cron callers
+ * pass force=true.
+ */
+export async function processUpcomingReminders(force = false) {
+  if (!force && (remindersInFlight || Date.now() - lastRemindersRunAt < REMINDERS_THROTTLE_MS)) {
+    return;
+  }
+  if (remindersInFlight) return;
+  remindersInFlight = true;
+  lastRemindersRunAt = Date.now();
   try {
     const now = new Date();
     
@@ -151,6 +167,8 @@ export async function processUpcomingReminders() {
     }
   } catch (err) {
     console.error("Main sweep loop failure:", err);
+  } finally {
+    remindersInFlight = false;
   }
 }
 

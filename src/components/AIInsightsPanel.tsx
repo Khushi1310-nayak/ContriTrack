@@ -85,10 +85,9 @@ export default function AIInsightsPanel({ user, workspaceId }: AIInsightsPanelPr
       if (res.aiQuota) setAiQuota(res.aiQuota);
 
       if (res.quotaExceeded) {
+        // Don't discard the payload: server now returns fresh rule-based
+        // insights + full analytics alongside the quota flag.
         setQuotaExceeded(true);
-        setSyncStatus("synchronized");
-        setLoading(false);
-        return;
       }
       
       if (res.rateLimited) {
@@ -294,7 +293,7 @@ export default function AIInsightsPanel({ user, workspaceId }: AIInsightsPanelPr
 
       {quotaExceeded && aiQuota && (
         <div role="status" className="flex flex-col gap-2 rounded-xl border border-amber-400/20 bg-amber-400/[0.05] px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-amber-100">Your {aiQuota.planName} plan has used its {aiQuota.limit} AI generations for this semester. Rule-based analysis remains available.</p>
+          <p className="text-amber-100">Your {aiQuota.planName} plan has used its {aiQuota.limit} AI generations for this semester. The insights below are freshly computed from your workspace data (rule-based) — AI-written summaries pause until the quota resets or you upgrade.</p>
           {aiQuota.plan !== "INSTITUTION" && (
             <Link href={`/upgrade?workspaceId=${encodeURIComponent(workspaceId)}`} className="shrink-0 text-[#F2C1A3] underline underline-offset-4 hover:text-[#F8CCAA]">
               Request an upgrade

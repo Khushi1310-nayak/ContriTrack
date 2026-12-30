@@ -116,7 +116,7 @@ async function handlePlanExpiryReminders(request: NextRequest) {
     // crons cannot run more often than daily.)
     let meetingRemindersProcessed = false;
     try {
-      await processUpcomingReminders();
+      await processUpcomingReminders(true);
       meetingRemindersProcessed = true;
     } catch (reminderError) {
       console.warn("Daily meeting reminder backstop failed:", reminderError);

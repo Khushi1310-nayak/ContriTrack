@@ -91,7 +91,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
         q: "What GitHub data does ContriTrack sync?",
         a: [
           "When you connect a repository, ContriTrack syncs commits (with real additions/deletions), pull requests (including merge times), collaborators, and branches. Push webhooks keep it fresh in near real time, and you can also sync manually.",
-          "Line counts come from GitHub's own commit stats — never estimated. If a detail fetch fails, existing numbers are kept rather than guessed.",
+          "Line counts come from GitHub's own commit stats — never estimated. If a detail fetch fails, existing numbers are kept rather than guessed. Each sync covers up to the 1,000 most recent commits and up to 500 collaborators, pull requests and issues — caps student repos rarely reach, and regular syncing keeps history complete as work happens.",
         ],
       },
     ],
@@ -116,7 +116,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
       {
         q: "How many AI generations do I get?",
         a: [
-          "Free workspaces include 5 AI generations per semester, Team includes 30, and Institution includes 100. The counter resets each semester and shows remaining generations on the dashboard. AI is never required to use the core product.",
+          "Free workspaces include 5 AI generations per semester, Team includes 30, and Institution includes 100. The counter resets each semester and shows remaining generations on the dashboard. If generations run out, AI-written summaries pause until the reset or an upgrade — fairness scores and rule-based insights from your workspace data keep refreshing. AI is never required to use the core product.",
         ],
       },
     ],

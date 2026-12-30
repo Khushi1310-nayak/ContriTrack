@@ -5,6 +5,8 @@ import { Prisma } from "@prisma/client";
 import { requireAuthenticatedUser, resolveCandidateUserIds, requireWorkspaceMember } from "@/lib/server-auth";
 import { escapeHtml } from "@/lib/security";
 import { createNotification } from "@/lib/notifications";
+import { processUpcomingReminders } from "@/lib/reminder-worker";
+import { after } from "next/server";
 
 
 
@@ -135,6 +137,10 @@ export async function fetchNotifications(
 ) {
   try {
     const authUser = await requireAuthenticatedUser();
+    // Opportunistic reminder sweep: the inbox polls regularly, so due
+    // meeting reminders fire within a minute of any member being active —
+    // no dependence on cron frequency alone. Throttled inside the worker.
+    after(() => processUpcomingReminders().catch((err) => console.warn("Opportunistic reminder sweep failed:", err)));
     const candidateIds = await resolveCandidateUserIds(authUser);
     const where: Prisma.NotificationWhereInput = {
       receiverId: { in: candidateIds }

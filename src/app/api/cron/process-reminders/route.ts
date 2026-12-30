@@ -20,7 +20,7 @@ async function handleProcessReminders(request: NextRequest) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
   try {
-    await processUpcomingReminders();
+    await processUpcomingReminders(true);
     return NextResponse.json({ success: true, processedAt: new Date().toISOString() });
   } catch (error: unknown) {
     const err = error as Error;

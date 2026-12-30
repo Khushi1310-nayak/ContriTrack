@@ -99,19 +99,10 @@ export async function generateOrGetWorkspaceAIInsights(
     };
     const requestNewAI = options.requestNewAI === true;
 
-    if (requestNewAI && quotaUsed >= aiQuota.limit) {
-      return {
-        success: false,
-        insights: [],
-        analytics: null,
-        burnout: null,
-        forecast: null,
-        parity: null,
-        collaborators: [],
-        quotaExceeded: true,
-        aiQuota,
-      };
-    }
+    // Quota exhausted: skip the LLM entirely and fall through to the
+    // rule-based pipeline, so refreshing still produces fresh insights
+    // (from real workspace data) instead of an empty result.
+    let quotaExceededNow = requestNewAI && quotaUsed >= aiQuota.limit;
 
     const openRouterKey = process.env.OPENROUTER_API_KEY;
     const openRouterModel = process.env.OPENROUTER_MODEL || "google/gemma-4-31b-it:free";
@@ -127,7 +118,7 @@ export async function generateOrGetWorkspaceAIInsights(
     let budgetExceeded = false;
     let providerRetryAfter = 0;
 
-    if (requestNewAI && openRouterKey) {
+    if (requestNewAI && openRouterKey && !quotaExceededNow) {
       const reservation = await prisma.$transaction(async (transaction) => {
         const minuteStart = new Date(Date.now() - 60 * 1000);
         const hourStart = new Date(Date.now() - 60 * 60 * 1000);
@@ -168,7 +159,7 @@ export async function generateOrGetWorkspaceAIInsights(
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
       if (reservation.reason === "quota") {
-        return { success: false, insights: [], analytics: null, burnout: null, forecast: null, parity: null, collaborators: [], quotaExceeded: true, aiQuota };
+        quotaExceededNow = true;
       }
       if (reservation.reason === "budget") {
         budgetExceeded = true;
@@ -177,7 +168,7 @@ export async function generateOrGetWorkspaceAIInsights(
         return { success: false, insights: [], analytics: null, burnout: null, forecast: null, parity: null, collaborators: [], rateLimited: true, rateLimitRemaining: reservation.retryAfter, aiQuota, aiProviderStatus: "provider-limited" };
       }
       if (reservation.reason === "reserved") usageReservationId = reservation.id;
-    } else if (requestNewAI) {
+    } else if (requestNewAI && !quotaExceededNow) {
       providerUnavailable = true;
     }
 
@@ -614,6 +605,7 @@ export async function generateOrGetWorkspaceAIInsights(
 
     return {
       success: true,
+      quotaExceeded: quotaExceededNow,
       insights: savedInsights,
       analytics,
       burnout,

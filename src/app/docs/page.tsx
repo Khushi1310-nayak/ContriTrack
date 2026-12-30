@@ -101,6 +101,8 @@ const changelogVersions = [
       "Contri AI assistant — floating guide on public pages answering product questions from the FAQ knowledge base, with streaming replies, daily message limits (guests 20/day, signed-in 100/day), a monthly budget kill-switch, and hard guardrails against secrets and prompt extraction.",
       "FAQ page (/faq) — searchable animated answers across 7 categories (22 questions) with FAQPage schema, linked from the footer.",
       "Themed blog proxy — RankRoo articles at /blog re-skinned in ContriTrack's design (masthead, serif long-form type, scroll-reveal animations, own favicon).",
+      "GitHub sync pagination (up to 1,000 newest commits, 500 PRs/issues/collaborators per run) with retry + parallel detail fetches and real line stats only — no estimated numbers.",
+      "Meeting reminders now fire on time in production: 15-minute GitHub Actions cron + opportunistic in-app sweeps, daily Vercel backstop. AI quota-exhausted refreshes return fresh rule-based insights instead of an empty result.",
     ],
     changed: [
       "Free tier raised from 1–3 to 1–4 members (most Indian college teams are four); Team tier now starts at 5 members.",
