@@ -10,6 +10,14 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ["lucide-react", "framer-motion", "@heroicons/react", "recharts"],
   },
+  // Launch Llama article hosting: serve the ContriTrack articles (written by
+  // Launch Llama / RankRoo) under our own domain at /blog and /blog/*.
+  async rewrites() {
+    return [
+      { source: "/blog", destination: "https://rankroo.app/hb/contritrack-ba9q" },
+      { source: "/blog/:path*", destination: "https://rankroo.app/hb/contritrack-ba9q/:path*" },
+    ];
+  },
 };
 
 export default withSentryConfig(nextConfig, {
