@@ -167,7 +167,7 @@ export async function fetchThemedBlogHtml(slugPath: string): Promise<{ status: n
   <nav class="ct-nav"><a href="/">Home</a><a class="ct-blog-link" href="/blog">Blog</a><a href="/dashboard">Dashboard</a></nav>
 </div></header>
 ${body}
-<footer class="ct-foot"><div class="wrap">© 2026 ContriTrack · <a href="https://rankroo.app/?utm_source=hosted_blog&amp;utm_medium=footer">Blog by Rankroo</a></div></footer>
+<footer class="ct-foot"><div class="wrap">© ${new Date().getFullYear()} ContriTrack · <a href="https://rankroo.app/?utm_source=hosted_blog&amp;utm_medium=footer">Blog by Rankroo</a></div></footer>
 <script>
 (function(){
   var els = document.querySelectorAll(".article > *, .post, main h1, .lead");
