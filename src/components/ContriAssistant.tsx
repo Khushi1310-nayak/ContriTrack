@@ -20,6 +20,25 @@ const SUGGESTIONS = [
 const HIDDEN_PREFIXES = ["/dashboard", "/admin", "/auth", "/verify", "/careers"];
 
 /**
+ * Minimal safe rich-text for assistant messages: **bold** becomes real
+ * <strong> (models emit markdown; bubbles must not show asterisks).
+ * No dangerouslySetInnerHTML — text is only ever rendered as React nodes.
+ */
+function renderRichText(text: string, strongClassName: string) {
+  const parts = text.split(/(\*\*[^*\n]+\*\*)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={i} className={strongClassName}>
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <React.Fragment key={i}>{part}</React.Fragment>;
+  });
+}
+
+/**
  * Contri — the friendly ContriTrack guide.
  * Floating assistant on public pages only (landing, pricing anchors, docs,
  * faq, blog surfaces). Answers from the public FAQ knowledge base via
@@ -209,7 +228,11 @@ export default function ContriAssistant() {
                       : "self-start bg-white/[0.05] border border-white/[0.07] text-[#ddd8ea] rounded-bl-md font-light"
                   }`}
                 >
-                  {m.content || (
+                  {m.content
+                    ? m.role === "assistant"
+                      ? renderRichText(m.content, "font-semibold text-white")
+                      : m.content
+                    : (
                     <span className="inline-flex gap-1 py-1">
                       {[0, 1, 2].map((d) => (
                         <span key={d} className="h-1.5 w-1.5 rounded-full bg-[#F2C1A3] animate-bounce" style={{ animationDelay: `${d * 0.15}s` }} />
