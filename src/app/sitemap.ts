@@ -16,6 +16,7 @@ const STATIC_ROUTES: Array<{
 }> = [
   { path: "/", priority: 1.0, changeFrequency: "weekly" },
   { path: "/docs", priority: 0.9, changeFrequency: "weekly" },
+  { path: "/docs/changelog", priority: 0.7, changeFrequency: "weekly" },
   { path: "/blog", priority: 0.8, changeFrequency: "weekly" },
   { path: "/faq", priority: 0.8, changeFrequency: "monthly" },
   { path: "/fairness-index", priority: 0.8, changeFrequency: "monthly" },

@@ -38,12 +38,6 @@ import { Workspace } from "@prisma/client";
 // Technical documentation categories & sections index
 const docStructure = [
   {
-    category: "Release Notes",
-    items: [
-      { id: "Changelog", label: "Changelog" }
-    ]
-  },
-  {
     category: "Getting Started",
     items: [
       { id: "Introduction", label: "1. Platform Overview" },
@@ -85,103 +79,7 @@ const docStructure = [
   }
 ];
 
-const changelogVersions = [
-  {
-    version: "1.5.0",
-    date: "Current — December 2026",
-    current: true,
-    added: [
-      "Razorpay payments: Team ($5 / ₹449) and Institution ($15 / ₹1,299) per workspace/semester, invoice downloads, and an admin payments ledger with refunds.",
-      "Team launch pricing (until 30 Jan 2027): ₹199 / $2 per semester (list ₹449 / $5 shown struck-through) — checkout charges the launch price server-side during the window, then reverts to list automatically; founder-only ₹1 live test purchases remain admin-gated.",
-      "Real 2FA enforcement — the session cookie is withheld until the OTP challenge passes.",
-      "Outgoing webhook dispatcher for task.created, task.completed, and fairness.threshold_alert events.",
-      "Plan lifecycle emails: founder signup & purchase pings, buyer confirmations, and expiry reminders (7 days, 1 day, expiry, last grace day) via a daily cron.",
-      "Landing-page sample Sprint Report (Jain's Fairness Index) and a public read-only demo workspace at /demo with dummy GitHub + Kanban data.",
-      "Custom domain contritrack.app as the canonical site URL (metadata, sitemap, robots, emails) with Launch Llama badge verification.",
-      "60-second launch film and marketing launch cards/thumbnail.",
-      "Contri AI assistant — floating guide on public pages answering product questions from the FAQ knowledge base, with streaming replies, daily message limits (guests 20/day, signed-in 100/day), a monthly budget kill-switch, and hard guardrails against secrets and prompt extraction.",
-      "FAQ page (/faq) — searchable animated answers across 7 categories (22 questions) with FAQPage schema, linked from the footer.",
-      "Themed blog proxy — RankRoo articles at /blog re-skinned in ContriTrack's design (masthead, serif long-form type, scroll-reveal animations, own favicon).",
-      "GitHub sync pagination (up to 1,000 newest commits, 500 PRs/issues/collaborators per run) with retry + parallel detail fetches and real line stats only — no estimated numbers.",
-      "Meeting reminders now fire on time in production: 15-minute GitHub Actions cron + opportunistic in-app sweeps, daily Vercel backstop. AI quota-exhausted refreshes return fresh rule-based insights instead of an empty result.",
-    ],
-    changed: [
-      "Free tier raised from 1–3 to 1–4 members (most Indian college teams are four); Team tier now starts at 5 members.",
-      "INR equivalents shown alongside USD pricing.",
-      "Every paid plan includes a 7-day grace period after expiry; renewing early stacks from the current expiry — no paid days lost.",
-      "Admin areas restricted to the founder account; careers portal made private.",
-    ],
-    fixed: [
-      "New accounts now start with an empty workspace list (strict per-user scoping).",
-      "Duplicate <footer> landmark from the sample report broke strict footer locators; colophon is now a div.",
-      "Playwright CI pinned to ubuntu-24.04 with browser dependencies for reliable runs.",
-    ],
-  },
-  {
-    version: "1.4.0",
-    date: "7 December 2026",
-    added: [
-      "Cinematic Privacy Policy and Terms of Service pages with GDPR 20-table erasure details.",
-      "Centered candidate dossier modal with prev/next navigation in the careers admin.",
-    ],
-    changed: [
-      "Security hardening: server-side Firebase auth enforcement, workspace isolation, and hardened API routes.",
-      "Prisma pinned to v6.19.3; CI runner pinned to ubuntu-24.04.",
-    ],
-    fixed: [
-      "PWA service worker switched to Network-First with automatic cache purge on deploy.",
-      "SEO metadataBase configured in the root layout; legal page text clipping and contrast issues resolved.",
-    ],
-  },
-  {
-    version: "1.3.0",
-    date: "18 August 2026",
-    added: [
-      "Developer REST API ecosystem: 9 live endpoints with ct_live_ bearer keys (SHA-256 hashed), scoped permissions, and 60 req/min rate limiting.",
-      "Interactive API playground in /docs with CSV rendering for grading exports.",
-      "LMS grading exports — CSV ledgers and certified, signed PDF contribution certificates.",
-      "CI/CD build-event ingestion, standups feed, and outgoing webhook subscriptions.",
-    ],
-    changed: ["validateApiKey permission checks aligned to scoped prefixes and admin privileges."],
-    fixed: [],
-  },
-  {
-    version: "1.2.0",
-    date: "15 August 2026",
-    added: [
-      "Academic Hubs Observatory (/hubs) with five certified hubs, project linking, and milestone leaderboards.",
-      "Admin governance: atomic cascade user erasure across all 20 tables, synchronized with Firebase Auth deletion.",
-      "Recruitment Center & ATS portal (/careers, /admin/careers) with resume uploads and stage transitions.",
-      "Notification Center with 10-second polling, threaded replies, and SMTP email for invites and 2FA OTP.",
-      "Settings vault: encrypted GDPR snapshot backups and a 30-day account-recovery grace period.",
-    ],
-    changed: [],
-    fixed: [],
-  },
-  {
-    version: "1.1.0",
-    date: "16 July 2026",
-    added: [
-      "OpenRouter AI engine: LLM collaboration coaching, burnout detection, and workload-balancing recommendations.",
-      "Contributor guidelines, architecture documentation, and GitHub issue/PR templates.",
-    ],
-    changed: ["Dashboard upgraded to consume dynamic AI recommendations and workload-balancing output."],
-    fixed: [],
-  },
-  {
-    version: "1.0.0",
-    date: "10 July 2026",
-    added: [
-      "Initial production release of ContriTrack.",
-      "GitHub OAuth integration for repository telemetry and commit monitoring.",
-      "Supabase PostgreSQL schema via Prisma ORM — Workspaces, Tasks, and Metrics.",
-      "Firebase Authentication: Google, GitHub, and Email/Password sign-in.",
-      "Playwright end-to-end test suite.",
-    ],
-    changed: [],
-    fixed: [],
-  },
-];
+
 
 // Endpoint metadata structures for custom themed dropdown
 interface EndpointOption {
@@ -587,6 +485,13 @@ export default function DocsPage() {
             >
               Diagnostics
             </button>
+            <Link
+              href="/docs/changelog"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full transition duration-300 text-[#8e94a0] hover:text-white"
+            >
+              <Sparkles size={12} className="text-[#F8CCAA]" />
+              Changelog
+            </Link>
           </nav>
         </div>
 
@@ -601,17 +506,7 @@ export default function DocsPage() {
             <kbd className="bg-white/5 px-1.5 py-0.5 rounded text-[8px]">⌘K</kbd>
           </button>
           
-          <button
-            onClick={() => {
-              setActiveTab("docs");
-              setActiveSection("Changelog");
-              setTimeout(() => document.getElementById("Changelog")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
-            }}
-            className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#F2C1A3] to-[#F8CCAA] text-[#12131e] text-[10px] font-mono font-bold tracking-wider hover:shadow-[0_0_18px_rgba(242,193,163,0.45)] transition cursor-pointer"
-          >
-            <Sparkles size={12} /> Changelog
-          </button>
-          
+
           <Link
             href="/dashboard"
             className="px-4 py-2 rounded-full bg-gradient-to-r from-[#F2C1A3]/20 to-[#F8CCAA]/20 border border-[#F8CCAA]/30 hover:border-[#F8CCAA]/50 text-white text-[10px] font-mono tracking-wider transition"
@@ -626,16 +521,9 @@ export default function DocsPage() {
         <button onClick={() => setActiveTab("docs")} className={activeTab === "docs" ? "text-[#F8CCAA]" : ""}>Docs</button>
         <button onClick={() => setActiveTab("console")} className={activeTab === "console" ? "text-[#F8CCAA]" : ""}>Console</button>
         <button onClick={() => setActiveTab("diagnostics")} className={activeTab === "diagnostics" ? "text-[#F8CCAA]" : ""}>Diagnostics</button>
-        <button
-          onClick={() => {
-            setActiveTab("docs");
-            setActiveSection("Changelog");
-            setTimeout(() => document.getElementById("Changelog")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
-          }}
-          className="inline-flex items-center gap-1 text-[#F8CCAA]"
-        >
+        <Link href="/docs/changelog" className="inline-flex items-center gap-1 text-[#F8CCAA]">
           <Sparkles size={11} /> Changelog
-        </button>
+        </Link>
       </div>
 
       {/* TAB 1: MAIN WRITTEN DOCUMENTATION AND PLAYGROUND EXPLORER */}
@@ -647,7 +535,7 @@ export default function DocsPage() {
             <div className="rounded-3xl border border-white/[0.06] bg-white/[0.015] backdrop-blur-sm p-5 flex flex-col">
               <div className="flex flex-col gap-1.5 pb-4 border-b border-white/[0.06]">
                 <span className="text-[10px] font-mono uppercase tracking-[0.24em] text-[#F2C1A3] font-semibold">Documentation Index</span>
-                <p className="text-xs font-light text-[#8e94a0] leading-relaxed">API schemas, SDK blocks, webhooks, security — and what changed, release by release.</p>
+                <p className="text-xs font-light text-[#8e94a0] leading-relaxed">API schemas, SDK blocks, webhooks, and security specifications.</p>
               </div>
 
               <div className="flex flex-col gap-6 mt-5">
@@ -988,63 +876,7 @@ export default function DocsPage() {
               </div>
             </section>
 
-            <section id="Changelog" className="scroll-mt-28 flex flex-col gap-4">
-              <h2 className="text-xl md:text-2xl font-serif text-white font-light">21. Changelog</h2>
-              <p className="text-xs font-light leading-relaxed text-[#8e94a0]">
-                Every notable change to ContriTrack, from the first production release to the current version.
-                Format follows <span className="text-[#F8CCAA]">Keep a Changelog</span>; versions follow Semantic Versioning.
-              </p>
-              <div className="flex flex-col gap-5 mt-2">
-                {changelogVersions.map((release) => (
-                  <motion.div
-                    key={release.version}
-                    initial={{ opacity: 0, y: 18 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, margin: "-40px" }}
-                    transition={{ duration: 0.5, ease: "easeOut" }}
-                    className={`relative rounded-2xl border p-5 md:p-6 transition-all duration-300 hover:-translate-y-0.5 ${
-                      release.current
-                        ? "border-[#F2C1A3]/35 bg-gradient-to-br from-[#F2C1A3]/[0.07] to-white/[0.015] shadow-[0_0_36px_rgba(242,193,163,0.07)] hover:border-[#F2C1A3]/55"
-                        : "border-white/[0.07] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.035]"
-                    }`}
-                  >
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                      <h3 className="font-serif text-2xl text-white font-light">v{release.version}</h3>
-                      {release.current && (
-                        <span className="px-2.5 py-1 rounded-full text-[9px] font-mono uppercase tracking-widest font-bold bg-gradient-to-r from-[#F2C1A3] to-[#F8CCAA] text-[#12131e] shadow-[0_0_14px_rgba(242,193,163,0.4)]">
-                          Current
-                        </span>
-                      )}
-                      <span className="font-mono text-[10px] tracking-widest uppercase text-[#8e94a0] ml-auto">{release.date}</span>
-                    </div>
-                    {release.added.length > 0 && (
-                      <div className="mt-3">
-                        <p className="font-mono text-[10px] tracking-[0.22em] uppercase text-emerald-300/90 mb-1.5">Added</p>
-                        <ul className="list-disc pl-5 text-xs font-light leading-relaxed text-white/80 marker:text-[#525871]">
-                          {release.added.map((line) => <li key={line}>{line}</li>)}
-                        </ul>
-                      </div>
-                    )}
-                    {release.changed.length > 0 && (
-                      <div className="mt-3">
-                        <p className="font-mono text-[10px] tracking-[0.22em] uppercase text-[#F8CCAA] mb-1.5">Changed</p>
-                        <ul className="list-disc pl-5 text-xs font-light leading-relaxed text-white/80 marker:text-[#525871]">
-                          {release.changed.map((line) => <li key={line}>{line}</li>)}
-                        </ul>
-                      </div>
-                    )}
-                    {release.fixed.length > 0 && (
-                      <div className="mt-3">
-                        <p className="font-mono text-[10px] tracking-[0.22em] uppercase text-[#CD9FA0] mb-1.5">Fixed</p>
-                        <ul className="list-disc pl-5 text-xs font-light leading-relaxed text-white/80 marker:text-[#525871]">
-                          {release.fixed.map((line) => <li key={line}>{line}</li>)}
-                        </ul>
-                      </div>
-                    )}
-                  </motion.div>
-                ))}
-              </div>
-            </section>
+            
 
           </main>
 

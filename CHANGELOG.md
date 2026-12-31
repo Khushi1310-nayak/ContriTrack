@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Themed blog proxy** — RankRoo articles served at `/blog` re-skinned in ContriTrack's design (masthead, serif long-form type, scroll-reveal animations, own favicon).
 - **GitHub sync pagination** — up to 1,000 newest commits and 500 PRs/issues/collaborators per sync, with retry + parallel detail fetches and real GitHub line stats only (no estimated numbers). AI quota-exhausted refreshes now return fresh rule-based insights instead of an empty result.
 - **Timely meeting reminders** — 15-minute GitHub Actions cron hits `/api/cron/process-reminders`, plus opportunistic in-app sweeps on notification polling and the daily Vercel backstop.
+- **Docs restructure** — Changelog moved out of the API reference into its own page at `/docs/changelog` (top-tab navigation, animated release timeline); the Docs sidebar is decluttered.
 - **SEO suite** — robots.txt, sitemap.xml, OpenGraph/Twitter metadata, JSON-LD, Search Console verification.
 
 ### Changed
