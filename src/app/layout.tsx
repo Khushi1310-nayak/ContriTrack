@@ -31,6 +31,9 @@ const SITE_DESCRIPTION =
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  // Homepage canonical. Child segments override with their own path via
+  // their layout.tsx metadata (about, faq, docs, hubs, demo, ...).
+  alternates: { canonical: "/" },
   manifest: "/manifest.json",
   applicationName: "ContriTrack",
   title: SITE_TITLE,

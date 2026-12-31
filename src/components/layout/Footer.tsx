@@ -55,6 +55,18 @@ export default function Footer() {
               >
                 Developer API
               </Link>
+              <Link
+                href="/fairness-index"
+                className="hover:text-[#F2C1A3] transition cursor-pointer text-left hover:translate-x-1 duration-300"
+              >
+                Fairness Calculator
+              </Link>
+              <Link
+                href="/for-professors"
+                className="hover:text-[#F2C1A3] transition cursor-pointer text-left hover:translate-x-1 duration-300"
+              >
+                For Professors
+              </Link>
             </div>
           </div>
 
