@@ -158,7 +158,6 @@ export default function Pricing() {
                     <span className="text-[#857C91] text-xs font-light flex items-center gap-2.5 flex-wrap leading-relaxed">
                       {prices.launchActive && <s>₹{prices.listInr}</s>}
                       <span className="text-[#F8CCAA] font-medium text-[13px]">₹{prices.inr} / semester</span>
-                      <span>for Indian student teams</span>
                       {prices.launchActive && (
                         <span className="px-2 py-0.5 rounded-full bg-[#F2C1A3]/15 border border-[#F2C1A3]/30 text-[9px] font-mono uppercase tracking-widest text-[#F8CCAA]">
                           Launch offer ends {TEAM_LAUNCH_END_LABEL}

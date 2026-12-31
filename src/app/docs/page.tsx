@@ -107,7 +107,7 @@ const changelogVersions = [
     ],
     changed: [
       "Free tier raised from 1–3 to 1–4 members (most Indian college teams are four); Team tier now starts at 5 members.",
-      "INR equivalents shown alongside USD pricing for Indian student teams.",
+      "INR equivalents shown alongside USD pricing.",
       "Every paid plan includes a 7-day grace period after expiry; renewing early stacks from the current expiry — no paid days lost.",
       "Admin areas restricted to the founder account; careers portal made private.",
     ],
