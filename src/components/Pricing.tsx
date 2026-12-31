@@ -151,8 +151,17 @@ export default function Pricing() {
                     </span>
                   </div>
                   {WORKSPACE_PLANS[plan.key].priceInrPerSemester > 0 && (
-                    <span className="text-[#857C91] text-xs font-light">
-                      ₹{WORKSPACE_PLANS[plan.key].priceInrPerSemester} / semester for Indian student teams
+                    <span className="text-[#857C91] text-xs font-light flex items-center gap-2 flex-wrap">
+                      {WORKSPACE_PLANS[plan.key].listPriceInrPerSemester > WORKSPACE_PLANS[plan.key].priceInrPerSemester && (
+                        <s>₹{WORKSPACE_PLANS[plan.key].listPriceInrPerSemester}</s>
+                      )}
+                      <span className="text-[#F8CCAA] font-medium">₹{WORKSPACE_PLANS[plan.key].priceInrPerSemester} / semester</span>
+                      <span>for Indian student teams</span>
+                      {WORKSPACE_PLANS[plan.key].listPriceInrPerSemester > WORKSPACE_PLANS[plan.key].priceInrPerSemester && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#F2C1A3]/15 border border-[#F2C1A3]/30 text-[9px] font-mono uppercase tracking-widest text-[#F8CCAA]">
+                          Launch offer
+                        </span>
+                      )}
                     </span>
                   )}
                 </div>

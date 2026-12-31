@@ -78,7 +78,7 @@ flowchart LR
 | Plan | Members | AI / semester | History | Price |
 |---|---|---|---|---|
 | Free | 1–4 | 5 | 30 days | ₹0 |
-| Team | 5–6 | 30 | 180 days | $5 / ₹449 |
+| Team | 5–6 | 30 | 180 days | $5 / ₹199 launch (list ₹449) |
 | Institution | up to 100 | 100 | 365 days | $15 / ₹1,299 |
 
 ## Read next

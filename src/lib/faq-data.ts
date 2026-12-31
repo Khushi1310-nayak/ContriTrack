@@ -131,7 +131,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
           "The Free plan is free forever for up to 4 members. Paid plans are billed once per semester (6 months) per workspace — not monthly:",
         ],
         bullets: [
-          "Team — $5 / ₹449 per semester (5–6 members, 30 AI generations, 180-day history, CSV/PDF reports, developer API + webhooks)",
+          "Team — $5 / ₹199 per semester launch offer for Indian student teams (list ₹449; 5–6 members, 30 AI generations, 180-day history, CSV/PDF reports, developer API + webhooks)",
           "Institution — $15 / ₹1,299 per semester (up to 100 members, 100 AI generations, 365-day history, academic hubs, faculty roles)",
         ],
       },
@@ -145,7 +145,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
       {
         q: "Which payment methods are accepted?",
         a: [
-          "Payments run through Razorpay: UPI, credit/debit cards, and netbanking are supported, charged in INR (₹449 / ₹1,299). Your dashboard shows the USD equivalents for reference. Invoices for every transaction are downloadable from the Upgrade page's payment history.",
+          "Payments run through Razorpay: UPI, credit/debit cards, and netbanking are supported, charged in INR (₹199 Team launch price, list ₹449 / ₹1,299 Institution). Your dashboard shows the USD equivalents for reference. Invoices for every transaction are downloadable from the Upgrade page's payment history.",
         ],
       },
       {

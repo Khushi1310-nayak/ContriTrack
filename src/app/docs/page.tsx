@@ -92,6 +92,7 @@ const changelogVersions = [
     current: true,
     added: [
       "Razorpay payments: Team ($5 / ₹449) and Institution ($15 / ₹1,299) per workspace/semester, invoice downloads, and an admin payments ledger with refunds.",
+      "Team India launch pricing: ₹199 per semester (list ₹449 shown struck-through) — checkout charges ₹199 server-side; founder-only ₹1 live test purchases remain admin-gated.",
       "Real 2FA enforcement — the session cookie is withheld until the OTP challenge passes.",
       "Outgoing webhook dispatcher for task.created, task.completed, and fairness.threshold_alert events.",
       "Plan lifecycle emails: founder signup & purchase pings, buyer confirmations, and expiry reminders (7 days, 1 day, expiry, last grace day) via a daily cron.",

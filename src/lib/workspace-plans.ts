@@ -3,6 +3,7 @@ export const WORKSPACE_PLANS = {
     label: "Free",
     priceUsdPerSemester: 0,
     priceInrPerSemester: 0,
+    listPriceInrPerSemester: 0,
     minimumMemberCount: 1,
     memberLimit: 4,
     aiGenerationsPerSemester: 5,
@@ -19,7 +20,10 @@ export const WORKSPACE_PLANS = {
   TEAM: {
     label: "Team",
     priceUsdPerSemester: 5,
-    priceInrPerSemester: 449,
+    // India launch pricing: ₹199 charged (list ₹449 struck through).
+    // Checkout computes the amount from priceInrPerSemester on the server.
+    priceInrPerSemester: 199,
+    listPriceInrPerSemester: 449,
     minimumMemberCount: 5,
     memberLimit: 6,
     aiGenerationsPerSemester: 30,
@@ -37,6 +41,7 @@ export const WORKSPACE_PLANS = {
     label: "Institution",
     priceUsdPerSemester: 15,
     priceInrPerSemester: 1299,
+    listPriceInrPerSemester: 1299,
     minimumMemberCount: 1,
     memberLimit: 100,
     aiGenerationsPerSemester: 100,

@@ -340,7 +340,9 @@ function UpgradeForm() {
                 {(["TEAM", "INSTITUTION"] as const).map((plan) => (
                   <label key={plan} className={`cursor-pointer rounded-lg border p-4 transition-colors ${requestedPlan === plan ? "border-[#F2C1A3]/70 bg-[#F2C1A3]/[0.06]" : "border-white/10 hover:border-white/20"}`}>
                     <input type="radio" name="plan" value={plan} checked={requestedPlan === plan} onChange={() => setRequestedPlan(plan)} className="sr-only" />
-                    <span className="flex items-center justify-between gap-2 text-sm font-medium">{WORKSPACE_PLANS[plan].label}<span className="font-serif text-lg">${WORKSPACE_PLANS[plan].priceUsdPerSemester}<span className="mx-1 font-sans text-[10px] text-[#a6a4b1]">/</span>₹{WORKSPACE_PLANS[plan].priceInrPerSemester}<small className="ml-1 font-sans text-[10px] text-[#a6a4b1]">per workspace / semester</small></span></span>
+                    <span className="flex items-center justify-between gap-2 text-sm font-medium">{WORKSPACE_PLANS[plan].label}<span className="font-serif text-lg">${WORKSPACE_PLANS[plan].priceUsdPerSemester}<span className="mx-1 font-sans text-[10px] text-[#a6a4b1]">/</span>{WORKSPACE_PLANS[plan].listPriceInrPerSemester > WORKSPACE_PLANS[plan].priceInrPerSemester && (
+                      <s className="ml-1 font-sans text-[11px] text-[#a6a4b1]">₹{WORKSPACE_PLANS[plan].listPriceInrPerSemester}</s>
+                    )}₹{WORKSPACE_PLANS[plan].priceInrPerSemester}<small className="ml-1 font-sans text-[10px] text-[#a6a4b1]">per workspace / semester{WORKSPACE_PLANS[plan].listPriceInrPerSemester > WORKSPACE_PLANS[plan].priceInrPerSemester ? " · launch offer" : ""}</small></span></span>
                     <span className="mt-2 block text-xs text-[#a6a4b1]">{WORKSPACE_PLANS[plan].minimumMemberCount}–{WORKSPACE_PLANS[plan].memberLimit} members · {WORKSPACE_PLANS[plan].aiGenerationsPerSemester} AI generations / semester</span>
                   </label>
                 ))}
