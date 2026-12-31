@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.5.0] — Current (December 2026)
 
 ### Added
-- **Razorpay payments** — Team ($5 / ₹449) and Institution ($15 / ₹1,299) per workspace/semester, invoice downloads, admin payments ledger and refunds. Team India price later lowered to a ₹199 launch offer (list ₹449 struck through; checkout charges ₹199).
+- **Razorpay payments** — Team ($5 / ₹449) and Institution ($15 / ₹1,299) per workspace/semester, invoice downloads, admin payments ledger and refunds. Team price later lowered to a time-boxed launch offer — ₹199 / $2 until 30 Jan 2027 (list ₹449 / $5 struck through; checkout charges the launch price during the window, then reverts automatically).
 - **Real 2FA enforcement** — session cookie withheld until the OTP challenge passes.
 - **Outgoing webhook dispatcher** — `task.created`, `task.completed`, `fairness.threshold_alert` events.
 - **Plan lifecycle emails** — founder signup & purchase pings, buyer confirmations, and expiry reminders (7 days, 1 day, expiry, last grace day) via daily cron.

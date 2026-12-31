@@ -8,7 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import { fetchUserWorkspaces } from "@/app/actions/team-actions";
 import { getWorkspacePlanSummary, requestWorkspacePlanUpgrade } from "@/app/actions/plan-actions";
 import { getWorkspacePaymentsAction, type PaymentRecord } from "@/app/actions/payment-actions";
-import { WORKSPACE_PLANS, type WorkspacePlanName } from "@/lib/workspace-plans";
+import { WORKSPACE_PLANS, getPlanPrices, TEAM_LAUNCH_END_LABEL, type WorkspacePlanName } from "@/lib/workspace-plans";
 
 declare global {
   interface Window {
@@ -304,7 +304,8 @@ function UpgradeForm() {
                 </p>
                 <p className="text-[11px] leading-5 text-[#a6a4b1]">
                   Secure Razorpay checkout. The plan activates for six months as soon as the payment is verified.
-                  Billed once per semester (6 months) — not monthly, and never auto-charged. Renew anytime from
+                  Billed once per semester (6 months) — not monthly, and never auto-charged. Team launch pricing
+                  (₹199 / $2) runs until {TEAM_LAUNCH_END_LABEL}, then returns to ₹449 / $5 automatically. Renew anytime from
                   this page; renewing early extends your plan from its current expiry, so no paid days are lost.
                   We email you 7 days and 1 day before expiry, and every plan includes a 7-day grace period after
                   expiry with limits kept. After grace the workspace returns to the Free plan; your data is kept.
@@ -317,7 +318,7 @@ function UpgradeForm() {
                     className="inline-flex min-h-10 items-center gap-2 rounded-full bg-gradient-to-r from-[#F2C1A3] to-[#F8CCAA] px-5 text-xs font-bold text-[#12131e] transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {paying ? <Loader2 className="animate-spin" size={14} /> : <CreditCard size={14} />}
-                    Pay ₹{WORKSPACE_PLANS[requestedPlan].priceInrPerSemester} for {WORKSPACE_PLANS[requestedPlan].label}
+                    Pay ₹{getPlanPrices(requestedPlan).inr} for {WORKSPACE_PLANS[requestedPlan].label}
                   </button>
                   <button
                     type="button"
@@ -340,9 +341,11 @@ function UpgradeForm() {
                 {(["TEAM", "INSTITUTION"] as const).map((plan) => (
                   <label key={plan} className={`cursor-pointer rounded-lg border p-4 transition-colors ${requestedPlan === plan ? "border-[#F2C1A3]/70 bg-[#F2C1A3]/[0.06]" : "border-white/10 hover:border-white/20"}`}>
                     <input type="radio" name="plan" value={plan} checked={requestedPlan === plan} onChange={() => setRequestedPlan(plan)} className="sr-only" />
-                    <span className="flex items-center justify-between gap-2 text-sm font-medium">{WORKSPACE_PLANS[plan].label}<span className="font-serif text-lg">${WORKSPACE_PLANS[plan].priceUsdPerSemester}<span className="mx-1 font-sans text-[10px] text-[#a6a4b1]">/</span>{WORKSPACE_PLANS[plan].listPriceInrPerSemester > WORKSPACE_PLANS[plan].priceInrPerSemester && (
-                      <s className="ml-1 font-sans text-[11px] text-[#a6a4b1]">₹{WORKSPACE_PLANS[plan].listPriceInrPerSemester}</s>
-                    )}₹{WORKSPACE_PLANS[plan].priceInrPerSemester}<small className="ml-1 font-sans text-[10px] text-[#a6a4b1]">per workspace / semester{WORKSPACE_PLANS[plan].listPriceInrPerSemester > WORKSPACE_PLANS[plan].priceInrPerSemester ? " · launch offer" : ""}</small></span></span>
+                    <span className="flex items-center justify-between gap-2 text-sm font-medium">{WORKSPACE_PLANS[plan].label}<span className="font-serif text-lg">{getPlanPrices(plan).launchActive && (
+                      <s className="mr-1 font-sans text-[11px] text-[#a6a4b1]">${getPlanPrices(plan).listUsd}</s>
+                    )}${getPlanPrices(plan).usd}<span className="mx-1 font-sans text-[10px] text-[#a6a4b1]">/</span>{getPlanPrices(plan).launchActive && (
+                      <s className="mr-1 font-sans text-[11px] text-[#a6a4b1]">₹{getPlanPrices(plan).listInr}</s>
+                    )}₹{getPlanPrices(plan).inr}<small className="ml-1 font-sans text-[10px] text-[#a6a4b1]">per workspace / semester{getPlanPrices(plan).launchActive ? ` · launch offer ends ${TEAM_LAUNCH_END_LABEL}` : ""}</small></span></span>
                     <span className="mt-2 block text-xs text-[#a6a4b1]">{WORKSPACE_PLANS[plan].minimumMemberCount}–{WORKSPACE_PLANS[plan].memberLimit} members · {WORKSPACE_PLANS[plan].aiGenerationsPerSemester} AI generations / semester</span>
                   </label>
                 ))}

@@ -14,7 +14,7 @@ PRODUCT FACTS (public):
 - AI features: sprint summaries, workload insights, burnout signals from real workspace timestamps. Free: 5 generations/semester; Team: 30; Institution: 100. Rule-based scores always work.
 - Plans (per workspace, per semester = 6 months, never monthly, never auto-charged):
   * Free: 1-4 members, basic GitHub sync, 5 AI generations, 30-day history. ₹0/$0.
-  * Team: 5-6 members, 30 AI generations, 180-day history, CSV/PDF reports, developer API + webhooks. $5 / ₹199 per semester launch offer for Indian student teams (list price ₹449).
+  * Team: 5-6 members, 30 AI generations, 180-day history, CSV/PDF reports, developer API + webhooks. Launch offer until 30 Jan 2027: $2 / ₹199 per semester, then automatically $5 / ₹449 (list prices).
   * Institution: up to 100 members, faculty roles, 100 AI generations, 365-day history, academic hubs. $15 / ₹1,299 per semester.
 - Only the workspace owner (group admin) purchases a plan; one payment covers everyone in the workspace. Renewals stack from the current expiry (no lost days). Every paid plan has a 7-day grace period after expiry; reminder emails go out 7 days and 1 day before expiry. After grace, workspace returns to Free and data is kept.
 - Payments via Razorpay (UPI, cards, netbanking), charged in INR. Invoices downloadable from /upgrade payment history. Refunds for accidental/duplicate charges within 7 days (see Terms).

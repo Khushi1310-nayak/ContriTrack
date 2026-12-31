@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUserFromRequest, requireWorkspaceMember } from "@/lib/server-auth";
 import { prisma } from "@/lib/db";
-import { WORKSPACE_PLANS, isWorkspacePlan } from "@/lib/workspace-plans";
+import { WORKSPACE_PLANS, isWorkspacePlan, getTeamPriceInr } from "@/lib/workspace-plans";
 import { createRazorpayOrder, getRazorpayKeys, isRazorpayTestMode } from "@/lib/razorpay";
 import { rateLimiter } from "@/lib/rate-limit";
 
@@ -56,7 +56,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const amountInr = WORKSPACE_PLANS[plan].priceInrPerSemester;
+    // Server-side amount: Team uses the launch-window price while active
+    // (₹199 until 30 Jan 2027, then ₹449 automatically).
+    const amountInr = plan === "TEAM" ? getTeamPriceInr() : WORKSPACE_PLANS[plan].priceInrPerSemester;
     const amount = wantsTestPurchase ? 100 : amountInr * 100; // paise
 
     const orderResult = await createRazorpayOrder({

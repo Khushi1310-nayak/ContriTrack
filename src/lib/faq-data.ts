@@ -131,21 +131,21 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
           "The Free plan is free forever for up to 4 members. Paid plans are billed once per semester (6 months) per workspace — not monthly:",
         ],
         bullets: [
-          "Team — $5 / ₹199 per semester launch offer for Indian student teams (list ₹449; 5–6 members, 30 AI generations, 180-day history, CSV/PDF reports, developer API + webhooks)",
+          "Team — $2 / ₹199 launch offer until 30 Jan 2027, then $5 / ₹449 (5–6 members, 30 AI generations, 180-day history, CSV/PDF reports, developer API + webhooks)",
           "Institution — $15 / ₹1,299 per semester (up to 100 members, 100 AI generations, 365-day history, academic hubs, faculty roles)",
         ],
       },
       {
         q: "How does renewal work? Am I auto-charged?",
         a: [
-          "Never auto-charged. There is no card mandate and no surprise renewal. We email the workspace owner 7 days and 1 day before expiry, and every paid plan includes a 7-day grace period after expiry with plan limits kept.",
+          "Never auto-charged. There is no card mandate and no surprise renewal. The Team launch price (₹199 / $2) runs until 30 Jan 2027 and then returns to ₹449 / $5 automatically — you'll always see the exact amount before paying. We email the workspace owner 7 days and 1 day before expiry, and every paid plan includes a 7-day grace period after expiry with plan limits kept.",
           "Renew anytime from the Upgrade page. Renewing early simply extends your plan from its current expiry — no paid days are lost, even during grace. After grace, the workspace returns to Free limits and your data is kept.",
         ],
       },
       {
         q: "Which payment methods are accepted?",
         a: [
-          "Payments run through Razorpay: UPI, credit/debit cards, and netbanking are supported, charged in INR (₹199 Team launch price, list ₹449 / ₹1,299 Institution). Your dashboard shows the USD equivalents for reference. Invoices for every transaction are downloadable from the Upgrade page's payment history.",
+          "Payments run through Razorpay: UPI, credit/debit cards, and netbanking are supported, charged in INR (Team ₹199 during the launch offer until 30 Jan 2027, then ₹449; Institution ₹1,299). USD prices ($2 launch / $5 list, $15 Institution) are shown for reference. Invoices for every transaction are downloadable from the Upgrade page's payment history.",
         ],
       },
       {

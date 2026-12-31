@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Check, Sparkles, ArrowRight, Award, ShieldCheck } from "lucide-react";
-import { WORKSPACE_PLANS } from "@/lib/workspace-plans";
+import { WORKSPACE_PLANS, getPlanPrices, TEAM_LAUNCH_END_LABEL } from "@/lib/workspace-plans";
 
 export default function Pricing() {
   const router = useRouter();
@@ -30,7 +30,7 @@ export default function Pricing() {
       name: "Team",
       badge: "Request access",
       desc: "More analytics history and integrations for active project teams.",
-      buttonText: `Pay $${WORKSPACE_PLANS.TEAM.priceUsdPerSemester} (₹${WORKSPACE_PLANS.TEAM.priceInrPerSemester})`,
+      buttonText: `Pay $${getPlanPrices("TEAM").usd} (₹${getPlanPrices("TEAM").inr})`,
       onClick: () => handleUpgradeRequest("TEAM"),
       buttonClass: "bg-gradient-to-r from-[#F2C1A3] to-[#F8CCAA] text-[#12131e] btn-glow font-bold",
       accentColor: "#CD9FA0",
@@ -105,6 +105,7 @@ export default function Pricing() {
       {/* Three workspace tiers */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch max-w-6xl mx-auto">
         {plans.map((plan, idx) => {
+          const prices = getPlanPrices(plan.key);
           return (
             <motion.div
               key={idx}
@@ -136,44 +137,45 @@ export default function Pricing() {
               />
 
               {/* Top Details */}
-              <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-5">
                 <span className="text-[#857C91] text-xs font-mono uppercase tracking-widest block font-medium">
                   {plan.name}
                 </span>
 
-                <div className="flex flex-col gap-1 mt-2">
-                  <div className="flex items-baseline gap-2.5">
+                <div className="flex flex-col gap-3 mt-3">
+                  <div className="flex items-baseline gap-3 flex-wrap">
+                    {prices.launchActive && (
+                      <s className="text-lg text-[#857C91] font-serif">${prices.listUsd}</s>
+                    )}
                     <span className="text-4xl md:text-5xl font-serif text-white tracking-tight font-normal">
-                      ${WORKSPACE_PLANS[plan.key].priceUsdPerSemester}
+                      ${prices.usd}
                     </span>
                     <span className="text-[#857C91] text-xs font-light">
                       per workspace / semester
                     </span>
                   </div>
-                  {WORKSPACE_PLANS[plan.key].priceInrPerSemester > 0 && (
-                    <span className="text-[#857C91] text-xs font-light flex items-center gap-2 flex-wrap">
-                      {WORKSPACE_PLANS[plan.key].listPriceInrPerSemester > WORKSPACE_PLANS[plan.key].priceInrPerSemester && (
-                        <s>₹{WORKSPACE_PLANS[plan.key].listPriceInrPerSemester}</s>
-                      )}
-                      <span className="text-[#F8CCAA] font-medium">₹{WORKSPACE_PLANS[plan.key].priceInrPerSemester} / semester</span>
+                  {prices.inr > 0 && (
+                    <span className="text-[#857C91] text-xs font-light flex items-center gap-2.5 flex-wrap leading-relaxed">
+                      {prices.launchActive && <s>₹{prices.listInr}</s>}
+                      <span className="text-[#F8CCAA] font-medium text-[13px]">₹{prices.inr} / semester</span>
                       <span>for Indian student teams</span>
-                      {WORKSPACE_PLANS[plan.key].listPriceInrPerSemester > WORKSPACE_PLANS[plan.key].priceInrPerSemester && (
+                      {prices.launchActive && (
                         <span className="px-2 py-0.5 rounded-full bg-[#F2C1A3]/15 border border-[#F2C1A3]/30 text-[9px] font-mono uppercase tracking-widest text-[#F8CCAA]">
-                          Launch offer
+                          Launch offer ends {TEAM_LAUNCH_END_LABEL}
                         </span>
                       )}
                     </span>
                   )}
                 </div>
 
-                <p className="text-[#857C91] text-xs md:text-sm font-light leading-relaxed mt-1">
+                <p className="text-[#857C91] text-xs md:text-sm font-light leading-[1.75] mt-3">
                   {plan.desc}
                 </p>
 
-                <div className="h-[1px] w-full bg-white/5 my-6" />
+                <div className="h-[1px] w-full bg-white/5 my-7" />
 
                 {/* Features Checklist */}
-                <div className="flex flex-col gap-3.5">
+                <div className="flex flex-col gap-4">
                   {WORKSPACE_PLANS[plan.key].pricingFeatures.map((feature, fIdx) => {
                     const styles = accentStyles[plan.accentColor] || accentStyles["#F2C1A3"];
                     return (
@@ -191,7 +193,7 @@ export default function Pricing() {
               </div>
 
               {/* Bottom Actions Button */}
-              <div className="mt-8">
+              <div className="mt-10">
                 <button
                   onClick={plan.onClick}
                   className={`w-full py-3.5 rounded-full text-xs font-semibold tracking-wide transition duration-300 flex items-center justify-center gap-2 cursor-pointer ${plan.buttonClass}`}
@@ -200,7 +202,7 @@ export default function Pricing() {
                   <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
                 </button>
                 {plan.key !== "FREE" && (
-                  <p className="mt-3 text-center text-[11px] leading-relaxed text-[#857C91] font-light">
+                  <p className="mt-4 text-center text-[11px] leading-[1.75] text-[#857C91] font-light px-2">
                     Only the group admin (workspace owner) purchases — one payment covers everyone in the workspace.
                   </p>
                 )}
