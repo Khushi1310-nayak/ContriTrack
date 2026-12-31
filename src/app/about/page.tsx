@@ -28,6 +28,9 @@ import {
   Building2,
   Bell,
   Trophy,
+  Download,
+  Presentation,
+  Printer,
 } from "lucide-react";
 
 const reveal = {
@@ -220,6 +223,35 @@ const techStackRows: Array<[string, string, string]> = [
   ["Deployment", "Vercel", "Edge-optimized global distribution"],
 ];
 
+const pressKitItems = [
+  {
+    icon: Presentation,
+    eyebrow: "Product Deck · PDF",
+    title: "ContriTrack Deck",
+    desc: "The full product story — the problem, how fairness scoring works, every feature, pricing, and how to get started. For professors, dev clubs, and team leads.",
+    file: "ContriTrack_Deck.pdf",
+    href: "/marketing/ContriTrack_Deck.pdf",
+    cta: "Download the deck",
+    accent: "text-[#F2C1A3]",
+    glow: "bg-[#F2C1A3]/10 border-[#F2C1A3]/25",
+    borderHover: "hover:border-[#F2C1A3]/50",
+    shadowHover: "hover:shadow-[0_0_44px_rgba(242,193,163,0.14)]",
+  },
+  {
+    icon: Printer,
+    eyebrow: "One-Page Flyer · PDF",
+    title: "ContriTrack Flyer",
+    desc: "Everything on one page — tagline, how it works, a sample fairness snapshot, and pricing. Print it for noticeboards or share it to your class group chat.",
+    file: "ContriTrack_Flyer.pdf",
+    href: "/marketing/ContriTrack_Flyer.pdf",
+    cta: "Download the flyer",
+    accent: "text-[#F8CCAA]",
+    glow: "bg-[#F8CCAA]/10 border-[#F8CCAA]/25",
+    borderHover: "hover:border-[#F8CCAA]/50",
+    shadowHover: "hover:shadow-[0_0_44px_rgba(248,204,170,0.14)]",
+  },
+];
+
 export default function AboutPage() {
   return (
     <main className="min-h-screen bg-[#11121b] text-white relative overflow-hidden">
@@ -247,6 +279,36 @@ export default function AboutPage() {
             combines multi-tenant workspace management, live GitHub commit telemetry, task sprints, real-time presence,
             OpenRouter-powered AI insights, and mathematical fairness scoring with <span className="text-white">Jain&apos;s Fairness Index</span>.
           </p>
+
+          {/* Animated press-kit quick downloads */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.25, duration: 0.55 }}
+            className="mt-9 flex flex-wrap items-center justify-center gap-3"
+          >
+            {pressKitItems.map((item) => (
+              <motion.a
+                key={item.file}
+                href={item.href}
+                download={item.file}
+                whileHover={{ y: -2, scale: 1.03 }}
+                whileTap={{ scale: 0.97 }}
+                className={`group relative inline-flex items-center gap-2 overflow-hidden rounded-full border border-white/12 bg-white/[0.03] px-5 py-2.5 text-xs font-medium text-white backdrop-blur-sm transition-colors duration-300 ${item.borderHover}`}
+              >
+                <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/10 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
+                <item.icon size={14} className={item.accent} />
+                {item.title}
+                <motion.span
+                  animate={{ y: [0, 3, 0] }}
+                  transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+                  className="text-[#857C91] group-hover:text-white transition-colors"
+                >
+                  <Download size={13} />
+                </motion.span>
+              </motion.a>
+            ))}
+          </motion.div>
         </motion.div>
 
         {/* Overview quote */}
@@ -509,6 +571,71 @@ export default function AboutPage() {
               </tbody>
             </table>
           </motion.div>
+        </section>
+
+        {/* Product kit — downloadable PDFs */}
+        <section className="mb-24">
+          <motion.div {...reveal} className="text-center mb-14">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-[#F2C1A3]">Product Kit</span>
+            <h2 className="mt-3 text-3xl md:text-5xl font-light font-serif text-white tracking-tight">
+              Take ContriTrack <span className="text-[#F2C1A3] italic">With You</span>
+            </h2>
+            <p className="mt-4 max-w-2xl mx-auto text-sm text-[#857C91] leading-relaxed">
+              Two print-ready PDFs — hand the deck to a professor, pin the flyer where your team already gathers.
+            </p>
+          </motion.div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-4xl mx-auto">
+            {pressKitItems.map((item, i) => (
+              <motion.a
+                key={item.file}
+                href={item.href}
+                download={item.file}
+                initial={{ opacity: 0, y: 28 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-60px" }}
+                transition={{ delay: i * 0.12, duration: 0.5 }}
+                whileHover={{ y: -6 }}
+                className={`group relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-white/[0.04] to-white/[0.015] p-7 md:p-8 transition-all duration-300 ${item.borderHover} ${item.shadowHover}`}
+              >
+                {/* shine sweep on hover */}
+                <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/[0.07] to-transparent transition-transform duration-700 group-hover:translate-x-full" />
+                {/* corner glow */}
+                <span className={`pointer-events-none absolute -top-16 -right-16 h-44 w-44 rounded-full blur-[60px] opacity-0 transition-opacity duration-500 group-hover:opacity-100 ${item.glow}`} />
+
+                <div className="relative flex items-start justify-between gap-4">
+                  <motion.div
+                    whileHover={{ rotate: -6, scale: 1.08 }}
+                    transition={{ type: "spring", stiffness: 300, damping: 18 }}
+                    className={`w-12 h-12 rounded-2xl border flex items-center justify-center transition-transform duration-300 group-hover:scale-110 ${item.glow}`}
+                  >
+                    <item.icon size={20} className={item.accent} />
+                  </motion.div>
+                  <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-[#6f6a7d] border border-white/8 rounded-full px-2.5 py-1">
+                    {item.eyebrow}
+                  </span>
+                </div>
+
+                <h3 className="relative mt-6 font-serif text-2xl font-light text-white">{item.title}</h3>
+                <p className="relative mt-2.5 text-sm font-light leading-relaxed text-[#857C91]">{item.desc}</p>
+
+                <span className="relative mt-7 inline-flex items-center gap-2 text-xs font-medium text-white">
+                  {item.cta}
+                  <motion.span
+                    animate={{ y: [0, 3, 0] }}
+                    transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut", delay: i * 0.3 }}
+                    className={item.accent}
+                  >
+                    <Download size={14} />
+                  </motion.span>
+                  <ArrowRight
+                    size={13}
+                    className="text-[#857C91] transition-all duration-300 group-hover:translate-x-1 group-hover:text-white"
+                  />
+                </span>
+              </motion.a>
+            ))}
+          </div>
         </section>
 
         {/* CTA */}

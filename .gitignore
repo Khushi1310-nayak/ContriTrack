@@ -45,6 +45,9 @@ yarn-error.log*
 next-env.d.ts
 
 *.pdf
+!public/marketing/*.pdf
+!marketing/ContriTrack_Deck.pdf
+!marketing/ContriTrack_Flyer.pdf
 
 # local databases and private uploads
 dev.db
