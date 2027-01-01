@@ -28,7 +28,7 @@ export default function Pricing() {
     {
       key: "TEAM" as const,
       name: "Team",
-      badge: "Request access",
+      badge: "Launch offer",
       desc: "More analytics history and integrations for active project teams.",
       buttonText: `Pay $${getPlanPrices("TEAM").usd} (₹${getPlanPrices("TEAM").inr})`,
       onClick: () => handleUpgradeRequest("TEAM"),

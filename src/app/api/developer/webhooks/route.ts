@@ -41,17 +41,6 @@ const SUPPORTED_WEBHOOK_EVENTS = [
       timestamp: new Date().toISOString(),
     },
   },
-  {
-    event: "burnout.signal_detected",
-    description: "Triggered when overtime concurrency or late night sessions exceed safety bounds.",
-    examplePayload: {
-      event: "burnout.signal_detected",
-      workspaceId: "ws_example",
-      userId: "user_456",
-      stressLevel: 85,
-      timestamp: new Date().toISOString(),
-    },
-  },
 ];
 
 

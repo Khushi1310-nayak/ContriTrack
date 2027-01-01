@@ -15,7 +15,7 @@ const features = [
   {
     icon: Github,
     title: "GitHub Integration",
-    desc: "Automatically track commits, pull requests, issues, and code contributions.",
+    desc: "Connect a repo once, then sync commits, pull requests, issues, and code contributions (up to 1,000 newest commits per sync).",
     color: "#F2C1A3",
     bgClass: "bg-[#F2C1A3]"
   },
@@ -49,8 +49,8 @@ const features = [
   },
   {
     icon: Shield,
-    title: "Professor Dashboard",
-    desc: "Professors can analyze team activity, detect issues, and review contributions.",
+    title: "Faculty Hub Reports",
+    desc: "Professors review evidence in scoped Institution hub reports — or verify any team's signed PDF link in seconds.",
     color: "#F8CCAA",
     bgClass: "bg-[#F8CCAA]"
   }

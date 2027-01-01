@@ -142,7 +142,7 @@ export default function Home() {
                 </div>
                 <div className="flex items-center gap-2 hover:text-white transition duration-200">
                   <Zap size={14} className="text-[#F8CCAA]" />
-                  <span>Real-time Tracking</span>
+                  <span>Live-updating Tracking</span>
                 </div>
                 <div className="flex items-center gap-2 hover:text-white transition duration-200">
                   <FileText size={14} className="text-[#CD9FA0]" />
@@ -239,7 +239,7 @@ export default function Home() {
                 <div className="w-4 h-4 rounded-full bg-[#F2C1A3]/15 flex items-center justify-center text-[#F2C1A3]">
                   <Check size={10} />
                 </div>
-                <span>Free forever for students</span>
+                <span>Free for teams up to 4</span>
               </div>
             </div>
           </motion.div>

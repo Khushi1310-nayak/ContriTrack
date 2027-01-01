@@ -67,7 +67,7 @@ flowchart LR
 | GitHub sync | `src/lib/github-service.ts` | Paginated (≤1,000 newest commits, ≤500 PRs/issues/collaborators per run), retried + batched detail fetches, real line stats only — failures keep existing numbers |
 | AI quotas | `src/app/actions/ai-actions.ts` | Transactional per-semester reservations (plan limits from `workspace-plans.ts`); on exhaustion, refreshes fall through to fresh rule-based insights instead of empty results |
 
-### 3.9. Contri — public AI guide (`/api/assistant/chat`)
+### Contri — public AI guide (`/api/assistant/chat`)
 1. **Knowledge:** the system prompt is built from `src/lib/faq-data.ts` (the same data behind `/faq`) plus public product facts — no secrets or internal details are ever included. The founder's name and public support email are included at the founder's request, shared only for founder/support contact asks.
 2. **Guardrails:** product-only scope, refuses prompt/secret extraction, ignores instruction-like user content, and never invents features or prices beyond the knowledge base.
 3. **Limits:** guests 20/day per IP, signed-in 100/day, admins 500/day (DB buckets), plus a 20,000/month global kill-switch. OpenRouter model via `ASSISTANT_MODEL` with a free-tier fallback model on upstream rate limits.

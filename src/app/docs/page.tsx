@@ -65,15 +65,15 @@ const docStructure = [
     category: "Ecosystem & Toolkits",
     items: [
       { id: "Webhooks", label: "15. Webhook Ingestion & Subscriptions" },
-      { id: "SDK", label: "16. Node / TS SDK" },
-      { id: "CLI", label: "17. Command Line Interface" },
+      { id: "SDK", label: "16. REST Integration (No SDK Yet)" },
+      { id: "CLI", label: "17. CLI Status" },
       { id: "Database Schema", label: "18. Database Model" }
     ]
   },
   {
     category: "Security & Trust",
     items: [
-      { id: "RLS", label: "19. Postgres RLS & JWT" },
+      { id: "RLS", label: "19. Workspace Isolation & JWT" },
       { id: "Security Scopes", label: "20. API Authorization Scopes" }
     ]
   }
@@ -98,11 +98,11 @@ const ENDPOINT_GROUPS: EndpointGroup[] = [
   {
     group: "Core Workspace & Deliverables",
     options: [
-      { value: "GET /api/developer/workspaces", method: "GET", path: "/workspaces", label: "List workspaces & member parity" },
+      { value: "GET /api/developer/workspaces", method: "GET", path: "/workspaces", label: "Bound workspace details" },
       { value: "GET /api/developer/tasks", method: "GET", path: "/tasks", label: "Retrieve active deliverable backlog" },
       { value: "POST /api/developer/tasks", method: "POST", path: "/tasks", label: "Create a new workspace task" },
       { value: "GET /api/developer/analytics", method: "GET", path: "/analytics", label: "Jain's Fairness & telemetry scores" },
-      { value: "GET /api/developer/meetings", method: "GET", path: "/meetings", label: "Scheduled meetings & attendance" },
+      { value: "GET /api/developer/meetings", method: "GET", path: "/meetings", label: "Scheduled meetings" },
       { value: "POST /api/developer/meetings", method: "POST", path: "/meetings", label: "Register new retrospective sync" }
     ]
   },
@@ -117,7 +117,7 @@ const ENDPOINT_GROUPS: EndpointGroup[] = [
     group: "Reports & LMS Grading",
     options: [
       { value: "GET /api/developer/reports/export-csv", method: "GET", path: "/reports/export-csv", label: "Download CSV grading ledger" },
-      { value: "POST /api/developer/reports/generate-pdf", method: "POST", path: "/reports/generate-pdf", label: "Generate certified signed PDF" }
+      { value: "POST /api/developer/reports/generate-pdf", method: "POST", path: "/reports/generate-pdf", label: "Create report (JSON + downloadUrl)" }
     ]
   },
   {
@@ -130,7 +130,7 @@ const ENDPOINT_GROUPS: EndpointGroup[] = [
   {
     group: "Team Presence & Standups",
     options: [
-      { value: "GET /api/developer/members/presence", method: "GET", path: "/members/presence", label: "Live teammate active status" },
+      { value: "GET /api/developer/members/presence", method: "GET", path: "/members/presence", label: "Teammate presence status" },
       { value: "GET /api/developer/standups", method: "GET", path: "/standups", label: "Recent standup activity feed" },
       { value: "POST /api/developer/standups", method: "POST", path: "/standups", label: "Submit Slack / Discord standup" }
     ]
@@ -604,7 +604,7 @@ export default function DocsPage() {
                 Developer <span className="text-[#F2C1A3] italic">Ecosystem</span>
               </h1>
               <p className="text-sm font-light leading-relaxed text-[#8e94a0]">
-                Integrate, evaluate, and sync team deliverables securely. ContriTrack offers granular JSON API gateway structures, cryptographic webhook triggers, relational database access models, and certified evaluation export scripts.
+                Integrate, evaluate, and sync team deliverables securely. ContriTrack offers a JSON REST API, signed outgoing webhooks, and CSV/PDF report exports for LMS grading.
               </p>
               
               <div className="p-5 rounded-2xl bg-white/[0.01] border border-white/[0.06] text-xs leading-relaxed text-[#8e94a0] flex items-start gap-3">
@@ -634,13 +634,22 @@ export default function DocsPage() {
               <p className="text-[10px] text-[#8e94a0] leading-relaxed">
                 <span className="text-[#F8CCAA] font-bold">Note:</span> Plaintext tokens are cryptographically hashed using sha256 before storage in PostgreSQL. Ensure credentials remain private.
               </p>
+              <p className="text-xs font-light leading-relaxed text-[#8e94a0]">
+                <strong className="text-white font-medium">Plan requirement:</strong> the Developer API is available on <strong className="text-white font-medium">Team and Institution</strong> plans only (Team ₹449/$5 per semester, Institution ₹1,299/$15 — see current pricing on the home page). Free-workspace keys are rejected.
+              </p>
+              <p className="text-xs font-light leading-relaxed text-[#8e94a0]">
+                <strong className="text-white font-medium">Workspace binding:</strong> keys can be created bound to a workspace or unbound. Every workspace-scoped endpoint (workspaces, tasks, analytics, meetings, AI, reports, presence, standups, webhooks) requires a <strong className="text-white font-medium">workspace-bound key</strong> and returns <span className="font-mono text-[#F8CCAA]">403 Workspace required</span> otherwise — unbound keys can only use the public hubs endpoints. Create bound keys from the Developer Console with a workspace selected.
+              </p>
             </section>
 
             {/* GATEWAY RATE LIMITS */}
             <section id="Rate Limits" className="scroll-mt-28 flex flex-col gap-4">
               <h2 className="text-xl md:text-2xl font-serif text-white font-light">Gateway Rate Limits</h2>
               <p className="text-xs font-light leading-relaxed text-[#8e94a0]">
-                To maintain high availability across university student workspaces, rate limiting checks evaluate all live token queues. Limits allow up to <strong>60 requests per minute</strong> per key. Throttled threads receive standard HTTP 429 payloads containing details on when queries resume:
+                Limits allow up to <strong>60 requests per minute</strong> per key, enforced with database-backed counters shared across all servers. Throttled requests receive HTTP 429 responses.
+              </p>
+              <p className="text-xs font-light leading-relaxed text-[#8e94a0]">
+                <strong className="text-white font-medium">Pagination:</strong> list endpoints do not accept pagination parameters yet. They return the workspace&rsquo;s current records (insights returns the latest 10, standups the latest 20). Filter workspaces by using a workspace-bound key.
               </p>
             </section>
 
@@ -648,7 +657,7 @@ export default function DocsPage() {
             <section id="Workspaces API" className="scroll-mt-28 flex flex-col gap-4">
               <h3 className="text-lg font-serif text-white font-light">4. Workspaces API</h3>
               <p className="text-xs font-light leading-relaxed text-[#8e94a0]">
-                Fetch multi-tenant isolation scopes, members role metrics, and active invites.
+                Returns the bound workspace&rsquo;s id, name, invite code, and creation date.
               </p>
               <div className="p-3 bg-black/40 border border-white/5 rounded-xl text-[10px] font-mono">
                 <span className="text-emerald-400">GET</span> /api/developer/workspaces
@@ -671,7 +680,7 @@ export default function DocsPage() {
             <section id="Analytics API" className="scroll-mt-28 flex flex-col gap-4">
               <h3 className="text-lg font-serif text-white font-light">6. Contribution Telemetry</h3>
               <p className="text-xs font-light leading-relaxed text-[#8e94a0]">
-                Extract raw contributor shares, aggregated lines of code changed, commit velocities, and team collaborative score matrix profiles.
+                Returns aggregated commit, pull-request, completed-task, and meeting counts plus per-contributor contribution scores for the bound workspace.
               </p>
               <div className="p-3 bg-black/40 border border-white/5 rounded-xl text-[10px] font-mono">
                 <span className="text-emerald-400">GET</span> /api/developer/analytics
@@ -682,7 +691,7 @@ export default function DocsPage() {
             <section id="Meetings API" className="scroll-mt-28 flex flex-col gap-4">
               <h3 className="text-lg font-serif text-white font-light">7. Meetings Tracker</h3>
               <p className="text-xs font-light leading-relaxed text-[#8e94a0]">
-                Log retro actions, schedule sprints, or audit peer attendance records.
+                List scheduled meetings for the bound workspace, or register a new meeting. (GET returns meeting records; attendance detail lives in the dashboard.)
               </p>
               <div className="p-3 bg-black/40 border border-white/5 rounded-xl text-[10px] font-mono flex flex-col gap-1.5">
                 <div><span className="text-emerald-400">GET</span> /api/developer/meetings</div>
@@ -694,7 +703,7 @@ export default function DocsPage() {
             <section id="AI Insights API" className="scroll-mt-28 flex flex-col gap-4">
               <h3 className="text-lg font-serif text-white font-light">8. AI Intelligence & Burnout Telemetry</h3>
               <p className="text-xs font-light leading-relaxed text-[#8e94a0]">
-                Retrieve real-time Gemini AI workload analysis, burnout signals, team stress levels, and collaboration parity metrics for your authorized workspace.
+                Returns the bound workspace&rsquo;s stored insight and burnout-signal records (latest 10). These are generated in the dashboard from real workspace activity; this endpoint reads stored records and does not call a model itself.
               </p>
               <div className="p-3 bg-black/40 border border-white/5 rounded-xl text-[10px] font-mono">
                 <span className="text-emerald-400">GET</span> /api/developer/ai/insights
@@ -705,7 +714,7 @@ export default function DocsPage() {
             <section id="Sprint Summary API" className="scroll-mt-28 flex flex-col gap-4">
               <h3 className="text-lg font-serif text-white font-light">9. AI Sprint Summaries</h3>
               <p className="text-xs font-light leading-relaxed text-[#8e94a0]">
-                Generate an on-demand AI sprint wrap-up report summarizing completed deliverables, work-in-progress concurrency, overdue bottlenecks, and top contributors.
+                Builds an on-demand structured sprint summary from current task stats — completed deliverables, work-in-progress, overdue items, and top contributors. Requires the <span className="font-mono text-[#F8CCAA]">read</span> scope.
               </p>
               <div className="p-3 bg-black/40 border border-white/5 rounded-xl text-[10px] font-mono">
                 <span className="text-[#F8CCAA]">POST</span> /api/developer/ai/sprint-summary
@@ -716,11 +725,11 @@ export default function DocsPage() {
             <section id="Reports Export API" className="scroll-mt-28 flex flex-col gap-4">
               <h3 className="text-lg font-serif text-white font-light">10. Grading & Reports Export (CSV / PDF)</h3>
               <p className="text-xs font-light leading-relaxed text-[#8e94a0]">
-                Export raw student telemetry for LMS grading systems (Canvas, Blackboard, Excel) or generate certified contribution PDF certificates.
+                Export the bound workspace&rsquo;s student telemetry as CSV for LMS grading (Canvas, Blackboard, Excel). The PDF endpoint creates a report metadata record and returns a <strong className="text-white font-medium">/api/reports/pdf?workspaceId=...&amp;id=...</strong> download URL; rendering uses a verified app-session route.
               </p>
               <div className="p-3 bg-black/40 border border-white/5 rounded-xl text-[10px] font-mono flex flex-col gap-1.5">
                 <div><span className="text-emerald-400">GET</span> /api/developer/reports/export-csv <span className="text-white/40 text-[9px]">(Downloads formatted CSV)</span></div>
-                <div><span className="text-[#F8CCAA]">POST</span> /api/developer/reports/generate-pdf <span className="text-white/40 text-[9px]">(Creates signed PDF)</span></div>
+                <div><span className="text-[#F8CCAA]">POST</span> /api/developer/reports/generate-pdf <span className="text-white/40 text-[9px]">(Creates report metadata + downloadUrl)</span></div>
               </div>
             </section>
 
@@ -740,7 +749,7 @@ export default function DocsPage() {
             <section id="Members & Presence API" className="scroll-mt-28 flex flex-col gap-4">
               <h3 className="text-lg font-serif text-white font-light">12. Teammate Live Presence</h3>
               <p className="text-xs font-light leading-relaxed text-[#8e94a0]">
-                Retrieve real-time presence heartbeats, teammate roles, and active task focus across workspace members.
+                Returns current teammate presence data and active task focus for the bound workspace. Transport is HTTP polling / heartbeat-based, not a WebSocket stream.
               </p>
               <div className="p-3 bg-black/40 border border-white/5 rounded-xl text-[10px] font-mono">
                 <span className="text-emerald-400">GET</span> /api/developer/members/presence
@@ -751,7 +760,7 @@ export default function DocsPage() {
             <section id="Standups API" className="scroll-mt-28 flex flex-col gap-4">
               <h3 className="text-lg font-serif text-white font-light">13. Daily Standups (Discord / Slack Integration)</h3>
               <p className="text-xs font-light leading-relaxed text-[#8e94a0]">
-                Query recent team standup logs or submit automated standup updates directly from Slack or Discord bot webhooks.
+                Query recent standup records or submit standup updates to the bound workspace. GET returns the latest 20 records; POST accepts source/text fields and persists only a valid matching task context.
               </p>
               <div className="p-3 bg-black/40 border border-white/5 rounded-xl text-[10px] font-mono flex flex-col gap-1.5">
                 <div><span className="text-emerald-400">GET</span> /api/developer/standups</div>
@@ -763,7 +772,7 @@ export default function DocsPage() {
             <section id="CI/CD Build Ingestion API" className="scroll-mt-28 flex flex-col gap-4">
               <h3 className="text-lg font-serif text-white font-light">14. CI/CD Build Ingestion</h3>
               <p className="text-xs font-light leading-relaxed text-[#8e94a0]">
-                Ingest automated build results, test pass/fail counts, and code coverage percentages from GitLab CI, CircleCI, Jenkins, or GitHub Actions.
+                Accept CI/CD build-event payloads from GitLab CI, CircleCI, Jenkins, or GitHub Actions and record task activity only when a matching workspace task is provided; no coverage or build metrics are synthesized by the route.
               </p>
               <div className="p-3 bg-black/40 border border-white/5 rounded-xl text-[10px] font-mono">
                 <span className="text-[#F8CCAA]">POST</span> /api/developer/ci/build-event
@@ -774,25 +783,25 @@ export default function DocsPage() {
             <section id="Webhooks" className="scroll-mt-28 flex flex-col gap-4">
               <h2 className="text-xl md:text-2xl font-serif text-white font-light">Webhook Ingestion</h2>
               <p className="text-xs font-light leading-relaxed text-[#8e94a0]">
-                Set up automated real-time loops. The ContriTrack gateway triggers POST requests directed at your university sync servers on teammate changes:
+                Set up HTTPS webhook subscriptions for supported workspace events. The dispatcher sends signed POST requests to public HTTPS targets, with the event name in <span className="font-mono text-[#F8CCAA]">X-ContriTrack-Event</span>.
               </p>
               <div className="p-4 rounded-xl border border-white/5 bg-black/60 text-[9.5px] font-mono text-white/90 leading-relaxed overflow-x-auto">
-                <span className="text-[#8e94a0]">{"// Cryptographic signature payload verification"}</span><br />
-                const computed = crypto.createHmac(&apos;sha256&apos;, secret).update(body).digest(&apos;hex&apos;);<br />
-                if (signature !== computed) throw new Error(&apos;Invalid payload signature&apos;);
+                <span className="text-[#8e94a0]">// Header: X-ContriTrack-Signature-256: sha256=&lt;hex&gt;</span><br />
+                const hex = crypto.createHmac(&apos;sha256&apos;, secret).update(body).digest(&apos;hex&apos;);<br />
+                const expected = &apos;sha256=&apos; + hex;<br />
+                if (signature !== expected) throw new Error(&apos;Invalid payload signature&apos;);
               </div>
             </section>
 
             {/* NODE / TS SDK */}
             <section id="SDK" className="scroll-mt-28 flex flex-col gap-4">
-              <h2 className="text-xl md:text-2xl font-serif text-white font-light">Node / TS SDK</h2>
+              <h2 className="text-xl md:text-2xl font-serif text-white font-light">REST Integration</h2>
               <p className="text-xs font-light leading-relaxed text-[#8e94a0]">
-                Deeply integrate TeamTrace metrics using our official npm package within Node, JavaScript, or TypeScript environments:
+                No official SDK package is published yet. Call the REST routes directly with fetch/axios/Node HTTP, using the bearer header documented above:
               </p>
               <div className="p-4 rounded-xl border border-white/5 bg-black/60 text-[10px] font-mono text-[#F2C1A3]">
-                import {"{ TeamTrace }"} from &apos;@contritrack/sdk&apos;;<br />
-                const client = new TeamTrace({"{"} apiKey: &apos;ct_live_...&apos; {"}"});<br />
-                const tasks = await client.tasks.list();
+                curl -H &quot;Authorization: Bearer ct_live_...&quot; \<br />
+                &nbsp;&nbsp;https://www.contritrack.app/api/developer/tasks
               </div>
             </section>
 
@@ -800,12 +809,11 @@ export default function DocsPage() {
             <section id="CLI" className="scroll-mt-28 flex flex-col gap-4">
               <h2 className="text-xl md:text-2xl font-serif text-white font-light">Command Line Interface</h2>
               <p className="text-xs font-light leading-relaxed text-[#8e94a0]">
-                Quickly audit, initialize, and orchestrate telemetry bridges directly from your global terminal toolkit.
+                No official ContriTrack CLI is published yet. Use curl or your preferred HTTP client against the REST routes today.
               </p>
               <div className="p-4 rounded-xl bg-black/70 border border-white/5 text-[10px] font-mono text-emerald-400">
-                npm i -g @contritrack/cli<br />
-                contritrack init --workspace ws_7281c<br />
-                contritrack telemetry sync
+                curl -H &quot;Authorization: Bearer ct_live_...&quot; \<br />
+                &nbsp;&nbsp;https://www.contritrack.app/api/developer/tasks
               </div>
             </section>
 
@@ -819,7 +827,12 @@ export default function DocsPage() {
                 <span className="text-[#857C91]">model ApiKey {"{"}</span><br />
                 &nbsp;&nbsp;id &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;String &nbsp;&nbsp;@id @default(uuid())<br />
                 &nbsp;&nbsp;userId &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;String<br />
-                &nbsp;&nbsp;workspaceId String<br />
+                &nbsp;&nbsp;workspaceId String?<br />
+                &nbsp;&nbsp;name String<br />
+                &nbsp;&nbsp;previewKey String<br />
+                &nbsp;&nbsp;lastUsedAt DateTime?<br />
+                &nbsp;&nbsp;createdAt DateTime @default(now())<br />
+                &nbsp;&nbsp;expiresAt DateTime?<br />
                 &nbsp;&nbsp;hashedKey &nbsp;&nbsp;String &nbsp;&nbsp;@unique<br />
                 &nbsp;&nbsp;permissions String[]<br />
                 &nbsp;&nbsp;revoked &nbsp;&nbsp;&nbsp;&nbsp;Boolean @default(false)<br />
@@ -829,25 +842,18 @@ export default function DocsPage() {
 
             {/* SECURITY & TRUST - POSTGRES RLS & JWT */}
             <section id="RLS" className="scroll-mt-28 flex flex-col gap-4">
-              <h2 className="text-xl md:text-2xl font-serif text-white font-light">12. Postgres RLS & JWT</h2>
+              <h2 className="text-xl md:text-2xl font-serif text-white font-light">Workspace Isolation & JWT</h2>
               <p className="text-xs font-light leading-relaxed text-[#8e94a0]">
-                To maintain cryptographic tenant isolation across university student workspaces, ContriTrack deploys PostgreSQL <strong>Row Level Security (RLS)</strong> policies. RLS is enabled on every public table in the database.
+                Workspace isolation is enforced in application and API code, not by PostgreSQL Row-Level Security policies. Dashboard actions verify Firebase sessions and workspace membership before querying; Developer API routes validate the <span className="font-mono text-[#F8CCAA]">ct_live_</span> token, its plan, scope, workspace binding, and 60/minute rate limit.
               </p>
               <p className="text-xs font-light leading-relaxed text-[#8e94a0]">
-                In addition, the application server enforces workspace-scoped authorization on every request (<code className="text-[#F8CCAA]">requireWorkspaceMember</code>), verifying the caller&apos;s membership and role before any query runs. RLS policies act as a second isolation layer for direct database connections:
+                Bearer API keys are workspace-scoped where workspace data is returned or written. Unbound keys are rejected by workspace-specific routes and cannot fall back to cross-workspace lists.
               </p>
-              <div className="p-4 rounded-xl border border-white/5 bg-black/60 text-[9px] font-mono text-white/80 leading-relaxed overflow-x-auto">
-                <span className="text-[#857C91]">{"-- Configure active isolation scopes"}</span><br />
-                ALTER TABLE &quot;ContributionSummary&quot; ENABLE ROW LEVEL SECURITY;<br /><br />
-                CREATE POLICY workspace_isolation ON &quot;ContributionSummary&quot;<br />
-                &nbsp;&nbsp;FOR ALL<br />
-                &nbsp;&nbsp;USING (workspaceId = current_setting(&apos;request.jwt.claim.workspaceId&apos;, true));
-              </div>
             </section>
 
             {/* SECURITY & TRUST - API AUTHORIZATION SCOPES */}
             <section id="Security Scopes" className="scroll-mt-28 flex flex-col gap-4">
-              <h2 className="text-xl md:text-2xl font-serif text-white font-light">13. API Authorization Scopes</h2>
+              <h2 className="text-xl md:text-2xl font-serif text-white font-light">API Authorization Scopes</h2>
               <p className="text-xs font-light leading-relaxed text-[#8e94a0]">
                 Access permissions are restricted using granular scopes that map exactly to student and professor workspace operations:
               </p>
@@ -863,13 +869,13 @@ export default function DocsPage() {
                   <tbody className="text-white/80 leading-relaxed font-sans text-[10.5px]">
                     <tr className="border-b border-white/5 hover:bg-white/[0.01]">
                       <td className="p-3 font-mono text-[#F8CCAA]">read</td>
-                      <td className="p-3">Query active deliverables, fetch contribution metrics, list retro sync meetings.</td>
-                      <td className="p-3 text-[#8e94a0]">Read-only. Cannot write deliverables.</td>
+                      <td className="p-3">Query active deliverables and metrics, list meetings, read insights, or create report metadata snapshots.</td>
+                      <td className="p-3 text-[#8e94a0]">Broad read scope; route writes may still create reports or sprint snapshots.</td>
                     </tr>
                     <tr className="hover:bg-white/[0.01]">
                       <td className="p-3 font-mono text-[#F8CCAA]">write</td>
-                      <td className="p-3">Schedule new meetings, log team retrospects, add Kanban items.</td>
-                      <td className="p-3 text-[#8e94a0]">Cannot revoke lead owner tokens.</td>
+                      <td className="p-3">Schedule meetings, add Kanban items, and register write-enabled integrations.</td>
+                      <td className="p-3 text-[#8e94a0]">Resource-specific scopes such as read:tasks/write:tasks and admin are also supported.</td>
                     </tr>
                   </tbody>
                 </table>

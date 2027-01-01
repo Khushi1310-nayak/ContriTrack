@@ -28,6 +28,14 @@ export async function GET(request: NextRequest) {
     const limitResponse = await rateLimiter(token);
     if (limitResponse) return limitResponse;
 
+    // Workspace-scoped endpoint: unbound keys must not fall back to all tenants.
+    if (!authCheck.workspaceId) {
+      return NextResponse.json(
+        { success: false, error: "Workspace required", message: "This endpoint requires an API key bound to a workspace. Create one from the Developer Console with a workspace selected." },
+        { status: 403 }
+      );
+    }
+
     const meetings = await prisma.meeting.findMany({
       where: {
         ...(authCheck.workspaceId ? { workspaceId: authCheck.workspaceId } : {}),
@@ -98,6 +106,14 @@ export async function POST(request: NextRequest) {
 
     const limitResponse = await rateLimiter(token);
     if (limitResponse) return limitResponse;
+
+    // Workspace-scoped endpoint: unbound keys cannot write into any workspace.
+    if (!authCheck.workspaceId) {
+      return NextResponse.json(
+        { success: false, error: "Workspace required", message: "This endpoint requires an API key bound to a workspace. Create one from the Developer Console with a workspace selected." },
+        { status: 403 }
+      );
+    }
 
     const payload = await request.json();
     const { title, description, platform = "meet", scheduledDate, startTime, endTime, meetingLink } = payload;

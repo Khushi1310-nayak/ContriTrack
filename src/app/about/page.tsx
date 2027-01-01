@@ -47,27 +47,27 @@ const coreFeatures = [
   {
     icon: Building2,
     title: "Multi-Tenant Workspaces",
-    desc: "Dynamic workspace creation, teammate role assignments (Owner, Maintainer, Contributor, Guest), and 5-minute rolling cryptographic invite codes.",
+    desc: "Dynamic workspace creation, teammate role assignments (Owner, Admin, Contributor, Viewer), and 5-minute rolling invite codes.",
   },
   {
     icon: TrendingUp,
     title: "Telemetry & Jain's Fairness Index",
-    desc: "Real-time analytics calculating commit shares, lines changed, deliverable velocity, and mathematical workload fairness.",
+    desc: "Contribution analytics calculating commit shares, lines changed, deliverable velocity, and mathematical workload fairness.",
   },
   {
     icon: BrainCircuit,
     title: "AI Collaboration Intelligence",
-    desc: "OpenRouter-powered sprint analysis, burnout signals, team stress monitoring, and automated sprint wrap-up summaries.",
+    desc: "OpenRouter-powered sprint analysis and burnout signals (5/30/100 generations per semester by plan, with rule-based insights always available), plus on-demand sprint summaries.",
   },
   {
     icon: GraduationCap,
     title: "Academic Hubs Observatory",
-    desc: "University hubs for Senior Capstone, Open-Source Innovation, AI Research Labs, Hackathon Sprints, and Faculty Oversight with cross-project leaderboards.",
+    desc: "Approved Institution workspaces can link to five hub categories — Senior Capstone, Open-Source Innovation, AI Research Labs, Hackathon Sprints, and Faculty Oversight — for scoped faculty review.",
   },
   {
     icon: Key,
     title: "Developer REST API & Sandbox",
-    desc: "Complete REST API with ct_live_ Bearer tokens (SHA-256 hashed), scoped permissions, rate limiting, and an in-browser live testing playground.",
+    desc: "REST API on Team and Institution plans: ct_live_ Bearer tokens (SHA-256 hashed), scoped permissions, rate limiting, webhooks, and an in-browser live testing playground.",
   },
   {
     icon: Layers,
@@ -92,7 +92,7 @@ const coreFeatures = [
   {
     icon: Lock,
     title: "Settings Vault & GDPR Backups",
-    desc: "AES-256-CBC encrypted workspace snapshot archives with one-click decrypted download, report certificate verification, and account recovery windows.",
+    desc: "AES-256-GCM encrypted workspace snapshot archives with one-click download, report certificate verification, and a 14-day account recovery window.",
   },
 ];
 
@@ -107,7 +107,7 @@ const architectureLayers = [
   {
     title: "Client",
     subtitle: "Next.js 16 App Router",
-    items: ["React Server Components", "__session JWT cookie", "Bearer ct_live_ tokens"],
+    items: ["React Server Components", "__session JWT cookie", "Bearer ct_live_ tokens (Team+)"],
     color: "border-[#F2C1A3]/30",
     dot: "bg-[#F2C1A3]",
   },
@@ -121,7 +121,7 @@ const architectureLayers = [
   {
     title: "Data Layer",
     subtitle: "Prisma + PostgreSQL",
-    items: ["Prisma ORM", "Supabase Postgres", "Row-Level Security"],
+    items: ["Prisma ORM", "Supabase Postgres", "App-level workspace isolation"],
     color: "border-[#CD9FA0]/30",
     dot: "bg-[#CD9FA0]",
   },
@@ -214,7 +214,7 @@ const missionCards = [
 const techStackRows: Array<[string, string, string]> = [
   ["Framework", "Next.js 16 (App Router)", "Server Components & Server Actions"],
   ["Language", "TypeScript (Strict Mode)", "Type-safe full-stack development"],
-  ["Database & ORM", "PostgreSQL (Supabase) · Prisma", "Relational data with Row-Level Security"],
+  ["Database & ORM", "PostgreSQL (Supabase) · Prisma", "Relational data with membership-checked access"],
   ["Authentication", "Firebase Auth & Admin SDK", "Secure sessions with JWT cookies"],
   ["AI Systems", "OpenRouter API", "Sprint analysis and burnout signals"],
   ["Email & Alerts", "Nodemailer (SMTP)", "Transactional notifications"],
@@ -276,7 +276,7 @@ export default function AboutPage() {
           </h1>
           <p className="mt-6 max-w-3xl mx-auto text-[#857C91] text-base md:text-lg leading-relaxed">
             ContriTrack is a full-stack <span className="text-white">Academic Collaboration and Telemetry Platform</span> that
-            combines multi-tenant workspace management, live GitHub commit telemetry, task sprints, real-time presence,
+            combines multi-tenant workspace management, synced GitHub commit telemetry, task sprints, member presence,
             OpenRouter-powered AI insights, and mathematical fairness scoring with <span className="text-white">Jain&apos;s Fairness Index</span>.
           </p>
 

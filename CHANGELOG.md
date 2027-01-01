@@ -58,10 +58,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Developer REST API ecosystem (`/api/developer/...`)**:
-  - 9 functional REST API routes backed by live PostgreSQL queries.
+  - 14 Developer REST API route files with live PostgreSQL-backed workspace operations.
   - Cryptographic `ct_live_...` Bearer token generation with SHA-256 key hashing (`hashedKey`).
   - Scoped permission validation (`read`, `write`, `read:tasks`, `write:tasks`, `read:metrics`, `admin`).
-  - In-memory token rate limiting (60 requests/minute per key).
+  - DB-backed token rate limiting (60 requests/minute per key).
 - **Interactive REST API Playground & Docs (`/docs`)** with live queries and CSV rendering for grading exports.
 - **LMS Grading & Report Exporting**: CSV streaming for Canvas/Blackboard/Excel; certified contribution certificates with signed URLs.
 - **DevOps & External Integrations**: CI/CD build telemetry ingestion (GitLab CI, Jenkins, CircleCI, GitHub Actions), standup feeds with Discord/Slack webhooks, outgoing webhook subscriptions.
@@ -75,10 +75,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Academic Hubs Observatory (`/hubs`, `/hubs/[slug]`)**: university directory with 5 certified hubs (Senior Capstone, Open-Source Innovation, AI Research Labs, Hackathon Sprints, Faculty Oversight), workspace linking modal, and cross-team milestone leaderboards.
-- **Admin Governance & Forensic Data Erasure (`/admin/users`)**: atomic cascade deletion across all 20 database tables, synchronized Firebase Auth deletion by UID and email.
+- **Admin Governance & Account Erasure (`/admin/users`)**: account/workspace cascade data deletion, synchronized Firebase Auth deletion by UID and email.
 - **Recruitment Center & ATS Portal (`/careers`, `/admin/careers`)**: public applications with resume uploads, private admin review and stage transitions.
 - **In-App Notification Center**: 10-second polling inbox with unread counters, threaded replies, Nodemailer SMTP invites and 2FA OTP.
-- **Settings Vault & GDPR Backups**: encrypted JSON snapshot generator, one-click download, 30-day soft-deletion recovery grace period.
+- **Settings Vault & Account Backups**: encrypted JSON snapshot generator, one-click download, 14-day deletion recovery window followed by daily purge.
 
 ---
 

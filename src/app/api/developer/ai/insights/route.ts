@@ -27,6 +27,14 @@ export async function GET(request: NextRequest) {
     const limitResponse = await rateLimiter(token);
     if (limitResponse) return limitResponse;
 
+    // Workspace-scoped endpoint: unbound keys must not fall back to all tenants.
+    if (!authCheck.workspaceId) {
+      return NextResponse.json(
+        { success: false, error: "Workspace required", message: "This endpoint requires an API key bound to a workspace. Create one from the Developer Console with a workspace selected." },
+        { status: 403 }
+      );
+    }
+
     const workspaceId = authCheck.workspaceId;
 
     // Fetch active workspace members (conditional on workspace)

@@ -34,7 +34,7 @@ ContriTrack combines multi-tenant workspace management, live GitHub commit telem
 
 | Feature | What it does |
 | --- | --- |
-| **Multi-tenant workspaces** | Workspace creation, role assignments (Owner, Maintainer, Contributor, Guest), 5-minute rolling invite codes |
+| **Multi-tenant workspaces** | Workspace creation, role assignments (Owner, Admin, Contributor, Viewer), 5-minute rolling invite codes |
 | **Telemetry & fairness index** | Commit shares, lines changed, deliverable velocity, and Jain's Fairness Index scoring (syncs paginate up to 1,000 newest commits and 500 PRs/issues/collaborators per run, with real GitHub line stats only) |
 | **AI collaboration intelligence** | OpenRouter-powered sprint analysis, burnout signals, stress monitoring, sprint wrap-ups |
 | **Academic Hubs Observatory** (`/hubs`) | Five university hub categories with milestone progress and cross-project leaderboards |
@@ -100,7 +100,7 @@ graph TD
 | **Authentication** | Firebase Authentication & Firebase Admin SDK |
 | **AI Systems** | OpenRouter API |
 | **Email & Alerts** | Nodemailer (SMTP) |
-| **Developer API** | Next.js REST Route Handlers, SHA-256 key hashing, in-memory rate limiting |
+| **Developer API** | Next.js REST Route Handlers, SHA-256 key hashing, DB-backed rate limiting |
 | **Monitoring & Telemetry** | Sentry, Playwright |
 | **Deployment** | Vercel |
 
@@ -133,7 +133,7 @@ Rate limit: **60 requests per minute per key**. Tokens are hashed with SHA-256 b
 
 ## Plans & Institution Beta
 
-> **Beta pricing only:** Team and Institution plans require administrator approval. No payment is collected yet.
+> **Live checkout:** Team and Institution plans support owner-only Razorpay checkout. Paid plans are billed once per workspace/semester; no monthly charge or auto-renewal.
 
 | Plan | Members / workspace | AI generations / semester | Analytics history | Beta price |
 | --- | ---: | ---: | ---: | ---: |
@@ -149,7 +149,7 @@ Rate limit: **60 requests per minute per key**. Tokens are hashed with SHA-256 b
 
 **Safeguards**
 
-- Owners request access; an administrator approves a six-month entitlement. No checkout is configured.
+- Only the workspace owner can pay. Razorpay creates a server-priced INR order, activates the entitlement idempotently for six months, and sends payment confirmation. Early renewal stacks from the current expiry.
 - `src/lib/workspace-plans.ts` defines limits; the server enforces member, API/webhook, AI, and analytics-history limits.
 - AI generations count toward the allowance only on success; provider failures do not. Free models reserve no dollar spend.
 - Monthly platform cap defaults to USD 5 (`OPENROUTER_MONTHLY_BUDGET_USD`).
@@ -243,6 +243,11 @@ FIREBASE_PRIVATE_KEY=
 GITHUB_CLIENT_ID=
 GITHUB_CLIENT_SECRET=
 GITHUB_WEBHOOK_SECRET=
+
+# RAZORPAY PAYMENTS
+RAZORPAY_KEY_ID=
+RAZORPAY_KEY_SECRET=
+RAZORPAY_WEBHOOK_SECRET=
 
 # ADMIN ACCESS (COMMA-SEPARATED VERIFIED EMAILS)
 ADMIN_EMAILS=

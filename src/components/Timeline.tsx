@@ -36,7 +36,7 @@ const steps: StepItem[] = [
     step: "01",
     title: "Create Team Workspace",
     subtitle: "Assemble teams & define roles",
-    desc: "Define member responsibilities, configure collaboration channels, and establish active contribution baselines in a beautiful glassmorphic academic workspace.",
+    desc: "Define member responsibilities, invite teammates with rotating invite codes, and establish active contribution baselines in a beautiful glassmorphic academic workspace.",
     color: "#F2C1A3",
     glow: "rgba(242, 193, 163, 0.15)",
     visual: "workspace",
@@ -46,8 +46,8 @@ const steps: StepItem[] = [
     icon: Github,
     step: "02",
     title: "Connect GitHub Instantly",
-    subtitle: "Automatic code telemetry tracking",
-    desc: "Sync repositories securely via OAuth. ContriTrack compiles commits, branches, pull requests, and code lines automatically with zero manual entry.",
+    subtitle: "Code telemetry, synced on demand",
+    desc: "Connect repositories securely via OAuth, then sync commits, branches, pull requests, and real line-change stats — up to 1,000 newest commits per run.",
     color: "#F8CCAA",
     glow: "rgba(248, 204, 170, 0.15)",
     visual: "github",
@@ -79,8 +79,8 @@ const steps: StepItem[] = [
     icon: FileText,
     step: "05",
     title: "Export Professor-Ready PDF",
-    subtitle: "One-click certified audit reports",
-    desc: "Generate professional collaboration logs containing GitHub heatmaps, Kanban checklists, and grading insights verified for institutional review.",
+    subtitle: "One-click verifiable PDF reports",
+    desc: "Generate a signed PDF certificate and CSV grading export with per-member shares, the fairness index, and a public /verify link anyone can check.",
     color: "#F2C1A3",
     glow: "rgba(242, 193, 163, 0.15)",
     visual: "reports",
@@ -220,9 +220,9 @@ function renderStepVisual(step: StepItem) {
           </div>
 
           <div className="flex justify-between items-center text-[9px] font-mono text-[#857C91] pt-1 border-t border-white/[0.04]">
-            <span>Synced 12 seconds ago</span>
+            <span>Sample data · illustrative preview</span>
             <span className="text-emerald-400 flex items-center gap-1">
-              <Check size={9} /> Verified SHA-256
+              <Check size={9} /> Real GitHub line stats
             </span>
           </div>
         </div>
@@ -361,24 +361,24 @@ function renderStepVisual(step: StepItem) {
               <ShieldCheck size={18} />
             </div>
             <div className="flex flex-col">
-              <span className="text-xs font-serif font-semibold text-white">Certified Audit Dossier</span>
-              <span className="text-[10px] font-mono text-[#F2C1A3]">Institutional Grade PDF</span>
+              <span className="text-xs font-serif font-semibold text-white">Signed PDF Report</span>
+              <span className="text-[10px] font-mono text-[#F2C1A3]">Verifiable with a public link</span>
             </div>
           </div>
           <span className="text-[9px] font-mono text-white/80 bg-white/10 px-2 py-0.5 rounded border border-white/10">
-            v2.4 Certified
+            /verify/&lt;id&gt;
           </span>
         </div>
 
         {/* Audit Details */}
         <div className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.06] flex flex-col gap-2 text-[10px] font-mono">
           <div className="flex justify-between text-white/70 pb-1.5 border-b border-white/[0.04]">
-            <span>Audit Checksum</span>
-            <span className="text-white font-mono">0x9F4B...72A1</span>
+            <span>Certificate ID</span>
+            <span className="text-white font-mono">on every PDF + CSV export</span>
           </div>
           <div className="flex justify-between text-white/70 pb-1.5 border-b border-white/[0.04]">
-            <span>Git Integrity Hash</span>
-            <span className="text-emerald-400 font-mono">100% Verified</span>
+            <span>Includes</span>
+            <span className="text-emerald-400 font-mono">Shares · Fairness Index</span>
           </div>
           <div className="flex justify-between text-white/70">
             <span>Evaluation Target</span>
@@ -388,7 +388,7 @@ function renderStepVisual(step: StepItem) {
 
         {/* Download action button */}
         <div className="flex items-center justify-between p-2 rounded-xl bg-white/[0.03] border border-white/[0.08] hover:border-[#F2C1A3]/40 hover:bg-white/[0.06] transition-all cursor-pointer group/btn">
-          <span className="text-xs text-white/90 font-medium pl-1">Download certified_report.pdf</span>
+          <span className="text-xs text-white/90 font-medium pl-1">Download contribution_report.pdf</span>
           <div className="w-6 h-6 rounded-lg bg-[#F2C1A3]/20 flex items-center justify-center text-[#F2C1A3] group-hover/btn:translate-x-0.5 transition-transform">
             <ArrowRight size={12} />
           </div>

@@ -11,7 +11,7 @@ export const WORKSPACE_PLANS = {
     developerApiAccess: false,
     pricingFeatures: [
       "1–4 workspace members, owner included",
-      "Tasks, meetings, and team collaboration",
+      "Tasks, meetings, collaboration, and PDF/CSV sprint reports",
       "Basic GitHub sync and contribution metrics",
       "5 AI generations per semester",
       "Privacy, export, and account deletion controls",
@@ -33,7 +33,7 @@ export const WORKSPACE_PLANS = {
       "5–6 workspace members, owner included",
       "30 AI generations per semester",
       "180-day contribution analytics history",
-      "CSV/PDF reports and developer API/webhooks",
+      "Developer API (incl. CSV/PDF exports) and webhooks",
       "Privacy, export, and account deletion controls",
     ],
   },
