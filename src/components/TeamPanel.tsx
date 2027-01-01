@@ -189,7 +189,7 @@ export default function TeamPanel({
         workspaceId, 
         user.uid, 
         "online", 
-        "TeamTrace", 
+        "ContriTrack Demo", 
         randomTask
       );
     };

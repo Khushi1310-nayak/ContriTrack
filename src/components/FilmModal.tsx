@@ -38,7 +38,7 @@ const scenes = [
   { id: 5, title: "Tasks", label: "05. Kanban Orchestration", start: 41.25, end: 52.5 },
   { id: 6, title: "Analytics", label: "06. Contribution Metrics", start: 52.5, end: 63.75 },
   { id: 7, title: "Meetings", label: "07. Auditable Discussion Logs", start: 63.75, end: 75 },
-  { id: 8, title: "PDF Reports", label: "08. Certified Audit Reports", start: 75, end: 78.75 },
+  { id: 8, title: "PDF Reports", label: "08. Verifiable PDF Reports", start: 75, end: 78.75 },
   { id: 9, title: "Outro", label: "09. Start Collaborating Fairly", start: 78.75, end: 90 }
 ];
 
@@ -1182,7 +1182,7 @@ export default function FilmModal({ isOpen, onClose }: FilmModalProps) {
               </motion.div>
             )}
 
-            {/* SCENE 8: Certified Audit Reports */}
+            {/* SCENE 8: Verifiable PDF Reports */}
             {activeScene.id === 8 && (
               <motion.div
                 key="scene-8"
@@ -1218,7 +1218,7 @@ export default function FilmModal({ isOpen, onClose }: FilmModalProps) {
                       <div className="flex items-center justify-between border-b border-white/5 pb-2">
                         <div className="flex flex-col gap-0.5">
                           <span className="text-white text-xs font-semibold">Academic Parity Review</span>
-                          <span className="text-[8px] font-mono text-[#857C91]">Project: Capstone TeamTrace</span>
+                          <span className="text-[8px] font-mono text-[#857C91]">Project: Capstone ContriTrack Demo</span>
                         </div>
                         <span className="text-[10px] font-mono text-[#F2C1A3] uppercase tracking-wider">Certified</span>
                       </div>

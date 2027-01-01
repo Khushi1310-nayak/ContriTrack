@@ -626,7 +626,7 @@ export default function AuthPage() {
             <div className="space-y-4 pt-2 border-t border-[#525871]/20">
               {[
                 { 
-                  title: "Real-time Tracking", 
+                  title: "Live-updating Tracking", 
                   desc: "Track commits, PRs & tasks.", 
                   icon: TrendingUp 
                 },

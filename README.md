@@ -26,7 +26,7 @@
 
 Collaboration in student project teams frequently faces uneven workload distribution, lack of visibility into individual contributions, and subjective grading. Traditional task managers track what is *planned* — ContriTrack quantifies who actually *built it*.
 
-ContriTrack combines multi-tenant workspace management, live GitHub commit telemetry, task sprints, real-time presence, OpenRouter-powered AI insights, and mathematical fairness scoring (**Jain's Fairness Index**) into one accountable productivity ecosystem.
+ContriTrack combines multi-tenant workspace management, synced GitHub commit telemetry, task sprints, member presence, OpenRouter-powered AI insights, and mathematical fairness scoring (**Jain's Fairness Index**) into one accountable productivity ecosystem.
 
 ---
 

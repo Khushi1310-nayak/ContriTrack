@@ -41,7 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.4.0] — 2026-12-07
 
 ### Added
-- Cinematic Privacy Policy and Terms of Service pages with GDPR 20-table erasure details.
+- Cinematic Privacy Policy and Terms of Service pages with app-accurate plan, payment, hub, and 14-day deletion-recovery details.
 - Centered candidate dossier modal with prev/next navigation in the careers admin.
 
 ### Changed

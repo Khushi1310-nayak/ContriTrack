@@ -35,7 +35,7 @@ test.describe('Homepage Health Check', () => {
     // Use more specific locators targeting the spans specifically to avoid strict mode violations
     const heroSection = page.locator('#hero');
     await expect(heroSection.locator('span', { hasText: 'GitHub Integration' }).first()).toBeVisible({ timeout: 20000 });
-    await expect(heroSection.locator('span', { hasText: 'Real-time Tracking' }).first()).toBeVisible({ timeout: 10000 });
+    await expect(heroSection.locator('span', { hasText: 'Live-updating Tracking' }).first()).toBeVisible({ timeout: 10000 });
     await expect(heroSection.locator('span', { hasText: 'Smart Reports' }).first()).toBeVisible({ timeout: 10000 });
   });
 

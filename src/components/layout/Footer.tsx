@@ -140,7 +140,7 @@ export default function Footer() {
         {/* Bottom footer divider & copy */}
         <div className="border-t border-white/5 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#857C91] font-light">
           <span>
-            © {new Date().getFullYear()} ContriTrack. All rights reserved.
+            © 2026 ContriTrack. All rights reserved.
           </span>
           <div className="flex items-center gap-1">
             <span>Designed with</span>
