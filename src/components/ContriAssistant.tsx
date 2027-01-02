@@ -256,8 +256,12 @@ export default function ContriAssistant() {
     if (!text || streaming) return;
 
     const userMsg: ChatMsg = { role: "user", content: text.slice(0, 2000) };
-    const history = [...messages, userMsg].slice(-12);
-    setMessages([...history, { role: "assistant", content: "" }]);
+    // Preserve the full visible conversation in the UI. Only the model
+    // request is bounded to the most recent context window, so older
+    // messages must never disappear from the chat when the list grows.
+    const fullHistory = [...messages, userMsg];
+    const apiHistory = fullHistory.slice(-12);
+    setMessages([...fullHistory, { role: "assistant", content: "" }]);
     setInput("");
     setStreaming(true);
     setFollowUps([]);
@@ -269,7 +273,7 @@ export default function ContriAssistant() {
       const res = await fetch("/api/assistant/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: history, pagePath: pathname ?? "/" }),
+        body: JSON.stringify({ messages: apiHistory, pagePath: pathname ?? "/" }),
         signal: controller.signal,
       });
 
@@ -315,7 +319,7 @@ export default function ContriAssistant() {
       if (received.trim()) {
         setFollowUps(
           followUpSuggestions(
-            [...history, { role: "assistant", content: received }],
+            [...fullHistory, { role: "assistant", content: received }],
             pathname
           )
         );
