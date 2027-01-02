@@ -215,7 +215,7 @@ export default function FeedbackPage() {
         </div>
 
         <footer className="relative z-10 flex flex-col items-center justify-between gap-3 border-t border-white/[0.06] pt-5 text-[10px] text-[#666174] sm:flex-row">
-          <span>© {new Date().getFullYear()} ContriTrack. Made for fairer collaboration.</span>
+          <span>© <span suppressHydrationWarning>{new Date().getFullYear()}</span> ContriTrack. Made for fairer collaboration.</span>
           <Link href="/" className="transition hover:text-[#F2C1A3]">Return to the landing page <span aria-hidden="true">↗</span></Link>
         </footer>
       </div>

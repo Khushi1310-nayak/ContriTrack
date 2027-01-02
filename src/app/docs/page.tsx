@@ -1420,7 +1420,7 @@ export default function DocsPage() {
 
       {/* FOOTER */}
       <footer className="w-full border-t border-white/[0.04] bg-[#07080b] py-8 px-6 text-center text-xs text-[#8e94a0] font-light mt-auto">
-        <span>© {new Date().getFullYear()} ContriTrack Developer ecosystem. Backed by Relational Database Mappings.</span>
+        <span>© <span suppressHydrationWarning>{new Date().getFullYear()}</span> ContriTrack Developer ecosystem. Backed by Relational Database Mappings.</span>
       </footer>
 
     </div>

@@ -127,7 +127,7 @@ export default function ForProfessorsPage() {
         </div>
 
         <footer className="mt-14 pt-6 border-t border-white/[0.06] text-center text-xs font-light text-[#857C91]">
-          © {new Date().getFullYear()} ContriTrack · <Link href="/faq" className="hover:text-white transition">FAQ</Link> · <Link href="/" className="hover:text-white transition">Home</Link>
+          © <span suppressHydrationWarning>{new Date().getFullYear()}</span> ContriTrack · <Link href="/faq" className="hover:text-white transition">FAQ</Link> · <Link href="/" className="hover:text-white transition">Home</Link>
         </footer>
       </div>
     </main>

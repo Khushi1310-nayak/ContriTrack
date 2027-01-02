@@ -433,7 +433,7 @@ export default function CareersPage() {
       {/* FOOTER BRIDGES */}
       <footer className="max-w-6xl mx-auto px-6 mt-28 pt-8 border-t border-white/[0.06] text-center flex flex-col md:flex-row items-center justify-between gap-4">
         <span className="text-[10px] font-mono text-[#8e94a0]">
-          © {new Date().getFullYear()} ContriTrack Developer ecosystem. Backed by Relational Database Mappings.
+          © <span suppressHydrationWarning>{new Date().getFullYear()}</span> ContriTrack Developer ecosystem. Backed by Relational Database Mappings.
         </span>
         <div className="flex items-center gap-6 text-[10px] font-mono text-[#8e94a0]">
           <Link href="/docs" className="hover:text-white transition">Platform Docs</Link>
