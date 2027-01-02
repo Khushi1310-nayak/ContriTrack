@@ -131,7 +131,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
           "The Free plan is free forever for up to 4 members. Paid plans are billed once per semester (6 months) per workspace — not monthly:",
         ],
         bullets: [
-          "Team — $2 / ₹199 launch offer until 30 Jan 2027, then $5 / ₹449 (5–6 members, 30 AI generations, 180-day history, CSV/PDF reports, developer API + webhooks)",
+          "Team — $2 / ₹199 launch offer until 30 Jan 2027, then $5 / ₹449 (5–6 members, 30 AI generations, 180-day history, Developer API incl. API CSV/PDF exports + webhooks)",
           "Institution — $15 / ₹1,299 per semester (up to 100 members, 100 AI generations, 365-day history, academic hubs, faculty roles)",
         ],
       },
@@ -164,7 +164,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
         q: "How is my account protected?",
         a: [
           "Sign-in runs on Firebase Authentication with server-verified sessions, and every workspace action re-checks membership. Tokens are verified with revocation checking, so password changes instantly invalidate old sessions.",
-          "You can also enable two-factor authentication in Settings (email OTP) — the server session is withheld until the challenge passes.",
+          "You can also enable two-factor authentication in Settings (email or SMS OTP) — the server session is withheld until the challenge passes.",
         ],
       },
       {

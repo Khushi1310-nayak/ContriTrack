@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUserFromRequest } from "@/lib/server-auth";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { buildAssistantSystemPrompt, findFaqFallbackAnswer } from "@/lib/assistant-knowledge";
+import {
+  buildAssistantSystemPrompt,
+  findDirectAssistantAnswer,
+  findFaqFallbackAnswer,
+  isFollowUpQuestion,
+  normalizeAssistantPagePath,
+} from "@/lib/assistant-knowledge";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,7 +38,8 @@ interface ChatMessage {
  */
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json().catch(() => null)) as { messages?: unknown } | null;
+    const body = (await request.json().catch(() => null)) as { messages?: unknown; pagePath?: unknown } | null;
+    const pagePath = normalizeAssistantPagePath(typeof body?.pagePath === "string" ? body.pagePath : null);
     const rawMessages = Array.isArray(body?.messages) ? body.messages : [];
 
     const messages: ChatMessage[] = [];
@@ -47,14 +54,6 @@ export async function POST(request: NextRequest) {
     const lastUser = [...messages].reverse().find((m) => m.role === "user");
     if (!lastUser) {
       return NextResponse.json({ success: false, error: "A message is required." }, { status: 400 });
-    }
-
-    const apiKey = process.env.OPENROUTER_API_KEY;
-    if (!apiKey) {
-      return NextResponse.json(
-        { success: false, error: "Contri is resting right now — please use the FAQ page or Feedback." },
-        { status: 503 }
-      );
     }
 
     const authUser = await getAuthenticatedUserFromRequest(request).catch(() => null);
@@ -85,6 +84,26 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Smart core: retrieve intent-relevant FAQs and use deterministic,
+    // dynamically generated answers for high-confidence simple questions.
+    // Follow-ups go to the LLM with recent-user context so references like
+    // "what about Team?" resolve correctly. Direct answers still pass the
+    // daily/global limits above, and skip model spend when safe.
+    const recentUserText = messages
+      .filter((m) => m.role === "user")
+      .slice(-3)
+      .map((m) => m.content)
+      .join("\n");
+    const directAnswer =
+      messages.length <= 2 && !isFollowUpQuestion(lastUser.content)
+        ? findDirectAssistantAnswer(lastUser.content)
+        : null;
+    const systemPrompt = buildAssistantSystemPrompt({
+      userText: recentUserText,
+      pagePath,
+    });
+    const apiKey = process.env.OPENROUTER_API_KEY;
+
     // Model order: explicit ASSISTANT_MODEL first, then free Gemma variants.
     // Upstream calls are NON-streaming on purpose: the :free streaming
     // endpoints rate-limit aggressively (429s observed live), while plain
@@ -109,8 +128,8 @@ export async function POST(request: NextRequest) {
       )
     );
 
-    let answerText: string | null = null;
-    for (const model of modelsToTry) {
+    let answerText: string | null = directAnswer;
+    for (const model of !answerText && apiKey ? modelsToTry : []) {
       try {
         const attempt = await fetch("https://openrouter.ai/api/v1/chat/completions", {
           method: "POST",
@@ -123,10 +142,10 @@ export async function POST(request: NextRequest) {
           body: JSON.stringify({
             model,
             stream: false,
-            temperature: 0.4,
+            temperature: 0.3,
             max_tokens: 900,
             messages: [
-              { role: "system", content: buildAssistantSystemPrompt() },
+              { role: "system", content: systemPrompt },
               ...messages,
             ],
           }),
@@ -154,7 +173,7 @@ export async function POST(request: NextRequest) {
     if (!answerText) {
       // Every upstream model failed (free-tier 429 burst): answer from the
       // FAQ knowledge base directly so common questions still get answers.
-      const fallback = findFaqFallbackAnswer(lastUser.content);
+      const fallback = findFaqFallbackAnswer(recentUserText);
       if (fallback) {
         answerText = fallback;
       } else {
