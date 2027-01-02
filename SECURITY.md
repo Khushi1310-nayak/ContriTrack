@@ -19,6 +19,7 @@ We acknowledge as soon as practical and coordinate disclosure with you. There's 
 | Area | What happens |
 |---|---|
 | Sign-in | Firebase-verified identity on server calls; workspace membership/role is checked for dashboard and workspace actions; developer API routes enforce key plan, scope, workspace binding, and rate limits |
+| Platform admin | `/admin/*` and admin server actions are restricted to the founder's verified email (`khushinayak127@gmail.com`); workspace Owner/Admin roles and custom Firebase admin claims never grant platform-admin access |
 | 2FA | Session cookie is withheld until the OTP passes — including for direct token (Bearer) calls |
 | Sessions | Revoked/changed-password tokens are rejected (`checkRevoked`), not just expired ones |
 | API keys | Stored hashed, scope-whitelisted, and gated behind Team/Institution plans — bound and unbound alike |

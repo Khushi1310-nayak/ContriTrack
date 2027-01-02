@@ -4,6 +4,9 @@ import type { DecodedIdToken } from "firebase-admin/auth";
 import { adminAuth } from "@/lib/firebase-admin";
 import { prisma } from "@/lib/db";
 import { verifyStatePayload } from "@/lib/crypto";
+import { isPlatformAdminToken } from "@/lib/admin-access";
+
+export { FOUNDER_ADMIN_EMAIL, isPlatformAdminToken } from "@/lib/admin-access";
 
 export const SESSION_COOKIE_NAME = "__session";
 export const TWO_FACTOR_PROOF_COOKIE_NAME = "2fa_proof";
@@ -52,32 +55,8 @@ export interface AuthenticatedUser {
   decoded: DecodedIdToken;
 }
 
-function getConfiguredAdminEmails(): Set<string> {
-  const raw = [
-    process.env.ADMIN_EMAILS,
-    process.env.ADMIN_EMAIL,
-    process.env.NEXT_PUBLIC_ADMIN_EMAIL,
-  ]
-    .filter(Boolean)
-    .join(",");
-
-  const configured = raw
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-
-  if (configured.length === 0) {
-    return new Set(["khushinayak127@gmail.com"]);
-  }
-
-  return new Set(configured);
-}
-
 function isTokenAdmin(decoded: DecodedIdToken): boolean {
-  if (decoded.admin === true) return true;
-  const email = decoded.email?.toLowerCase();
-  if (!email || !decoded.email_verified) return false;
-  return getConfiguredAdminEmails().has(email);
+  return isPlatformAdminToken(decoded);
 }
 
 /**

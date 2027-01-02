@@ -29,6 +29,7 @@ export const CHANGELOG_VERSIONS = [
       "Admin areas restricted to the founder account; careers portal made private.",
     ],
     fixed: [
+      "Platform admin access strictly pinned to the founder's verified email (khushinayak127@gmail.com); custom admin claims, ADMIN_EMAILS overrides, and workspace Owner/Admin roles cannot grant /admin/* access.",
       "New accounts now start with an empty workspace list (strict per-user scoping).",
       "Duplicate <footer> landmark from the sample report broke strict footer locators; colophon is now a div.",
       "Playwright CI pinned to ubuntu-24.04 with browser dependencies for reliable runs.",

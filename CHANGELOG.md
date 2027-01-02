@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Canonical URLs consolidated on `www.contritrack.app` (vercel.app redirects).
 
 ### Fixed
+- Platform admin access is strictly pinned to the founder's verified email (`khushinayak127@gmail.com`); custom Firebase admin claims, `ADMIN_EMAILS` env overrides, and workspace Owner/Admin roles can never grant `/admin/*` access.
 - New accounts now start with an empty workspace list (strict per-user scoping).
 - Duplicate `<footer>` landmark from the sample report broke strict footer locators.
 - Playwright CI pinned to `ubuntu-24.04` with browser dependencies.
