@@ -45,7 +45,7 @@ ContriTrack combines multi-tenant workspace management, synced GitHub commit tel
 | **Recruitment portal & ATS** | Owner-private careers portal (`/careers`), resume storage, admin candidate pipeline (`/admin/careers`) |
 | **Admin governance** | Server-authenticated admin console (`/admin/users`) with forensic cascade deletion and Firebase sync |
 | **Settings vault & GDPR backups** | AES-256-GCM encrypted workspace snapshots, one-click download, `/verify/:id` certificates, recovery grace periods |
-| **Contri AI guide & FAQ** (`/faq`) | Friendly floating assistant on public pages (FAQ-grounded answers on features, navigation, pricing — with daily message limits and hard guardrails against secrets/internal data), plus a searchable FAQ page (22 questions, FAQPage schema) |
+| **Contri AI guide & FAQ** (`/faq`) | Friendly floating assistant on public pages: dynamically generated live plan/pricing facts, intent-based FAQ retrieval, high-confidence direct answers without model spend, page-aware guidance/suggestions, safe internal links, full visible chat history, daily limits, and hard guardrails against secrets/internal data; plus a searchable FAQ page (22 questions, FAQPage schema) |
 
 ---
 
@@ -314,7 +314,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - **Read-only demo workspace** (dummy GitHub + Kanban data, no signup): https://www.contritrack.app/demo
 - **Developer docs:** https://www.contritrack.app/docs · **Changelog:** https://www.contritrack.app/docs/changelog (v1.0.0 → current)
 - **FAQ:** https://www.contritrack.app/faq — searchable answers on getting started, GitHub & fairness, pricing, privacy and troubleshooting
-- **Ask Contri:** the floating AI guide on public pages answers product questions instantly (guests: 20/day, signed-in: 100/day)
+- **Ask Contri:** the floating AI guide on public pages answers from live plan facts + retrieved official FAQs (guests: 20/day, signed-in: 100/day), admits uncertainty when context is insufficient, and preserves the full conversation in the UI
 - **Release history:** [CHANGELOG.md](./CHANGELOG.md) · **Security policy:** [SECURITY.md](./SECURITY.md) · **Architecture:** [ARCHITECTURE.md](./ARCHITECTURE.md)
 
 ---

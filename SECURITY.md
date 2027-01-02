@@ -26,6 +26,7 @@ We acknowledge as soon as practical and coordinate disclosure with you. There's 
 | Secrets at rest | Tokens encrypted with AES-256-GCM (v2); legacy AES-CBC ciphertexts still decrypt during migration; signing uses a separate derived key |
 | Mail | Production fails loudly if SMTP is unset — OTP flows never fake a "sent" state |
 | Rate limits | Database-backed windows shared across all server instances |
+| Contri guide | Public FAQ/live-plan-grounded assistant; refuses prompt/secret extraction and private-data requests, allows only internal ContriTrack links, and is separately rate-limited by visitor/IP with a monthly global cap |
 | Plans | 7-day grace after expiry; reminder emails at 7d / 1d / expiry / last grace day |
 
 ```mermaid
